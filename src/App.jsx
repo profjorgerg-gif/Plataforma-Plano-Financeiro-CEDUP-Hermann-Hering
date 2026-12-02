@@ -1,5 +1,5 @@
-// build: 20261125_20h50 Word: blindagem contra erro de abertura no Word antigo (XML)
-import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
+// build: 20261202_20h15 Capacidade: corrige tela branca (horas de atendimento zeradas) e rede de segurança de telas
+import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   Legend, ResponsiveContainer, LineChart, Line, ReferenceLine,
@@ -1385,6 +1385,7 @@ const VERSOES = [
     "Ajuste geral › 3. Ajuste manual: cada equipe ganhou a linha \"Análises da equipe (calculadas · somente leitura)\" com Análise da DRE, Análise de Indicadores, Análise do Negócio, Análise de Cenários e Fluxo de Caixa Anual (abrem em uma janela com os dados atuais da equipe, sem sair do Ajuste geral) e os botões Baixar Apresentação e Baixar Plano Financeiro (Word). O professor não precisa mais entrar em \"Ver como aluno\" a cada conferência. Nada é gravado.",
     "Ajuste geral › cartão \"Retorno do investimento\" alinhado à faixa de 5 a 10 anos: retorno dentro da faixa (ou mais rápido) aparece em verde, sem plano de alavancas; só acima de 10 anos continua o plano opcional. Nada é corrigido por causa do retorno.",
     "Indicadores › nova Margem de segurança = (faturamento anual − ponto de equilíbrio) ÷ faturamento anual: mostra quanto as vendas podem cair antes de dar prejuízo (abaixo de 10% estreita · 10 a 25% confortável · acima de 25% ampla; só informativa, sem nota). Aparece na Análise de Indicadores (com o faturamento anual planejado e a frase \"Como ler\"), no Word, no slide 3 do PowerPoint e na Conferência dos documentos, para todas as equipes. Um ponto de equilíbrio alto não é cobrado: ele acompanha o faturamento.",
+    "Capacidade › corrigida a tela branca que aparecia quando o tempo de loja aberta ao público (passo \"Montar o dia\") era menor ou igual aos intervalos, zerando as horas de atendimento. Agora a tela abre, mostra um aviso explicando o que ajustar e o cálculo não quebra. Também foi criada uma rede de segurança: se uma tela falhar, aparece uma mensagem amigável com botão para voltar, em vez de tela branca. Nenhum dado foi alterado.",
     "Word › arquivo mais robusto para abrir em versões antigas do Microsoft Word (2007/2010): remove caracteres invisíveis colados de outros programas e dá identificação única a cada gráfico, evitando a mensagem \"o arquivo XML não pôde ser aberto\". Os dados não mudam.",
     "Word › gráficos com muitas categorias (Margem de contribuição por produto, Preço x custo por produto, Depreciação por bem) agora saem em barras horizontais, com os nomes legíveis, cada um em página própria na horizontal (A4 paisagem); acima de 20 itens mostra os maiores e soma os demais. Gráficos pequenos continuam na página normal. Vale para todas as empresas, inclusive no download após o professor encerrar o projeto.",
     "Capacidade › novo campo \"Como o pico é atendido?\": quando a utilização média cabe (até 100%) mas o dia de pico passa de 100%, a equipe (ou o professor, pelo Ajuste geral › \"Pico coberto de outra forma\") registra a forma (produção antecipada e estoque, encomendas agendadas, turnos escalonados ou outra) e a justificativa. O alerta de capacidade no pico deixa de bloquear e o texto entra nos relatórios. Nenhum valor nem fator de pico é alterado.",
@@ -6447,7 +6448,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
         {aba === "capacidade" && (
           <div>
             <button onClick={() => setAba("inicio")} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
-            <CapacidadeView equipe={equipe} lanc={lanc} dados={dados} setDados={setDados} somenteLeitura={souVisualizador} onCanal={(v) => updateModulo("m7", { ...lanc.m7, canalOnline: v })} />
+            <TelaSegura chave={aba} nome="Capacidade de produção" onVoltar={() => setAba("inicio")}><CapacidadeView equipe={equipe} lanc={lanc} dados={dados} setDados={setDados} somenteLeitura={souVisualizador} onCanal={(v) => updateModulo("m7", { ...lanc.m7, canalOnline: v })} /></TelaSegura>
           </div>
         )}
         {aba === "cenarios" && (
@@ -9675,7 +9676,7 @@ const PA = (() => {
     const espTxt = R.espaco?.uso > 1 ? " ⚠ O espaço (m²) não comporta os recursos informados." : "";
     if (R.demanda > 0 && R.falta > 0) {
       const g = R.gargalo; const f = R.capacidade / R.demanda; const pct = Math.round((1 - f) * 100);
-      const nUn = Math.max(1, Math.ceil(R.falta / (g.porHora * (capGrupo(g.r) === "a" ? (R.horasEfA ?? R.horasEf) : R.horasEf) / (g.fr || 1))));
+      const nUn = (() => { const gh = g.porHora * (capGrupo(g.r) === "a" ? (R.horasEfA ?? R.horasEf) : R.horasEf) / (g.fr || 1); return gh > 0 ? Math.max(1, Math.ceil(R.falta / gh)) : 1; })();
       const horasDia = capNum(cap.funcionamento?.horasDia) || 8; const horasNec = Math.round((horasDia * R.demanda / R.capacidade) * 10) / 10;
       const opcoes = [{ id: "manter", rotulo: "Deixar como está" },
         { id: "reduzir", rotulo: `Faturamento: reduzir as quantidades do Módulo 5 em ${pct}% para caber na capacidade` },
@@ -13125,14 +13126,20 @@ function calcularCapacidade(modelo, cap, demandaM5) {
   const opcoes = [];
   if (falta > 0) {
     // A) acrescentar unidades no gargalo; depois mostra o novo gargalo
-    const hG = hDoGrupo(gargalo.r); const un = Math.ceil((demanda - gargalo.capEq) / (gargalo.porHora * hG / gargalo.fr));
-    const nova = ativos.map((l) => (l === gargalo ? l.capEq + un * gargalo.porHora * hG / gargalo.fr : l.capEq));
-    const novoCap = Math.min(...nova); const novoG = ativos[nova.indexOf(novoCap)];
+    const hG = hDoGrupo(gargalo.r); const ganhoUn = gargalo.porHora * hG / gargalo.fr;
+    if (!(ganhoUn > 0)) {
+      // sem horas de funcionamento para este recurso (ex.: "loja aberta" menor ou igual aos intervalos): acrescentar unidades não resolve
+      opcoes.push({ tipo: "horas", texto: `O recurso "${gargalo.r.nome.toLowerCase()}" está com 0 hora de funcionamento no mês: confiram o passo "Montar o dia" (tempo de loja aberta ao público maior que os intervalos) e as horas por dia`, onde: "Capacidade (funcionamento)" });
+    } else {
+    const un = Math.ceil((demanda - gargalo.capEq) / ganhoUn);
+    const nova = ativos.map((l) => (l === gargalo ? l.capEq + un * ganhoUn : l.capEq));
+    const novoCap = Math.min(...nova); const novoG = ativos[nova.indexOf(novoCap)] || gargalo;
     const m2Extra = un * gargalo.m2; const cabe = !(area > 0 && gargalo.m2 > 0) || m2Usado + m2Extra <= areaUtil;
     opcoes.push({ tipo: "recurso", texto: `Acrescentar ${un} ${gargalo.r.nome.toLowerCase()} → a capacidade passa a ${fmtNum(novoCap, 0)} ${modelo.unidade}/mês${novoCap >= demanda ? "" : ` (o novo gargalo seria "${novoG.r.nome.toLowerCase()}", que ainda não atende)`}${gargalo.m2 > 0 ? ` · ocupa mais ${fmtNum(m2Extra, 1)} m²${area > 0 ? (cabe ? " (cabe no espaço)" : " — NÃO cabe no espaço disponível: avaliem ampliar a área/aluguel") : ""}` : ""}`, onde: gargalo.r.mod + (cabe ? "" : " e Módulo 1 (instalações/aluguel)") });
     opcoes.push({ tipo: "demanda", texto: `Reduzir a quantidade planejada para até ${fmtNum(capacidade, 0)} ${modelo.unidade}/mês`, onde: "Módulo 5 (Faturamento mensal)" });
     const horasNec = demanda / ((gargalo.capHora / gargalo.fr) * diasMes * (Math.min(efic, 100) / 100));
-    opcoes.push({ tipo: "horas", texto: `Ou ampliar o funcionamento de ${fmtNum(horasDia, 1)} para ${fmtNum(horasNec, 1)} horas por dia`, onde: "Módulo 9 (turnos/horas extras)" });
+    if (Number.isFinite(horasNec) && horasNec > 0) opcoes.push({ tipo: "horas", texto: `Ou ampliar o funcionamento de ${fmtNum(horasDia, 1)} para ${fmtNum(horasNec, 1)} horas por dia`, onde: "Módulo 9 (turnos/horas extras)" });
+    }
   }
   const sobra = demanda > 0 && demanda / capacidade < 0.6;
   const pico = Math.max(1, capNum(f.pico) || 1);
@@ -13543,6 +13550,7 @@ function CapacidadeView({ equipe, lanc, dados, setDados, somenteLeitura, simulad
                 <tr><td className="py-1.5 text-slate-300">Área útil de produção/atendimento (m²) <span className="text-[11px] text-slate-500">sem banheiro e depósito</span></td><td className="text-right"><CapInput value={f.area} placeholder={60} onChange={(v) => setFunc("area", v)} /></td></tr>
                 <tr><td className="py-1.5 text-slate-300">Fator de pico <span className="text-[11px] text-slate-500">ex.: 1,3 = nos dias/meses de pico vendem 30% a mais (almoço, datas, verão); vazio = sem pico</span></td><td className="text-right"><CapInput value={f.pico} placeholder={1} onChange={(v) => setFunc("pico", v)} /></td></tr>
               </tbody></table>
+              {R.horasEfA != null && R.horasEfA <= 0 && <div className="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/60 rounded-md px-3 py-2 mt-2">⚠ O atendimento está com 0 hora no mês: o tempo de loja aberta ao público é menor ou igual aos intervalos. Volte ao passo "Montar o dia" e aumentem o tempo aberto (ou reduzam os intervalos).</div>}
               <div className="text-xs text-slate-400 mt-2">Horas efetivas no mês: <b className="text-slate-200">{fmtNum(R.horasEf, 1)} h</b>{R.horasEfA != null && Math.abs(R.horasEfA - R.horasEf) > 0.05 ? <> · produção/pessoas · atendimento: <b className="text-slate-200">{fmtNum(R.horasEfA, 1)} h</b></> : null}</div>
             </Card>
             <Card className="p-4">
@@ -20921,6 +20929,25 @@ function TelaEntrada({ onEscolherPerfil }) {
     </div>
   );
 }
+
+// Rede de segurança: se uma tela falhar por qualquer motivo, mostra um aviso amigável em vez de tela branca (e volta a funcionar ao trocar de tela).
+class TelaSegura extends React.Component {
+  constructor(p) { super(p); this.state = { erro: null, chave: p.chave }; }
+  static getDerivedStateFromError(erro) { return { erro }; }
+  static getDerivedStateFromProps(p, st) { return p.chave !== st.chave ? { erro: null, chave: p.chave } : null; }
+  componentDidCatch(erro) { try { console.error("Falha na tela", p_nome(this.props), erro); } catch { /* sem log */ } }
+  render() {
+    if (!this.state.erro) return this.props.children;
+    return (
+      <div className="rounded-xl border border-amber-700/60 bg-amber-950/30 p-5 text-slate-200">
+        <div className="font-bold text-amber-300 mb-1">Não foi possível abrir esta tela agora</div>
+        <p className="text-sm text-slate-300">Algum dado desta tela está fora do esperado (por exemplo, um tempo de funcionamento zerado). Seus dados não foram perdidos. Volte, revise os campos preenchidos e tente de novo; se continuar, avise o professor informando o nome da tela.</p>
+        {this.props.onVoltar && <button onClick={this.props.onVoltar} className="mt-3 text-sm bg-amber-500 text-slate-900 px-4 py-2 rounded-md hover:bg-amber-400 font-bold">Voltar ao início</button>}
+      </div>
+    );
+  }
+}
+const p_nome = (p) => p.nome || "";
 
 export default function App() {
   const [firebaseUser, setFirebaseUser] = useState(undefined); // undefined=carregando, null=deslogado

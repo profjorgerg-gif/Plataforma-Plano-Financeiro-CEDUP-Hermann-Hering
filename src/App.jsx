@@ -1,4 +1,4 @@
-// build: 20261202_21h10 Relatório do Professor (por empresa e da turma, só com turma encerrada)
+// build: 20261202_21h40 Relatório do Professor: notas, cenários, resumo, encerramento
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1385,7 +1385,7 @@ const VERSOES = [
     "Ajuste geral › 3. Ajuste manual: cada equipe ganhou a linha \"Análises da equipe (calculadas · somente leitura)\" com Análise da DRE, Análise de Indicadores, Análise do Negócio, Análise de Cenários e Fluxo de Caixa Anual (abrem em uma janela com os dados atuais da equipe, sem sair do Ajuste geral) e os botões Baixar Apresentação e Baixar Plano Financeiro (Word). O professor não precisa mais entrar em \"Ver como aluno\" a cada conferência. Nada é gravado.",
     "Ajuste geral › cartão \"Retorno do investimento\" alinhado à faixa de 5 a 10 anos: retorno dentro da faixa (ou mais rápido) aparece em verde, sem plano de alavancas; só acima de 10 anos continua o plano opcional. Nada é corrigido por causa do retorno.",
     "Indicadores › nova Margem de segurança = (faturamento anual − ponto de equilíbrio) ÷ faturamento anual: mostra quanto as vendas podem cair antes de dar prejuízo (abaixo de 10% estreita · 10 a 25% confortável · acima de 25% ampla; só informativa, sem nota). Aparece na Análise de Indicadores (com o faturamento anual planejado e a frase \"Como ler\"), no Word, no slide 3 do PowerPoint e na Conferência dos documentos, para todas as equipes. Um ponto de equilíbrio alto não é cobrado: ele acompanha o faturamento.",
-    "Relatórios › novo \"Relatório do Professor\" (somente leitura, uso restrito ao professor): por empresa, traz indicadores, semáforo de critérios (payback pelo fluxo na faixa de 5 a 10 anos, capital de giro, margem de segurança, caixa do 1º ano, capacidade e conferência), ajustes feitos e um campo de observação do professor. Libera só quando todas as empresas da turma estiverem encerradas; sai em PDF por empresa ou em PDF único com quadro-resumo, com o cabeçalho oficial. Não altera nenhum dado das equipes.",
+    "Relatórios › novo \"Relatório do Professor\" (somente leitura, uso restrito ao professor): por empresa, traz indicadores, semáforo de critérios (payback pelo fluxo na faixa de 5 a 10 anos, capital de giro, margem de segurança, caixa do 1º ano, capacidade e conferência), ajustes feitos e um campo de observação do professor. Também traz notas por módulo, cenários, resumo em 3 linhas e dados do encerramento. Libera só quando todas as empresas da turma estiverem encerradas; sai em PDF por empresa ou em PDF único com quadro-resumo, com o cabeçalho oficial. Não altera nenhum dado das equipes.",
     "Capacidade › corrigida a tela branca que aparecia quando o tempo de loja aberta ao público (passo \"Montar o dia\") era menor ou igual aos intervalos, zerando as horas de atendimento. Agora a tela abre, mostra um aviso explicando o que ajustar e o cálculo não quebra. Também foi criada uma rede de segurança: se uma tela falhar, aparece uma mensagem amigável com botão para voltar, em vez de tela branca. Nenhum dado foi alterado.",
     "Word › arquivo mais robusto para abrir em versões antigas do Microsoft Word (2007/2010): remove caracteres invisíveis colados de outros programas e dá identificação única a cada gráfico, evitando a mensagem \"o arquivo XML não pôde ser aberto\". Os dados não mudam.",
     "Word › gráficos com muitas categorias (Margem de contribuição por produto, Preço x custo por produto, Depreciação por bem) agora saem em barras horizontais, com os nomes legíveis, cada um em página própria na horizontal (A4 paisagem); acima de 20 itens mostra os maiores e soma os demais. Gráficos pequenos continuam na página normal. Vale para todas as empresas, inclusive no download após o professor encerrar o projeto.",
@@ -17845,7 +17845,7 @@ function dadosRelatorioProfessor(it) {
   const caixaOk = caixa1Ok(neg, fluxo12, fluxoL, dados.curvaFluxo);
   // semáforo: g verde · a amarelo · r vermelho · n sem dado
   const sem = {
-    payback: mes == null ? ["r", "Não recupera em 10 anos"] : mes > 120 ? ["r", `Mês ${mes} (${nC(mes / 12, 1)} anos): acima de 10 anos`] : mes < 60 ? ["a", `Mês ${mes} (${nC(mes / 12, 1)} anos): abaixo da faixa de 5 a 10 anos`] : ["g", `Mês ${mes} (${nC(mes / 12, 1)} anos): dentro da faixa de 5 a 10 anos`],
+    payback: mes == null ? ["r", "Não recupera em 10 anos"] : mes > 120 ? ["r", `Mês ${mes} (${nC(mes / 12, 1)} anos): acima de 10 anos`] : mes < 60 ? ["a", `Mês ${mes} (${nC(mes / 12, 1)} anos): abaixo da faixa de 5 a 10 anos; conferir se preços e custos estão realistas`] : ["g", `Mês ${mes} (${nC(mes / 12, 1)} anos): dentro da faixa de 5 a 10 anos`],
     giro: giroPct == null ? ["n", "—"] : giroPct >= 20 ? ["g", `${nC(giroPct, 1)}% do investimento`] : giroPct >= 15 ? ["a", `${nC(giroPct, 1)}% do investimento (meta: acima de 20%)`] : ["r", `${nC(giroPct, 1)}% do investimento (meta: acima de 20%)`],
     ms: !ms ? ["n", "—"] : ms.pct < 0 ? ["r", `${nC(ms.pct, 1)}% (${ms.faixa})`] : ms.pct < 10 ? ["a", `${nC(ms.pct, 1)}% (${ms.faixa})`] : ["g", `${nC(ms.pct, 1)}% (${ms.faixa})`],
     caixa: caixaOk ? ["g", `${neg} de 12 meses negativos no 1º ano`] : ["a", `${neg} de 12 meses negativos; caixa do 1º ano fraco`],
@@ -17853,12 +17853,23 @@ function dadosRelatorioProfessor(it) {
     conf: pend.length ? ["a", `${pend.length} divergência(s): ${pend.map((p) => p.rot).join(", ")}`] : ["g", "Sem divergências de dados"],
   };
   const ajustes = (dados.relatorioAjustes || []).map((a) => ({ em: a.em, por: a.por, tipo: a.tipo, motivo: a.motivo, desfeito: !!a.desfeito || (a.desfeitoMods && a.desfeitoMods.length > 0) }));
-  return { equipe, calc, fluxoL, mes, vpl, tirA, tmaAnual, ms, giroPct, neg, usoPico, capCalc, pend, parecer, sem, ajustes, prog: it.progressoAprovado };
+  const nt = dados.notas || {}; const temN = (v) => v !== undefined && v !== null && v !== "";
+  const mods = MODULOS.map((m) => ({ n: m.n, nome: m.nome, status: estadoModulo(dados.fluxoModulos, m.id).status, nota: temN(nt[m.id]) ? Number(nt[m.id]) : null, avaliavel: NOTA_MODULOS_AVALIAVEIS.includes(m.id) || m.id === NOTA_MODULO_FINAL }));
+  const dadas = NOTA_MODULOS_AVALIAVEIS.map((id) => nt[id]).filter(temN);
+  const media = dadas.length ? dadas.reduce((a, b) => a + Number(b), 0) / dadas.length : null;
+  const notas = { mods, media, cenariosFluxo: temN(nt.cenariosFluxo) ? Number(nt.cenariosFluxo) : null, apresentacao: temN(nt.apresentacao) ? Number(nt.apresentacao) : null, ponderada: calcularNotaPonderada({ media, notaFinal: nt[NOTA_MODULO_FINAL], notaCenariosFluxo: nt.cenariosFluxo, notaApresentacao: nt.apresentacao, totalModulos: NOTA_MODULOS_AVALIAVEIS.length, notasDadasLength: dadas.length }) };
+  const cenarios = (dados.cenarios || []).filter((c) => c).map((c, i) => { let r = null; try { r = calcularCenario(calc, c).resultadoOperacional; } catch { r = null; } return { nome: c.nome || `Cenário ${i + 1}`, fat: Number(c.variacaoFaturamento) || 0, cv: Number(c.variacaoCustoVariavel) || 0, cf: Number(c.variacaoCustoFixo) || 0, res: r }; });
+  const saldo12 = fluxo12[12] ? fluxo12[12].saldo : null;
+  const fortes = RP_CRIT.filter(([k]) => sem[k][0] === "g").map(([, r]) => r.toLowerCase());
+  const atencao = RP_CRIT.filter(([k]) => sem[k][0] === "a" || sem[k][0] === "r").map(([k, r]) => `${r.toLowerCase()}: ${sem[k][1]}`);
+  const resumo = [`Parecer do sistema: ${parecer}.`, fortes.length ? `Pontos fortes: ${fortes.join("; ")}.` : "Pontos fortes: nenhum critério plenamente atendido.", atencao.length ? `Pontos de atenção: ${atencao.join("; ")}.` : "Pontos de atenção: nenhum."];
+  return { equipe, calc, fluxoL, mes, vpl, tirA, tmaAnual, ms, giroPct, neg, usoPico, capCalc, pend, parecer, sem, ajustes, notas, cenarios, saldo12, resumo };
 }
+const RP_STATUS = { pendente: "Bloqueado", liberado: "Em preenchimento", enviado: "Aguardando correção", ajustes: "Devolvido", corrigido: "Aprovado" };
 const RP_COR = { g: "#2f855a", a: "#b7791f", r: "#c0392b", n: "#667085" };
 const RP_ROT = { g: "OK", a: "Atenção", r: "Crítico", n: "—" };
 const RP_CRIT = [["payback", "Retorno (payback) pelo fluxo de caixa"], ["giro", "Capital de giro"], ["ms", "Margem de segurança"], ["caixa", "Caixa no 1º ano"], ["cap", "Capacidade no pico"], ["conf", "Conferência (dados)"]];
-function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm }) {
+function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm, encInfo }) {
   const c = R.calc; const eq = R.equipe;
   const kv = (k, v) => <tr><td style={{ color: "#667085", width: "46%" }}>{k}</td><td><b>{v}</b></td></tr>;
   return (
@@ -17868,6 +17879,8 @@ function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm }) {
       <div style={{ fontSize: 18, margin: "2px 0 2px" }}>{eq.nomeNegocio}</div>
       <div style={{ color: "#667085", marginBottom: 6 }}>{eq.segmento ? `${eq.segmento} · ` : ""}{(eq.integrantes || []).join(", ") || "sem integrantes cadastrados"}</div>
       <div style={{ display: "inline-block", border: `1.5px solid ${/AINDA NÃO/.test(R.parecer) ? RP_COR.r : /RESSALVAS/.test(R.parecer) ? RP_COR.a : RP_COR.g}`, color: /AINDA NÃO/.test(R.parecer) ? RP_COR.r : /RESSALVAS/.test(R.parecer) ? RP_COR.a : RP_COR.g, fontWeight: 700, padding: "2px 10px", borderRadius: 4, marginBottom: 8 }}>Parecer do sistema: {R.parecer}</div>
+      <div className="rp-h">Resumo</div>
+      {R.resumo.map((t, i) => <div key={i} style={{ marginBottom: 2 }}>{t}</div>)}
       <div className="rp-h">Indicadores principais</div>
       <table className="rp-t"><tbody>
         {kv("Faturamento mensal", fmtBRL(c.faturamento))}
@@ -17882,20 +17895,34 @@ function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm }) {
         {kv("Capital de giro", `${fmtBRL(c.capitalGiroTotal)}${R.giroPct != null ? ` (${nC(R.giroPct, 1)}% do investimento)` : ""}`)}
         {kv("Payback pelo fluxo de caixa", R.mes != null ? `mês ${R.mes} (${nC(R.mes / 12, 1)} anos)` : "não recupera em 10 anos")}
         {kv(`VPL (TMA ${nC(Number(R.tmaAnual) || 0, 1)}% a.a.)`, R.vpl != null ? fmtBRL(R.vpl) : "—")}
-        {kv("TIR (ao ano)", R.tirA != null ? `${nC(R.tirA, 1)}%` : "não recupera em 10 anos")}
-        {kv("Progresso (módulos aprovados)", `${R.prog}%`)}
+        {kv("TIR (ao ano)", R.tirA != null ? `${nC(R.tirA, 1)}%${R.tirA > 100 ? " (valor atípico: retorno muito rápido)" : ""}` : "não recupera em 10 anos")}
+        {kv("Saldo acumulado do caixa ao fim do 1º ano (já descontado o investimento)", R.saldo12 != null ? fmtBRL(R.saldo12) : "—")}
       </tbody></table>
       <div className="rp-h">Semáforo de critérios</div>
       <table className="rp-t"><tbody>{RP_CRIT.map(([k, rot]) => (
         <tr key={k}><td style={{ width: "34%" }}>{rot}</td><td style={{ width: 62 }}><b style={{ color: RP_COR[R.sem[k][0]] }}>● {RP_ROT[R.sem[k][0]]}</b></td><td>{R.sem[k][1]}</td></tr>
       ))}</tbody></table>
-      <div className="rp-h">Ajustes feitos pelo professor ({R.ajustes.length})</div>
+      <div className="rp-h">Notas e situação dos módulos</div>
+      <table className="rp-t"><thead><tr><th>Módulo</th><th>Situação</th><th>Nota</th></tr></thead><tbody>{R.notas.mods.map((m) => (
+        <tr key={m.n}><td>{m.n}. {m.nome}</td><td>{RP_STATUS[m.status] || m.status}</td><td>{m.nota != null ? nC(m.nota, 1) : m.avaliavel ? "sem nota" : "—"}</td></tr>
+      ))}</tbody></table>
+      <div>Média dos módulos: <b>{R.notas.media != null ? nC(R.notas.media, 1) : "—"}</b> · Cenários e fluxo: <b>{R.notas.cenariosFluxo != null ? nC(R.notas.cenariosFluxo, 1) : "—"}</b> · Apresentação: <b>{R.notas.apresentacao != null ? nC(R.notas.apresentacao, 1) : "—"}</b> · Nota ponderada: <b>{R.notas.ponderada != null ? nC(R.notas.ponderada, 1) : "—"}</b></div>
+      <div className="rp-h">Cenários</div>
+      {R.cenarios.length === 0 ? <div style={{ color: "#667085" }}>Nenhum cenário cadastrado.</div> : (
+        <table className="rp-t"><thead><tr><th>Cenário</th><th>Faturamento</th><th>Custo variável</th><th>Custo fixo</th><th>Resultado mensal</th></tr></thead><tbody>
+          <tr><td>Base (atual)</td><td>—</td><td>—</td><td>—</td><td><b>{fmtBRL(c.resultadoOperacional)}</b></td></tr>
+          {R.cenarios.map((x, i) => <tr key={i}><td>{x.nome}</td><td>{nC(x.fat, 0)}%</td><td>{nC(x.cv, 0)}%</td><td>{nC(x.cf, 0)}%</td><td><b>{x.res != null ? fmtBRL(x.res) : "—"}</b></td></tr>)}
+        </tbody></table>
+      )}
+      <div className="rp-h">Encerramento do projeto</div>
+      <div>{encInfo && encInfo.ativo ? <>Encerrado em {encInfo.desde ? new Date(encInfo.desde).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}{encInfo.por ? ` por ${encInfo.por}` : ""}.{encInfo.excecao ? ` Com exceção: ${encInfo.excecao.motivo || "sem motivo registrado"}${(encInfo.excecao.itens || []).length ? ` (${encInfo.excecao.itens.join(", ")})` : ""}.` : " Sem exceção."}</> : "—"}</div>
+      <div className="rp-h">Ajustes feitos pelo professor ({R.ajustes.length}: {R.ajustes.filter((a) => !a.desfeito).length} aplicados · {R.ajustes.filter((a) => a.desfeito).length} desfeito(s))</div>
       {R.ajustes.length === 0 ? <div style={{ color: "#667085" }}>Nenhum ajuste registrado.</div> : (
-        <table className="rp-t"><thead><tr><th>Data</th><th>Tipo</th><th>Motivo</th><th>Situação</th></tr></thead><tbody>{R.ajustes.slice(-12).map((a, i) => (
+        <table className="rp-t"><thead><tr><th>Data</th><th>Tipo</th><th>Motivo</th><th>Situação</th></tr></thead><tbody>{R.ajustes.slice(-5).map((a, i) => (
           <tr key={i}><td>{a.em ? new Date(a.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}</td><td>{a.tipo || "—"}</td><td>{String(a.motivo || "—").slice(0, 140)}</td><td>{a.desfeito ? "desfeito" : "aplicado"}</td></tr>
         ))}</tbody></table>
       )}
-      {R.ajustes.length > 12 && <div style={{ color: "#667085", fontSize: 9 }}>Mostrados os 12 últimos de {R.ajustes.length}.</div>}
+      {R.ajustes.length > 5 && <div style={{ color: "#667085", fontSize: 9 }}>Mostrados os 5 últimos de {R.ajustes.length}.</div>}
       <div className="rp-h">Observação do professor</div>
       <div style={{ minHeight: 48, border: "1px solid #cbd5e1", borderRadius: 4, padding: 6, whiteSpace: "pre-wrap" }}>{obs && obs.texto ? obs.texto : ""}</div>
     </section>
@@ -17954,7 +17981,7 @@ function RelatorioProfessor({ turma, dadosEquipes }) {
   const corTxt = { g: "text-emerald-400", a: "text-amber-400", r: "text-rose-400", n: "text-slate-400" };
   const portal = imp ? createPortal(<div id="rp-print-root-wrap"><style>{`.rp-pg{font-family:Arial,Helvetica,sans-serif;color:#1d2330;font-size:10.5px;background:#fff;page-break-after:always}.rp-pg:last-child{page-break-after:auto}.rp-cab{position:relative;min-height:72px;text-align:center;font-size:9.5px;line-height:1.3;padding:0 90px}.rp-cab img.fl{position:absolute;left:0;top:0;height:68px}.rp-cab img.lg{position:absolute;right:0;top:0;height:68px}.rp-t{width:100%;border-collapse:collapse;margin-bottom:6px}.rp-t th,.rp-t td{border-bottom:1px solid #e2e8f0;padding:4px 6px;text-align:left;vertical-align:top}.rp-t th{background:#f1f5f9;color:#667085;font-size:9px}.rp-h{font-size:11px;font-weight:700;margin:10px 0 4px;color:#334155;border-bottom:2px solid #cbd5e1}`}</style>
     {imp.quadro && <QuadroRelatorioProfessor lista={imp.lista} turma={turma} emitidoEm={emitidoEm} />}
-    {imp.lista.map((R) => <FolhaRelatorioProfessor key={R.equipe.id} R={R} obs={obs[R.equipe.id]} turma={turma} emitidoEm={emitidoEm} />)}
+    {imp.lista.map((R) => <FolhaRelatorioProfessor key={R.equipe.id} R={R} obs={obs[R.equipe.id]} turma={turma} emitidoEm={emitidoEm} encInfo={enc.equipes?.[R.equipe.id]} />)}
   </div>, document.body) : null;
   const sel = selId ? itens.find((R) => R.equipe.id === selId) : null;
   return (
@@ -17987,10 +18014,11 @@ function RelatorioProfessor({ turma, dadosEquipes }) {
                 </div>
                 {aberto && (
                   <div className="mt-3">
+                    <div className="text-xs text-slate-300 space-y-0.5 mb-2">{R.resumo.map((t, i) => <div key={i}>{t}</div>)}</div>
                     <div className="grid sm:grid-cols-2 gap-x-4 gap-y-1 text-xs">
                       {RP_CRIT.map(([k, rot]) => <div key={k} className="flex gap-2"><span className="text-slate-400 w-48 shrink-0">{rot}</span><span className={corTxt[R.sem[k][0]]}>● {R.sem[k][1]}</span></div>)}
                     </div>
-                    <div className="text-xs text-slate-400 mt-2">Faturamento {fmtBRL(R.calc.faturamento)} · resultado {fmtBRL(R.calc.resultadoOperacional)}/mês · VPL {R.vpl != null ? fmtBRL(R.vpl) : "—"} · TIR {R.tirA != null ? `${nC(R.tirA, 1)}%` : "—"} · {R.ajustes.length} ajuste(s) registrado(s)</div>
+                    <div className="text-xs text-slate-400 mt-2">Faturamento {fmtBRL(R.calc.faturamento)} · resultado {fmtBRL(R.calc.resultadoOperacional)}/mês · VPL {R.vpl != null ? fmtBRL(R.vpl) : "—"} · TIR {R.tirA != null ? `${nC(R.tirA, 1)}%${R.tirA > 100 ? " (atípica)" : ""}` : "—"} · nota ponderada {R.notas.ponderada != null ? nC(R.notas.ponderada, 1) : "—"} · {R.cenarios.length} cenário(s) · {R.ajustes.length} ajuste(s)</div>
                     <label className="block text-xs font-semibold text-slate-400 mt-3 mb-1">Observação do professor (sai no PDF)</label>
                     <textarea defaultValue={o ? o.texto : ""} id={`obs-${R.equipe.id}`} rows={3} className="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-xs text-slate-100" />
                     <button onClick={() => salvarObs(R.equipe.id, (document.getElementById(`obs-${R.equipe.id}`) || {}).value || "")} className="mt-2 bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-md hover:bg-emerald-500">Salvar observação</button>

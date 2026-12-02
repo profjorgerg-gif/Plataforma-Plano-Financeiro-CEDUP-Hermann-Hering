@@ -1,4 +1,4 @@
-// build: 20261202_20h15 Capacidade: corrige tela branca (horas de atendimento zeradas) e rede de segurança de telas
+// build: 20261202_21h10 Relatório do Professor (por empresa e da turma, só com turma encerrada)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1385,6 +1385,7 @@ const VERSOES = [
     "Ajuste geral › 3. Ajuste manual: cada equipe ganhou a linha \"Análises da equipe (calculadas · somente leitura)\" com Análise da DRE, Análise de Indicadores, Análise do Negócio, Análise de Cenários e Fluxo de Caixa Anual (abrem em uma janela com os dados atuais da equipe, sem sair do Ajuste geral) e os botões Baixar Apresentação e Baixar Plano Financeiro (Word). O professor não precisa mais entrar em \"Ver como aluno\" a cada conferência. Nada é gravado.",
     "Ajuste geral › cartão \"Retorno do investimento\" alinhado à faixa de 5 a 10 anos: retorno dentro da faixa (ou mais rápido) aparece em verde, sem plano de alavancas; só acima de 10 anos continua o plano opcional. Nada é corrigido por causa do retorno.",
     "Indicadores › nova Margem de segurança = (faturamento anual − ponto de equilíbrio) ÷ faturamento anual: mostra quanto as vendas podem cair antes de dar prejuízo (abaixo de 10% estreita · 10 a 25% confortável · acima de 25% ampla; só informativa, sem nota). Aparece na Análise de Indicadores (com o faturamento anual planejado e a frase \"Como ler\"), no Word, no slide 3 do PowerPoint e na Conferência dos documentos, para todas as equipes. Um ponto de equilíbrio alto não é cobrado: ele acompanha o faturamento.",
+    "Relatórios › novo \"Relatório do Professor\" (somente leitura, uso restrito ao professor): por empresa, traz indicadores, semáforo de critérios (payback pelo fluxo na faixa de 5 a 10 anos, capital de giro, margem de segurança, caixa do 1º ano, capacidade e conferência), ajustes feitos e um campo de observação do professor. Libera só quando todas as empresas da turma estiverem encerradas; sai em PDF por empresa ou em PDF único com quadro-resumo, com o cabeçalho oficial. Não altera nenhum dado das equipes.",
     "Capacidade › corrigida a tela branca que aparecia quando o tempo de loja aberta ao público (passo \"Montar o dia\") era menor ou igual aos intervalos, zerando as horas de atendimento. Agora a tela abre, mostra um aviso explicando o que ajustar e o cálculo não quebra. Também foi criada uma rede de segurança: se uma tela falhar, aparece uma mensagem amigável com botão para voltar, em vez de tela branca. Nenhum dado foi alterado.",
     "Word › arquivo mais robusto para abrir em versões antigas do Microsoft Word (2007/2010): remove caracteres invisíveis colados de outros programas e dá identificação única a cada gráfico, evitando a mensagem \"o arquivo XML não pôde ser aberto\". Os dados não mudam.",
     "Word › gráficos com muitas categorias (Margem de contribuição por produto, Preço x custo por produto, Depreciação por bem) agora saem em barras horizontais, com os nomes legíveis, cada um em página própria na horizontal (A4 paisagem); acima de 20 itens mostra os maiores e soma os demais. Gráficos pequenos continuam na página normal. Vale para todas as empresas, inclusive no download após o professor encerrar o projeto.",
@@ -17818,6 +17819,192 @@ function QuadroCapacidadeImpressao({ lista, turma, emitidoEm }) {
   );
 }
 
+// ================= Relatório do Professor (somente leitura, só com a turma encerrada) =================
+// Um relatório por empresa + um quadro-resumo da turma, para o professor analisar. Não grava nada nos dados das equipes:
+// só lê os números pelas mesmas funções da Conferência. A observação do professor fica em chave própria (profobs_{turma}).
+async function lerObsProfessor(turmaId) { try { const x = await window.storage.get(`profobs_${turmaId}`, true); const o = x ? JSON.parse(x.value) : {}; return o && typeof o === "object" ? o : {}; } catch { return {}; } }
+async function gravarObsProfessor(turmaId, obj) { await window.storage.set(`profobs_${turmaId}`, JSON.stringify(obj), true); }
+function dadosRelatorioProfessor(it) {
+  const { equipe, dados } = it;
+  const lanc = mergeLancamentos(dados.lancamentos || {}); const calc = calcular(lanc);
+  const taxa = dados.taxaCrescimentoFluxo ?? 0; const fluxoL = fluxoAteRetorno(calc, taxa, dados.curvaFluxo); const fluxo12 = fluxoL.filter((m) => m.mes <= 12);
+  const capCalc = capCalcParaDocumentos(equipe, dados); const tmaAnual = dados.tmaAnualFluxo ?? 12;
+  const posL = fluxoL.find((m) => m.mes > 0 && m.saldo >= 0);
+  const tmaN = Number(tmaAnual); const temTma = Number.isFinite(tmaN) && tmaAnual !== "" && tmaAnual != null;
+  let vpl = null, tirA = null;
+  if (temTma) { vpl = calcularVPL(fluxoL, Math.pow(1 + tmaN / 100, 1 / 12) - 1); const tm = calcularTIRMensal(fluxoL); tirA = tm !== null ? (Math.pow(1 + tm, 12) - 1) * 100 : null; }
+  let usoPico = null; if (capCalc) { const gs = capCalc.grupos.filter((g) => g.cap != null && g.usoPico != null); if (gs.length) usoPico = Math.round(Math.max(...gs.map((g) => g.usoPico)) * 100); }
+  const pPro = Math.min(100, Math.max(0, Number(lanc?.m4?.pctProprio) || 0));
+  const parecer = conclusaoResumo({ equipe, calc, fluxo: fluxo12, fluxoL, capCalc, tmaAnual, pPro }).rotulo;
+  const T = { curva: dados.curvaFluxo, calc, fluxoL, fluxo12, posL, capCalc, vpl, tirA, parecer, usoPico, picoCoberto: (() => { const gs = capCalc ? capCalc.grupos.filter((g) => g.cap != null && g.uso != null) : []; return picoCobertoTxt(dados.capacidade?.picoCoberto) && gs.length && Math.max(...gs.map((g) => g.uso)) <= 1 ? picoCobertoTxt(dados.capacidade.picoCoberto) : null; })() };
+  const pend = (calc.faturamento > 0 && calc.investimentoTotal > 0) ? pendenciasDados(T) : [];
+  const neg = fluxo12.filter((m) => m.mes > 0 && m.resultado < 0).length;
+  const ms = margemSeguranca(calc);
+  const giroPct = calc.investimentoTotal > 0 ? (calc.capitalGiroTotal / calc.investimentoTotal) * 100 : null;
+  const mes = posL ? posL.mes : null;
+  const caixaOk = caixa1Ok(neg, fluxo12, fluxoL, dados.curvaFluxo);
+  // semáforo: g verde · a amarelo · r vermelho · n sem dado
+  const sem = {
+    payback: mes == null ? ["r", "Não recupera em 10 anos"] : mes > 120 ? ["r", `Mês ${mes} (${nC(mes / 12, 1)} anos): acima de 10 anos`] : mes < 60 ? ["a", `Mês ${mes} (${nC(mes / 12, 1)} anos): abaixo da faixa de 5 a 10 anos`] : ["g", `Mês ${mes} (${nC(mes / 12, 1)} anos): dentro da faixa de 5 a 10 anos`],
+    giro: giroPct == null ? ["n", "—"] : giroPct >= 20 ? ["g", `${nC(giroPct, 1)}% do investimento`] : giroPct >= 15 ? ["a", `${nC(giroPct, 1)}% do investimento (meta: acima de 20%)`] : ["r", `${nC(giroPct, 1)}% do investimento (meta: acima de 20%)`],
+    ms: !ms ? ["n", "—"] : ms.pct < 0 ? ["r", `${nC(ms.pct, 1)}% (${ms.faixa})`] : ms.pct < 10 ? ["a", `${nC(ms.pct, 1)}% (${ms.faixa})`] : ["g", `${nC(ms.pct, 1)}% (${ms.faixa})`],
+    caixa: caixaOk ? ["g", `${neg} de 12 meses negativos no 1º ano`] : ["a", `${neg} de 12 meses negativos; caixa do 1º ano fraco`],
+    cap: !capCalc || !capCalc.res ? ["n", "Capacidade não analisada"] : capCalc.res.k === "r" ? ["r", capCalc.res.txt] : capCalc.res.k === "a" ? ["a", capCalc.res.txt] : capCalc.res.k === "g" ? ["g", capCalc.res.txt] : ["n", capCalc.res.txt || "—"],
+    conf: pend.length ? ["a", `${pend.length} divergência(s): ${pend.map((p) => p.rot).join(", ")}`] : ["g", "Sem divergências de dados"],
+  };
+  const ajustes = (dados.relatorioAjustes || []).map((a) => ({ em: a.em, por: a.por, tipo: a.tipo, motivo: a.motivo, desfeito: !!a.desfeito || (a.desfeitoMods && a.desfeitoMods.length > 0) }));
+  return { equipe, calc, fluxoL, mes, vpl, tirA, tmaAnual, ms, giroPct, neg, usoPico, capCalc, pend, parecer, sem, ajustes, prog: it.progressoAprovado };
+}
+const RP_COR = { g: "#2f855a", a: "#b7791f", r: "#c0392b", n: "#667085" };
+const RP_ROT = { g: "OK", a: "Atenção", r: "Crítico", n: "—" };
+const RP_CRIT = [["payback", "Retorno (payback) pelo fluxo de caixa"], ["giro", "Capital de giro"], ["ms", "Margem de segurança"], ["caixa", "Caixa no 1º ano"], ["cap", "Capacidade no pico"], ["conf", "Conferência (dados)"]];
+function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm }) {
+  const c = R.calc; const eq = R.equipe;
+  const kv = (k, v) => <tr><td style={{ color: "#667085", width: "46%" }}>{k}</td><td><b>{v}</b></td></tr>;
+  return (
+    <section className="rp-pg">
+      <div className="rp-cab"><img className="fl" src={PLANO_IMG_BRASAO} alt="" /><img className="lg" src={PLANO_IMG_CEDUP} alt="" /><b>ESTADO DE SANTA CATARINA</b><br /><b>SECRETARIA DE ESTADO DA EDUCAÇÃO</b><br /><b>CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING</b><br />Plataforma do Plano Financeiro</div>
+      <div style={{ fontSize: 8.5, letterSpacing: 2, color: "#64748b", marginTop: 8 }}>RELATÓRIO DO PROFESSOR · USO RESTRITO · {turma?.nome || ""} · EMITIDO EM {emitidoEm}</div>
+      <div style={{ fontSize: 18, margin: "2px 0 2px" }}>{eq.nomeNegocio}</div>
+      <div style={{ color: "#667085", marginBottom: 6 }}>{eq.segmento ? `${eq.segmento} · ` : ""}{(eq.integrantes || []).join(", ") || "sem integrantes cadastrados"}</div>
+      <div style={{ display: "inline-block", border: `1.5px solid ${/AINDA NÃO/.test(R.parecer) ? RP_COR.r : /RESSALVAS/.test(R.parecer) ? RP_COR.a : RP_COR.g}`, color: /AINDA NÃO/.test(R.parecer) ? RP_COR.r : /RESSALVAS/.test(R.parecer) ? RP_COR.a : RP_COR.g, fontWeight: 700, padding: "2px 10px", borderRadius: 4, marginBottom: 8 }}>Parecer do sistema: {R.parecer}</div>
+      <div className="rp-h">Indicadores principais</div>
+      <table className="rp-t"><tbody>
+        {kv("Faturamento mensal", fmtBRL(c.faturamento))}
+        {kv("Faturamento anual", fmtBRL(c.receitaAnual))}
+        {kv("Resultado operacional mensal", fmtBRL(c.resultadoOperacional))}
+        {kv("Margem de contribuição (mensal)", fmtBRL(c.margemContribuicao))}
+        {kv("Lucratividade", fmtPct(c.lucratividade))}
+        {kv("Rentabilidade (ao ano)", fmtPct(c.rentabilidade))}
+        {kv("Ponto de equilíbrio (anual)", c.pontoEquilibrio != null ? fmtBRL(c.pontoEquilibrio) : "—")}
+        {kv("Margem de segurança", R.ms ? `${nC(R.ms.pct, 1)}% (${R.ms.faixa})` : "—")}
+        {kv("Investimento total", fmtBRL(c.investimentoTotal))}
+        {kv("Capital de giro", `${fmtBRL(c.capitalGiroTotal)}${R.giroPct != null ? ` (${nC(R.giroPct, 1)}% do investimento)` : ""}`)}
+        {kv("Payback pelo fluxo de caixa", R.mes != null ? `mês ${R.mes} (${nC(R.mes / 12, 1)} anos)` : "não recupera em 10 anos")}
+        {kv(`VPL (TMA ${nC(Number(R.tmaAnual) || 0, 1)}% a.a.)`, R.vpl != null ? fmtBRL(R.vpl) : "—")}
+        {kv("TIR (ao ano)", R.tirA != null ? `${nC(R.tirA, 1)}%` : "não recupera em 10 anos")}
+        {kv("Progresso (módulos aprovados)", `${R.prog}%`)}
+      </tbody></table>
+      <div className="rp-h">Semáforo de critérios</div>
+      <table className="rp-t"><tbody>{RP_CRIT.map(([k, rot]) => (
+        <tr key={k}><td style={{ width: "34%" }}>{rot}</td><td style={{ width: 62 }}><b style={{ color: RP_COR[R.sem[k][0]] }}>● {RP_ROT[R.sem[k][0]]}</b></td><td>{R.sem[k][1]}</td></tr>
+      ))}</tbody></table>
+      <div className="rp-h">Ajustes feitos pelo professor ({R.ajustes.length})</div>
+      {R.ajustes.length === 0 ? <div style={{ color: "#667085" }}>Nenhum ajuste registrado.</div> : (
+        <table className="rp-t"><thead><tr><th>Data</th><th>Tipo</th><th>Motivo</th><th>Situação</th></tr></thead><tbody>{R.ajustes.slice(-12).map((a, i) => (
+          <tr key={i}><td>{a.em ? new Date(a.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}</td><td>{a.tipo || "—"}</td><td>{String(a.motivo || "—").slice(0, 140)}</td><td>{a.desfeito ? "desfeito" : "aplicado"}</td></tr>
+        ))}</tbody></table>
+      )}
+      {R.ajustes.length > 12 && <div style={{ color: "#667085", fontSize: 9 }}>Mostrados os 12 últimos de {R.ajustes.length}.</div>}
+      <div className="rp-h">Observação do professor</div>
+      <div style={{ minHeight: 48, border: "1px solid #cbd5e1", borderRadius: 4, padding: 6, whiteSpace: "pre-wrap" }}>{obs && obs.texto ? obs.texto : ""}</div>
+    </section>
+  );
+}
+function QuadroRelatorioProfessor({ lista, turma, emitidoEm }) {
+  return (
+    <section className="rp-pg">
+      <div className="rp-cab"><img className="fl" src={PLANO_IMG_BRASAO} alt="" /><img className="lg" src={PLANO_IMG_CEDUP} alt="" /><b>ESTADO DE SANTA CATARINA</b><br /><b>SECRETARIA DE ESTADO DA EDUCAÇÃO</b><br /><b>CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING</b><br />Plataforma do Plano Financeiro</div>
+      <div style={{ fontSize: 8.5, letterSpacing: 2, color: "#64748b", marginTop: 8 }}>RELATÓRIO DO PROFESSOR · QUADRO-RESUMO DA TURMA · EMITIDO EM {emitidoEm}</div>
+      <div style={{ fontSize: 18, margin: "2px 0 8px" }}>{turma?.nome || ""}</div>
+      <table className="rp-t"><thead><tr><th>Empresa</th><th>Fat./mês</th><th>Resultado/mês</th><th>M. segurança</th><th>Giro</th><th>Payback</th><th>VPL</th><th>Capac.</th><th>Parecer</th></tr></thead>
+        <tbody>{lista.map((R) => (
+          <tr key={R.equipe.id}><td><b>{R.equipe.nomeNegocio}</b></td><td>{fmtBRL(R.calc.faturamento)}</td><td>{fmtBRL(R.calc.resultadoOperacional)}</td>
+            <td style={{ color: RP_COR[R.sem.ms[0]] }}>{R.ms ? `${nC(R.ms.pct, 1)}%` : "—"}</td>
+            <td style={{ color: RP_COR[R.sem.giro[0]] }}>{R.giroPct != null ? `${nC(R.giroPct, 1)}%` : "—"}</td>
+            <td style={{ color: RP_COR[R.sem.payback[0]] }}>{R.mes != null ? `mês ${R.mes}` : "não recupera"}</td>
+            <td>{R.vpl != null ? fmtBRL(R.vpl) : "—"}</td>
+            <td style={{ color: RP_COR[R.sem.cap[0]] }}>{R.usoPico != null ? `${R.usoPico}%` : "—"}</td>
+            <td style={{ color: /AINDA NÃO/.test(R.parecer) ? RP_COR.r : /RESSALVAS/.test(R.parecer) ? RP_COR.a : RP_COR.g, fontWeight: 700 }}>{R.parecer}</td></tr>
+        ))}</tbody></table>
+      <div style={{ marginTop: 8, color: "#64748b", fontSize: 9.5 }}>Faixa de referência do retorno: 5 a 10 anos pelo fluxo de caixa. Capital de giro: acima de 20% do investimento. Margem de segurança: abaixo de 10% é estreita.</div>
+    </section>
+  );
+}
+function RelatorioProfessor({ turma, dadosEquipes }) {
+  const [enc, setEnc] = useState(null);
+  const [obs, setObs] = useState(null);
+  const [imp, setImp] = useState(null); // { lista, quadro }
+  const [msg, setMsg] = useState("");
+  const [selId, setSelId] = useState(null);
+  useEffect(() => { let vivo = true; Promise.all([lerEncerramento(turma.id).catch(() => ({ equipes: {} })), lerObsProfessor(turma.id)]).then(([e, o]) => { if (vivo) { setEnc(e); setObs(o); } }); return () => { vivo = false; }; }, [turma.id]);
+  const itens = useMemo(() => (dadosEquipes || []).map((it) => { try { return dadosRelatorioProfessor(it); } catch { return null; } }).filter(Boolean), [dadosEquipes]);
+  const emitidoEm = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }).replace(",", " às");
+  useEffect(() => {
+    if (!imp) return undefined;
+    const titulo = imp.quadro ? `Relatorio-do-professor - ${turma.nome} - todas as empresas - ${sufixoDataHoraArquivo()}` : `Relatorio-do-professor - ${imp.lista[0].equipe.nomeNegocio} - ${sufixoDataHoraArquivo()}`;
+    const estilo = document.createElement("style");
+    estilo.textContent = "@media screen { #rp-print-root-wrap { display: none !important; } } @media print { @page { size: A4 portrait; margin: 10mm; } body > *:not(#rp-print-root-wrap) { display: none !important; } #rp-print-root-wrap { display: block !important; } }";
+    document.head.appendChild(estilo);
+    const original = document.title;
+    const t = setTimeout(() => { document.title = titulo; window.print(); document.title = original; if (estilo.parentNode) estilo.parentNode.removeChild(estilo); setImp(null); }, 200);
+    return () => { clearTimeout(t); if (estilo.parentNode) estilo.parentNode.removeChild(estilo); };
+  }, [imp, turma]);
+  if (dadosEquipes === null || enc === null || obs === null) return <LoadingScreen />;
+  if (dadosEquipes.length === 0) return <Card className="p-8 text-center text-slate-500">Nenhuma empresa nesta turma ainda.</Card>;
+  const encerrada = (id) => !!enc.equipes?.[id]?.ativo;
+  const faltam = itens.filter((R) => !encerrada(R.equipe.id));
+  const liberado = faltam.length === 0 && itens.length > 0;
+  const salvarObs = async (id, texto) => {
+    try { const atual = await lerObsProfessor(turma.id); const prox = { ...atual, [id]: { texto, em: Date.now() } }; await gravarObsProfessor(turma.id, prox); setObs(prox); setMsg("Observação salva."); }
+    catch { setMsg("Não foi possível salvar a observação. Tente de novo."); }
+  };
+  const btnP = "flex items-center gap-2 bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-md hover:bg-amber-400 text-sm disabled:opacity-40";
+  const btnS = "flex items-center gap-2 border border-slate-600 text-slate-200 font-semibold px-3 py-1.5 rounded-md hover:bg-slate-800 text-xs disabled:opacity-40";
+  const corTxt = { g: "text-emerald-400", a: "text-amber-400", r: "text-rose-400", n: "text-slate-400" };
+  const portal = imp ? createPortal(<div id="rp-print-root-wrap"><style>{`.rp-pg{font-family:Arial,Helvetica,sans-serif;color:#1d2330;font-size:10.5px;background:#fff;page-break-after:always}.rp-pg:last-child{page-break-after:auto}.rp-cab{position:relative;min-height:72px;text-align:center;font-size:9.5px;line-height:1.3;padding:0 90px}.rp-cab img.fl{position:absolute;left:0;top:0;height:68px}.rp-cab img.lg{position:absolute;right:0;top:0;height:68px}.rp-t{width:100%;border-collapse:collapse;margin-bottom:6px}.rp-t th,.rp-t td{border-bottom:1px solid #e2e8f0;padding:4px 6px;text-align:left;vertical-align:top}.rp-t th{background:#f1f5f9;color:#667085;font-size:9px}.rp-h{font-size:11px;font-weight:700;margin:10px 0 4px;color:#334155;border-bottom:2px solid #cbd5e1}`}</style>
+    {imp.quadro && <QuadroRelatorioProfessor lista={imp.lista} turma={turma} emitidoEm={emitidoEm} />}
+    {imp.lista.map((R) => <FolhaRelatorioProfessor key={R.equipe.id} R={R} obs={obs[R.equipe.id]} turma={turma} emitidoEm={emitidoEm} />)}
+  </div>, document.body) : null;
+  const sel = selId ? itens.find((R) => R.equipe.id === selId) : null;
+  return (
+    <div>
+      {portal}
+      <Card className="p-4 mb-4">
+        <div className="text-sm font-bold text-slate-100">Relatório do Professor <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 ml-1">somente leitura · uso restrito ao professor</span></div>
+        <p className="text-xs text-slate-400 mt-1">Reúne, por empresa, os indicadores, o semáforo de critérios, os ajustes feitos e a sua observação. Libera quando <b>todas as empresas da turma estiverem encerradas</b> (Gestão → Encerrar projeto). Nada aqui altera os dados das equipes.</p>
+        {liberado ? (
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">✔ turma encerrada: relatório liberado</span>
+            <button onClick={() => setImp({ lista: itens, quadro: true })} className={btnP}><Printer size={14} /> PDF único (quadro + todas as empresas)</button>
+          </div>
+        ) : (
+          <div className="mt-3 text-xs text-amber-200 bg-amber-950/30 border border-amber-800/50 rounded-lg px-3 py-2">🔒 Disponível quando todas as empresas estiverem encerradas. Faltam encerrar: <b>{faltam.map((R) => R.equipe.nomeNegocio).join(", ") || "—"}</b>.</div>
+        )}
+        {msg && <div className="text-xs text-emerald-400 mt-2">{msg}</div>}
+      </Card>
+      {liberado && (
+        <div className="space-y-2">
+          {itens.map((R) => {
+            const aberto = selId === R.equipe.id; const o = obs[R.equipe.id];
+            return (
+              <Card key={R.equipe.id} className="p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="flex-1 min-w-[160px] text-sm font-semibold text-slate-100">{R.equipe.nomeNegocio}</span>
+                  <span className={`text-[11px] font-bold ${/AINDA NÃO/.test(R.parecer) ? "text-rose-400" : /RESSALVAS/.test(R.parecer) ? "text-amber-400" : "text-emerald-400"}`}>{R.parecer}</span>
+                  <button onClick={() => setSelId(aberto ? null : R.equipe.id)} className={btnS}>{aberto ? "Ocultar" : "Ver e anotar"}</button>
+                  <button onClick={() => setImp({ lista: [R], quadro: false })} className={btnS}><Printer size={12} /> PDF da empresa</button>
+                </div>
+                {aberto && (
+                  <div className="mt-3">
+                    <div className="grid sm:grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                      {RP_CRIT.map(([k, rot]) => <div key={k} className="flex gap-2"><span className="text-slate-400 w-48 shrink-0">{rot}</span><span className={corTxt[R.sem[k][0]]}>● {R.sem[k][1]}</span></div>)}
+                    </div>
+                    <div className="text-xs text-slate-400 mt-2">Faturamento {fmtBRL(R.calc.faturamento)} · resultado {fmtBRL(R.calc.resultadoOperacional)}/mês · VPL {R.vpl != null ? fmtBRL(R.vpl) : "—"} · TIR {R.tirA != null ? `${nC(R.tirA, 1)}%` : "—"} · {R.ajustes.length} ajuste(s) registrado(s)</div>
+                    <label className="block text-xs font-semibold text-slate-400 mt-3 mb-1">Observação do professor (sai no PDF)</label>
+                    <textarea defaultValue={o ? o.texto : ""} id={`obs-${R.equipe.id}`} rows={3} className="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-xs text-slate-100" />
+                    <button onClick={() => salvarObs(R.equipe.id, (document.getElementById(`obs-${R.equipe.id}`) || {}).value || "")} className="mt-2 bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-md hover:bg-emerald-500">Salvar observação</button>
+                  </div>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function RelatorioCapacidadeCalc({ turma, dadosEquipes }) {
   const [reg, setReg] = useState(null);
   const [selId, setSelId] = useState(null);
@@ -18097,6 +18284,7 @@ const ABAS_RELATORIO = [
   { id: "orientacao", label: "Orientação", icon: ClipboardList },
   { id: "mercado", label: "Adequação ao mercado", icon: ClipboardCheck },
   { id: "capcalc", label: "Cálculo da capacidade", icon: Factory },
+  { id: "relprof", label: "Relatório do Professor", icon: FileBarChart },
   { id: "descricoes", label: "Descrições p/ Escola", icon: Copy },
   { id: "plano", label: "Plano Semestral", icon: FileText },
 ];
@@ -18160,6 +18348,7 @@ function GestaoRelatoriosView({ turmas, abaInicial, semAbas, abasPermitidas }) {
           {aba === "orientacao" && <RelatorioOrientacao turma={turma} dadosEquipes={dadosEquipes} onAtualizar={() => setRefreshKey((k) => k + 1)} podeEnviar={!abasPermitidas} />}
           {aba === "mercado" && <RelatorioMercado turma={turma} dadosEquipes={dadosEquipes} />}
           {aba === "capcalc" && <RelatorioCapacidadeCalc turma={turma} dadosEquipes={dadosEquipes} />}
+          {aba === "relprof" && <RelatorioProfessor turma={turma} dadosEquipes={dadosEquipes} />}
           {aba === "descricoes" && <RelatorioDescricoesEscola turma={turma} />}
           {aba === "plano" && <RelatorioPlanoSemestral turma={turma} />}
         </div>

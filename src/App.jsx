@@ -1667,8 +1667,24 @@ async function salvarUsuario(perfil) {
 //     depois de "watch?v=" no link do YouTube).
 // Enquanto os dois forem null, o cartão mostra "Vídeo em breve".
 // ============================================================================
-// Módulos que já têm vídeo publicado em public/tutoriais/modulo-<id>.mp4
-const MODULOS_COM_VIDEO = ["m1"];
+// Sequência dos tutoriais do aluno, na ordem do menu: módulos 1 a 11,
+// Capacidade de produção e as análises. Para publicar um vídeo, coloque o
+// arquivo em public/tutoriais/<id>.mp4 (ex.: modulo-m3.mp4), a capa opcional
+// em public/tutoriais/<id>.jpg, e inclua o id em TUTORIAIS_COM_VIDEO.
+const TUTORIAIS_COM_VIDEO = ["modulo-m1", "modulo-m2"];
+const SEQUENCIA_ALUNO = [
+  ...MODULOS.filter((m) => m.n <= 11).map((m) => ({
+    id: `modulo-${m.id}`,
+    titulo: `Como preencher um módulo (${m.nome})`,
+    descricao: `Módulo ${m.n}: passo a passo do preenchimento, com exemplo de lançamento.`,
+  })),
+  { id: "modulo-capacidade", titulo: "Capacidade de produção", descricao: "Apoio ao planejamento: como avaliar se a equipe consegue produzir o que planejou vender." },
+  { id: "modulo-m12", titulo: "Análise da DRE", descricao: "Como ler a Demonstração do Resultado calculada a partir dos lançamentos." },
+  { id: "modulo-m13", titulo: "Análise de Indicadores", descricao: "Como interpretar os indicadores de viabilidade do negócio." },
+  { id: "modulo-analise-negocio", titulo: "Análise do Negócio", descricao: "Como interpretar os gráficos, os alertas e salvar uma versão." },
+  { id: "modulo-cenarios", titulo: "Análise de Cenários", descricao: "Como simular situações de \"e se\" sem alterar os lançamentos salvos." },
+  { id: "modulo-fluxo-caixa", titulo: "Fluxo de Caixa Anual", descricao: "Como acompanhar as entradas e saídas de caixa ao longo do ano." },
+];
 
 const TUTORIAIS = [
   { id: "prof-criar-turma", categoria: "professor", titulo: "Criar uma turma", descricao: "Como cadastrar uma nova turma e obter o código de acesso.", youtubeId: null },
@@ -1677,19 +1693,13 @@ const TUTORIAIS = [
   { id: "prof-relatorios", categoria: "professor", titulo: "Relatórios da turma", descricao: "Como acompanhar pendências e o progresso de cada equipe.", youtubeId: null },
   { id: "prof-suporte", categoria: "professor", titulo: "Central de Suporte", descricao: "Como abrir e responder chamados do sistema e pedagógicos.", youtubeId: null },
   { id: "aluno-entrar", categoria: "aluno", titulo: "Como entrar na plataforma", descricao: "Login com conta Google e acesso pela própria matrícula.", youtubeId: null, arquivo: "tutoriais/aluno-entrar.mp4" },
-  { id: "aluno-analise", categoria: "aluno", titulo: "Análise do Negócio", descricao: "Como interpretar os gráficos, os alertas e salvar uma versão.", youtubeId: null },
   { id: "aluno-suporte", categoria: "aluno", titulo: "Como usar o Suporte", descricao: "Como falar com o(a) professor(a) ou reportar um problema do sistema.", youtubeId: null },
-  // Um tutorial por módulo (13 no total), na ordem do menu do aluno.
-  // Para publicar o vídeo de um módulo, coloque o arquivo em
-  // public/tutoriais/modulo-<id>.mp4 (ex.: modulo-m2.mp4) e inclua o id
-  // do módulo em MODULOS_COM_VIDEO abaixo.
-  ...MODULOS.map((m) => ({
-    id: `modulo-${m.id}`,
+  // Sequência na ordem do menu do aluno (aparece em "Passo a passo").
+  ...SEQUENCIA_ALUNO.map((t) => ({
+    ...t,
     categoria: "aluno",
-    titulo: `Como preencher um módulo (${m.nome})`,
-    descricao: `Módulo ${m.n}: passo a passo do preenchimento, com exemplo de lançamento.`,
     youtubeId: null,
-    arquivo: MODULOS_COM_VIDEO.includes(m.id) ? `tutoriais/modulo-${m.id}.mp4` : null,
+    arquivo: TUTORIAIS_COM_VIDEO.includes(t.id) ? `tutoriais/${t.id}.mp4` : null,
   })),
 ];
 
@@ -1764,7 +1774,7 @@ function TutoriaisView({ categoria }) {
       )}
       {modulos.length > 0 && (
         <>
-          <h2 className="text-sm font-bold text-slate-300 uppercase tracking-wide mt-8 mb-3">Por módulo</h2>
+          <h2 className="text-sm font-bold text-slate-300 uppercase tracking-wide mt-8 mb-3">Passo a passo (na ordem do menu)</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {modulos.map((t) => <TutorialCard key={t.id} t={t} />)}
           </div>
@@ -1783,7 +1793,7 @@ function TutoriaisView({ categoria }) {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
               {alunoGerais.map((t) => <TutorialCard key={t.id} t={t} />)}
             </div>
-            <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wide mt-8 mb-3">Por módulo</h3>
+            <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wide mt-8 mb-3">Passo a passo (na ordem do menu)</h3>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {alunoModulos.map((t) => <TutorialCard key={t.id} t={t} />)}
             </div>

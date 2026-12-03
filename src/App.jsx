@@ -1,4 +1,4 @@
-// build: 20261202_22h30 Relatório do Professor: valores exatos × referência do segmento
+// build: 20261202_22h50 Relatório do Professor: análise de VPL, TMA e TIR com taxa de referência
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1385,7 +1385,7 @@ const VERSOES = [
     "Ajuste geral › 3. Ajuste manual: cada equipe ganhou a linha \"Análises da equipe (calculadas · somente leitura)\" com Análise da DRE, Análise de Indicadores, Análise do Negócio, Análise de Cenários e Fluxo de Caixa Anual (abrem em uma janela com os dados atuais da equipe, sem sair do Ajuste geral) e os botões Baixar Apresentação e Baixar Plano Financeiro (Word). O professor não precisa mais entrar em \"Ver como aluno\" a cada conferência. Nada é gravado.",
     "Ajuste geral › cartão \"Retorno do investimento\" alinhado à faixa de 5 a 10 anos: retorno dentro da faixa (ou mais rápido) aparece em verde, sem plano de alavancas; só acima de 10 anos continua o plano opcional. Nada é corrigido por causa do retorno.",
     "Indicadores › nova Margem de segurança = (faturamento anual − ponto de equilíbrio) ÷ faturamento anual: mostra quanto as vendas podem cair antes de dar prejuízo (abaixo de 10% estreita · 10 a 25% confortável · acima de 25% ampla; só informativa, sem nota). Aparece na Análise de Indicadores (com o faturamento anual planejado e a frase \"Como ler\"), no Word, no slide 3 do PowerPoint e na Conferência dos documentos, para todas as equipes. Um ponto de equilíbrio alto não é cobrado: ele acompanha o faturamento.",
-    "Relatórios › novo \"Relatório do Professor\" (somente leitura, uso restrito ao professor): por empresa, traz indicadores, semáforo de critérios (payback pelo fluxo na faixa de 5 a 10 anos, capital de giro, margem de segurança, caixa do 1º ano, capacidade e conferência), ajustes feitos e um campo de observação do professor. Os indicadores principais saem em gráficos (composição do faturamento, margem de segurança, capital de giro, payback na faixa de 5 a 10 anos, curva do caixa e cenários) e o quadro da turma compara o payback entre as empresas, com as definições dos indicadores ao final. Na tabela de valores exatos, cada indicador aparece ao lado da referência do segmento (a mesma da Adequação ao mercado) com a leitura dentro, abaixo ou acima, e entram CMV, mão de obra e prazos médios. Também traz notas por módulo, cenários, resumo em 3 linhas e dados do encerramento. Libera só quando todas as empresas da turma estiverem encerradas; sai em PDF por empresa ou em PDF único com quadro-resumo, com o cabeçalho oficial. Não altera nenhum dado das equipes.",
+    "Relatórios › novo \"Relatório do Professor\" (somente leitura, uso restrito ao professor): por empresa, traz indicadores, semáforo de critérios (payback pelo fluxo na faixa de 5 a 10 anos, capital de giro, margem de segurança, caixa do 1º ano, capacidade e conferência), ajustes feitos e um campo de observação do professor. Os indicadores principais saem em gráficos (composição do faturamento, margem de segurança, capital de giro, payback na faixa de 5 a 10 anos, curva do caixa e cenários) e o quadro da turma compara o payback entre as empresas, com as definições dos indicadores ao final. Cada empresa ganhou a Análise de VPL, TMA e TIR: TIR × TMA da equipe × taxa de referência de mercado (digitada pelo professor) e uma simulação do lucro mensal adicional para o VPL chegar a zero, sem gravar nada. Na tabela de valores exatos, cada indicador aparece ao lado da referência do segmento (a mesma da Adequação ao mercado) com a leitura dentro, abaixo ou acima, e entram CMV, mão de obra e prazos médios. Também traz notas por módulo, cenários, resumo em 3 linhas e dados do encerramento. Libera só quando todas as empresas da turma estiverem encerradas; sai em PDF por empresa ou em PDF único com quadro-resumo, com o cabeçalho oficial. Não altera nenhum dado das equipes.",
     "Capacidade › corrigida a tela branca que aparecia quando o tempo de loja aberta ao público (passo \"Montar o dia\") era menor ou igual aos intervalos, zerando as horas de atendimento. Agora a tela abre, mostra um aviso explicando o que ajustar e o cálculo não quebra. Também foi criada uma rede de segurança: se uma tela falhar, aparece uma mensagem amigável com botão para voltar, em vez de tela branca. Nenhum dado foi alterado.",
     "Word › arquivo mais robusto para abrir em versões antigas do Microsoft Word (2007/2010): remove caracteres invisíveis colados de outros programas e dá identificação única a cada gráfico, evitando a mensagem \"o arquivo XML não pôde ser aberto\". Os dados não mudam.",
     "Word › gráficos com muitas categorias (Margem de contribuição por produto, Preço x custo por produto, Depreciação por bem) agora saem em barras horizontais, com os nomes legíveis, cada um em página própria na horizontal (A4 paisagem); acima de 20 itens mostra os maiores e soma os demais. Gráficos pequenos continuam na página normal. Vale para todas as empresas, inclusive no download após o professor encerrar o projeto.",
@@ -17825,7 +17825,7 @@ function QuadroCapacidadeImpressao({ lista, turma, emitidoEm }) {
 async function lerObsProfessor(turmaId) { try { const x = await window.storage.get(`profobs_${turmaId}`, true); const o = x ? JSON.parse(x.value) : {}; return o && typeof o === "object" ? o : {}; } catch { return {}; } }
 async function gravarObsProfessor(turmaId, obj) { await window.storage.set(`profobs_${turmaId}`, JSON.stringify(obj), true); }
 const fat0 = (v) => Number(v) || 0;
-function dadosRelatorioProfessor(it, refsCfg) {
+function dadosRelatorioProfessor(it, refsCfg, taxaRef) {
   const { equipe, dados } = it;
   const lanc = mergeLancamentos(dados.lancamentos || {}); const calc = calcular(lanc);
   const taxa = dados.taxaCrescimentoFluxo ?? 0; const fluxoL = fluxoAteRetorno(calc, taxa, dados.curvaFluxo); const fluxo12 = fluxoL.filter((m) => m.mes <= 12);
@@ -17865,10 +17865,13 @@ function dadosRelatorioProfessor(it, refsCfg) {
   const fortes = RP_CRIT.filter(([k]) => sem[k][0] === "g").map(([, r]) => r.toLowerCase());
   const atencao = RP_CRIT.filter(([k]) => sem[k][0] === "a" || sem[k][0] === "r").map(([k, r]) => `${r.toLowerCase()}: ${sem[k][1]}`);
   const resumo = [`Parecer do sistema: ${parecer}.`, fortes.length ? `Pontos fortes: ${fortes.join("; ")}.` : "Pontos fortes: nenhum critério plenamente atendido.", atencao.length ? `Pontos de atenção: ${atencao.join("; ")}.` : "Pontos de atenção: nenhum."];
+  const lucroAdic = (t) => { try { const am = Math.pow(1 + t / 100, 1 / 12) - 1; const v = (x) => calcularVPL(fluxoL.map((m) => (m.mes > 0 ? { ...m, resultado: m.resultado + x } : m)), am); if (v(0) >= 0) return 0; let lo = 0, hi = 1e6; for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (v(mid) < 0) lo = mid; else hi = mid; } return hi; } catch { return null; } };
+  const refN = Number(taxaRef); const temRef = taxaRef !== "" && taxaRef != null && Number.isFinite(refN) && refN > 0;
+  const vt = { temTma, tma: tmaN, tirA, vpl: temTma ? vpl : null, meses: fluxoL.length - 1, adicTma: temTma ? lucroAdic(tmaN) : null, ref: temRef ? refN : null, vplRef: temRef ? calcularVPL(fluxoL, Math.pow(1 + refN / 100, 1 / 12) - 1) : null, adicRef: temRef ? lucroAdic(refN) : null, res: calc.resultadoOperacional };
   const refs = refsDoSegmento(refsCfg, equipe.segmento);
   const cmvPct = fat0(calc.faturamento) > 0 ? (calc.cmv / calc.faturamento) * 100 : null; const moPct = fat0(calc.faturamento) > 0 ? (calc.maoDeObra / calc.faturamento) * 100 : null;
   const prazos = { pv: Number(calc.prazoVendasEfetivo) || 0, pe: Number(lanc.m2?.prazoEstoqueDias) || 0, pc: Number(lanc.m2?.prazoComprasDias) || 0 };
-  return { equipe, calc, fluxoL, mes, vpl, tirA, tmaAnual, ms, giroPct, neg, usoPico, capCalc, pend, parecer, sem, ajustes, notas, cenarios, saldo12, resumo, capPct, refs, cmvPct, moPct, prazos };
+  return { equipe, calc, fluxoL, mes, vpl, tirA, tmaAnual, ms, giroPct, neg, usoPico, capCalc, pend, parecer, sem, ajustes, notas, cenarios, saldo12, resumo, capPct, refs, cmvPct, moPct, prazos, vt };
 }
 const RP_STATUS = { pendente: "Bloqueado", liberado: "Em preenchimento", enviado: "Aguardando correção", ajustes: "Devolvido", corrigido: "Aprovado" };
 const RP_COR = { g: "#2f855a", a: "#b7791f", r: "#c0392b", n: "#667085" };
@@ -17960,6 +17963,43 @@ function linhasValoresExatosRP(R) {
     ["Prazo médio de compras", `${n0(R.prazos.pc)} dias`, `máximo ${n0(f.pcMax)} dias`, R.prazos.pc > f.pcMax ? ["a", "acima da faixa"] : ["g", "dentro da faixa"]],
   ];
 }
+function AnaliseVplRP({ R }) {
+  const v = R.vt; const n1 = (x) => nC(x, 1);
+  const jaPositivoTma = v.temTma && v.vpl != null && v.vpl >= 0; const jaPositivoRef = v.ref != null && v.vplRef != null && v.vplRef >= 0;
+  const pctRes = (x) => (v.res > 0 && x != null ? `+${nC((x / v.res) * 100, 0)}%` : "—");
+  const tirOk = v.tirA != null; const atip = tirOk && v.tirA > 100;
+  const barras = [["TIR da empresa", tirOk ? v.tirA : null, "#b7791f"], ...(v.temTma ? [["TMA da equipe", v.tma, "#64748b"]] : []), ...(v.ref != null ? [["Referência de mercado", v.ref, "#0f766e"]] : [])];
+  const mx = Math.max(1, ...barras.map((b) => Math.min(b[1] ?? 0, 100)));
+  let leitura;
+  if (!v.temTma) leitura = "A equipe não informou a TMA; sem ela não há VPL para analisar.";
+  else if (!tirOk) leitura = "A empresa não recupera o investimento no horizonte analisado: não há TIR, e o VPL fica negativo em qualquer taxa positiva.";
+  else if (jaPositivoTma && (v.ref == null || jaPositivoRef)) leitura = "O VPL já é positivo" + (v.ref != null ? " tanto na TMA da equipe quanto na taxa de referência" : " na TMA da equipe") + ": nenhuma melhoria é necessária" + (atip ? " (TIR atípica: retorno muito rápido, vale conferir preços e custos)." : ".");
+  else leitura = `Dentro do prazo de retorno de ${R.mes != null ? `${n1(R.mes / 12)} anos` : "10 anos"}, ${R.mes != null ? "o negócio devolve o investimento, mas " : ""}a TIR (${n1(v.tirA)}%) fica ${v.tirA < v.tma ? "abaixo" : "acima"} da TMA da equipe (${n1(v.tma)}%)${v.ref != null ? ` e ${v.tirA < v.ref ? "abaixo" : "acima"} da taxa de referência (${n1(v.ref)}%), ou seja, ${v.tirA < v.ref ? "rende menos" : "rende mais"} que a aplicação de referência` : ""}. Para o VPL ficar positivo faltariam cerca de ${fmtBRL(v.adicTma)} de lucro por mês na TMA da equipe${v.ref != null ? ` e ${fmtBRL(v.adicRef)} na taxa de referência` : ""}. É uma referência de análise para o professor, não uma orientação de ajuste à equipe.`;
+  return (
+    <div>
+      <div className="rp-h">Análise de VPL, TMA e TIR</div>
+      <div style={{ border: "1px dashed #94a3b8", background: "#f8fafc", borderRadius: 6, padding: "5px 8px", fontSize: 9.5, marginBottom: 4 }}>Taxa de referência de mercado da turma (definida pelo professor): <b>{v.ref != null ? `${n1(v.ref)}% ao ano` : "não informada"}</b></div>
+      <table className="rp-t" style={{ fontSize: 9.5 }}><thead><tr><th style={{ width: "42%" }}>Indicador</th><th style={{ width: "22%" }}>Empresa</th><th>Leitura</th></tr></thead><tbody>
+        <tr><td>TMA usada pela equipe</td><td><b>{v.temTma ? `${n1(v.tma)}% a.a.` : "—"}</b></td><td>retorno mínimo definido pelos sócios</td></tr>
+        <tr><td>TIR (ao ano)</td><td><b>{tirOk ? `${n1(v.tirA)}%` : "não recupera"}</b></td><td style={{ color: v.temTma && tirOk ? (v.tirA >= v.tma ? RP_COR.g : RP_COR.a) : "#94a3b8", fontWeight: 700 }}>{!v.temTma || !tirOk ? "—" : `● ${v.tirA >= v.tma ? "acima" : "abaixo"} da TMA da equipe${atip ? " (valor atípico)" : ""}`}</td></tr>
+        <tr><td>VPL na TMA da equipe</td><td><b>{v.vpl != null ? fmtBRL(v.vpl) : "—"}</b></td><td style={{ color: v.vpl == null ? "#94a3b8" : v.vpl >= 0 ? RP_COR.g : RP_COR.r, fontWeight: 700 }}>{v.vpl == null ? "—" : `● ${v.vpl >= 0 ? "positivo" : "negativo"}`}</td></tr>
+        <tr><td>TMA máxima para o VPL ficar positivo</td><td><b>{tirOk ? `${n1(v.tirA)}% a.a.` : "—"}</b></td><td>é a própria TIR: acima disso o VPL é negativo</td></tr>
+        {v.ref != null && <tr><td>TIR × taxa de referência ({n1(v.ref)}%)</td><td><b>{tirOk ? `${n1(v.tirA)}% × ${n1(v.ref)}%` : "—"}</b></td><td style={{ color: tirOk ? (v.tirA >= v.ref ? RP_COR.g : RP_COR.a) : "#94a3b8", fontWeight: 700 }}>{tirOk ? `● ${v.tirA >= v.ref ? "supera" : "rende menos que"} a aplicação de referência` : "—"}</td></tr>}
+      </tbody></table>
+      <div style={{ display: "flex", gap: 10, margin: "6px 0" }}>
+        <div style={{ ...RPG.card }}><div style={RPG.tit}>TIR × TMA da equipe × referência de mercado</div>
+          {barras.map(([n, x, cor], i) => <div key={i}><div style={RPG.lab}><span>{n}</span><span>{x != null ? `${n1(x)}%` : "—"}</span></div><div style={{ height: 11, borderRadius: 2, width: `${x != null ? Math.max(2, (Math.min(x, 100) / mx) * 100) : 0}%`, background: cor }} /></div>)}
+          {atip && <div style={{ fontSize: 8.5, color: "#667085", marginTop: 2 }}>Barra da TIR limitada a 100% no gráfico.</div>}</div>
+        <div style={{ ...RPG.card }}><div style={RPG.tit}>Quanto faltaria para o VPL chegar a zero (simulação, nada é gravado)</div>
+          <table className="rp-t" style={{ fontSize: 9.5 }}><thead><tr><th>Se a taxa exigida for…</th><th>Lucro mensal adicional</th><th>Sobre o resultado atual</th></tr></thead><tbody>
+            <tr><td>{v.temTma ? `TMA da equipe (${n1(v.tma)}%)` : "TMA da equipe"}</td><td><b>{!v.temTma ? "—" : jaPositivoTma ? "já positivo" : v.adicTma != null ? `+${fmtBRL(v.adicTma)}` : "—"}</b></td><td>{!v.temTma || jaPositivoTma ? "—" : pctRes(v.adicTma)}</td></tr>
+            {v.ref != null && <tr><td>Referência ({n1(v.ref)}%)</td><td><b>{jaPositivoRef ? "já positivo" : v.adicRef != null ? `+${fmtBRL(v.adicRef)}` : "—"}</b></td><td>{jaPositivoRef ? "—" : pctRes(v.adicRef)}</td></tr>}</tbody></table>
+          <div style={{ fontSize: 8.5, color: "#667085", marginTop: 3 }}>Resultado atual: {fmtBRL(v.res)}/mês. Cálculo sobre o fluxo de {v.meses} meses (até o fim do ano do retorno); o horizonte varia entre as empresas, então as simulações não são comparáveis entre si.</div></div>
+      </div>
+      <div style={{ border: "1px dashed #94a3b8", background: "#f8fafc", borderRadius: 6, padding: "5px 8px", fontSize: 9.5 }}><b>Leitura:</b> {leitura}</div>
+    </div>
+  );
+}
 function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm, encInfo }) {
   const c = R.calc; const eq = R.equipe;
   const kv = (k, v) => <tr><td style={{ color: "#667085", width: "46%" }}>{k}</td><td><b>{v}</b></td></tr>;
@@ -17980,6 +18020,7 @@ function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm, encInfo }) {
           ? <tr key={i}><td colSpan={4} style={{ background: "#f8fafc", fontWeight: 700, color: "#475569" }}>{r[1]}</td></tr>
           : <tr key={i}><td>{r[0]}</td><td><b>{r[1]}</b></td><td style={{ color: r[2] ? "#1d2330" : "#94a3b8" }}>{r[2] || "sem referência"}</td><td style={{ color: r[3] ? RP_COR[r[3][0]] : "#94a3b8", fontWeight: r[3] ? 700 : 400 }}>{r[3] ? `● ${r[3][1]}` : "—"}</td></tr>)}
       </tbody></table>
+      <AnaliseVplRP R={R} />
       <div style={{ fontSize: 8.5, color: "#667085", marginBottom: 4 }}>Referências do curso para o segmento (configuradas em Adequação ao mercado), não pesquisa de mercado oficial. Não alteram nenhum dado da equipe.</div>
       <div className="rp-h">Semáforo de critérios</div>
       <table className="rp-t"><tbody>{RP_CRIT.map(([k, rot]) => (
@@ -18024,6 +18065,8 @@ const RP_DEFS = [
   ["Capital de giro", "Dinheiro necessário para manter a operação rodando: estoque inicial + caixa mínimo (custo diário × necessidade líquida de capital de giro em dias). Referência do curso: acima de 20% do investimento."],
   ["Payback pelo fluxo de caixa", "Mês em que o saldo acumulado do caixa deixa de ser negativo, ou seja, o investimento é recuperado. Faixa de referência do curso: 5 a 10 anos."],
   ["VPL (pela TMA de cada empresa)", "Valor Presente Líquido: soma dos resultados mensais trazidos a valor de hoje pela TMA (retorno mínimo exigido pelos sócios), já com o investimento no mês 0. Positivo: o negócio paga a TMA e ainda gera valor; negativo: não paga a TMA no horizonte analisado."],
+  ["TMA (Taxa Mínima de Atratividade)", "Retorno anual mínimo que os sócios exigem para investir no negócio em vez de aplicar o dinheiro em outro lugar. É definida pela equipe no Fluxo de caixa."],
+  ["Taxa de referência de mercado", "Taxa anual digitada pelo professor (poupança, CDI ou Selic, por exemplo) para comparar com a TIR das empresas. Não é pesquisa oficial e não altera os dados das equipes."],
   ["TIR (ao ano)", "Taxa Interna de Retorno: a taxa anual que zera o VPL. Se for maior que a TMA, o investimento é vantajoso. Valores acima de 100% indicam retorno muito rápido e merecem conferência."],
   ["Saldo acumulado do caixa ao fim do 1º ano (já descontado o investimento)", "Investimento inicial (negativo) somado aos resultados dos 12 primeiros meses. Negativo significa que o investimento ainda não foi recuperado no 1º ano."],
 ];
@@ -18066,11 +18109,12 @@ function RelatorioProfessor({ turma, dadosEquipes }) {
   const [enc, setEnc] = useState(null);
   const [obs, setObs] = useState(null);
   const [refsCfg, setRefsCfg] = useState(undefined);
+  const [taxaTxt, setTaxaTxt] = useState(null);
   const [imp, setImp] = useState(null); // { lista, quadro }
   const [msg, setMsg] = useState("");
   const [selId, setSelId] = useState(null);
-  useEffect(() => { let vivo = true; Promise.all([lerEncerramento(turma.id).catch(() => ({ equipes: {} })), lerObsProfessor(turma.id), window.storage.get(`refs_segmento_${turma.professorUid}`, true).then((x) => (x ? JSON.parse(x.value) : null)).catch(() => null)]).then(([e, o, rc]) => { if (vivo) { setEnc(e); setObs(o); setRefsCfg(rc); } }); return () => { vivo = false; }; }, [turma.id]);
-  const itens = useMemo(() => (dadosEquipes || []).map((it) => { try { return dadosRelatorioProfessor(it, refsCfg); } catch { return null; } }).filter(Boolean), [dadosEquipes, refsCfg]);
+  useEffect(() => { let vivo = true; Promise.all([lerEncerramento(turma.id).catch(() => ({ equipes: {} })), lerObsProfessor(turma.id), window.storage.get(`refs_segmento_${turma.professorUid}`, true).then((x) => (x ? JSON.parse(x.value) : null)).catch(() => null)]).then(([e, o, rc]) => { if (vivo) { setEnc(e); setObs(o); setRefsCfg(rc); setTaxaTxt(o.__taxaRef && o.__taxaRef.valor != null ? String(o.__taxaRef.valor) : ""); } }); return () => { vivo = false; }; }, [turma.id]);
+  const itens = useMemo(() => (dadosEquipes || []).map((it) => { try { return dadosRelatorioProfessor(it, refsCfg, obs && obs.__taxaRef ? obs.__taxaRef.valor : ""); } catch { return null; } }).filter(Boolean), [dadosEquipes, refsCfg, obs]);
   const emitidoEm = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }).replace(",", " às");
   useEffect(() => {
     if (!imp) return undefined;
@@ -18082,7 +18126,7 @@ function RelatorioProfessor({ turma, dadosEquipes }) {
     const t = setTimeout(() => { document.title = titulo; window.print(); document.title = original; if (estilo.parentNode) estilo.parentNode.removeChild(estilo); setImp(null); }, 200);
     return () => { clearTimeout(t); if (estilo.parentNode) estilo.parentNode.removeChild(estilo); };
   }, [imp, turma]);
-  if (dadosEquipes === null || enc === null || obs === null || refsCfg === undefined) return <LoadingScreen />;
+  if (dadosEquipes === null || enc === null || obs === null || refsCfg === undefined || taxaTxt === null) return <LoadingScreen />;
   if (dadosEquipes.length === 0) return <Card className="p-8 text-center text-slate-500">Nenhuma empresa nesta turma ainda.</Card>;
   const encerrada = (id) => !!enc.equipes?.[id]?.ativo;
   const faltam = itens.filter((R) => !encerrada(R.equipe.id));
@@ -18090,6 +18134,12 @@ function RelatorioProfessor({ turma, dadosEquipes }) {
   const salvarObs = async (id, texto) => {
     try { const atual = await lerObsProfessor(turma.id); const prox = { ...atual, [id]: { texto, em: Date.now() } }; await gravarObsProfessor(turma.id, prox); setObs(prox); setMsg("Observação salva."); }
     catch { setMsg("Não foi possível salvar a observação. Tente de novo."); }
+  };
+  const salvarTaxa = async () => {
+    const t = String(taxaTxt).replace(",", ".").trim(); const nv = t === "" ? null : Number(t);
+    if (nv !== null && (!Number.isFinite(nv) || nv < 0 || nv > 100)) { setMsg("Informe uma taxa entre 0 e 100 (% ao ano) ou deixe em branco."); return; }
+    try { const atual = await lerObsProfessor(turma.id); const prox = { ...atual }; if (nv === null) delete prox.__taxaRef; else prox.__taxaRef = { valor: nv, em: Date.now() }; await gravarObsProfessor(turma.id, prox); setObs(prox); setMsg(nv === null ? "Taxa de referência removida." : "Taxa de referência salva."); }
+    catch { setMsg("Não foi possível salvar a taxa. Tente de novo."); }
   };
   const btnP = "flex items-center gap-2 bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-md hover:bg-amber-400 text-sm disabled:opacity-40";
   const btnS = "flex items-center gap-2 border border-slate-600 text-slate-200 font-semibold px-3 py-1.5 rounded-md hover:bg-slate-800 text-xs disabled:opacity-40";
@@ -18114,6 +18164,12 @@ function RelatorioProfessor({ turma, dadosEquipes }) {
         ) : (
           <div className="mt-3 text-xs text-amber-200 bg-amber-950/30 border border-amber-800/50 rounded-lg px-3 py-2">🔒 Disponível quando todas as empresas estiverem encerradas. Faltam encerrar: <b>{faltam.map((R) => R.equipe.nomeNegocio).join(", ") || "—"}</b>.</div>
         )}
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+          <label>Taxa de referência de mercado (% ao ano, p/ comparar com a TIR):</label>
+          <input value={taxaTxt} onChange={(e) => setTaxaTxt(e.target.value)} placeholder="ex.: 10" className="w-24 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-slate-100" />
+          <button onClick={salvarTaxa} className={btnS}>Salvar taxa</button>
+          <span className="text-slate-500">Vale para todas as empresas da turma. Em branco = não compara.</span>
+        </div>
         {msg && <div className="text-xs text-emerald-400 mt-2">{msg}</div>}
       </Card>
       {liberado && (

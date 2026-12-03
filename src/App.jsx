@@ -1671,7 +1671,7 @@ async function salvarUsuario(perfil) {
 // Capacidade de produção e as análises. Para publicar um vídeo, coloque o
 // arquivo em public/tutoriais/<id>.mp4 (ex.: modulo-m3.mp4), a capa opcional
 // em public/tutoriais/<id>.jpg, e inclua o id em TUTORIAIS_COM_VIDEO.
-const TUTORIAIS_COM_VIDEO = ["modulo-m1", "modulo-m2", "modulo-m3", "modulo-m4", "modulo-m5", "modulo-m6", "modulo-m7", "modulo-m8", "modulo-m9"];
+const TUTORIAIS_COM_VIDEO = ["modulo-m1", "modulo-m2", "modulo-m3", "modulo-m4", "modulo-m5", "modulo-m6", "modulo-m7", "modulo-m8", "modulo-m9", "modulo-m10"];
 const SEQUENCIA_ALUNO = [
   ...MODULOS.filter((m) => m.n <= 11).map((m) => ({
     id: `modulo-${m.id}`,
@@ -1684,6 +1684,7 @@ const SEQUENCIA_ALUNO = [
   { id: "modulo-analise-negocio", titulo: "Análise do Negócio", descricao: "Como interpretar os gráficos, os alertas e salvar uma versão." },
   { id: "modulo-cenarios", titulo: "Análise de Cenários", descricao: "Como simular situações de \"e se\" sem alterar os lançamentos salvos." },
   { id: "modulo-fluxo-caixa", titulo: "Fluxo de Caixa Anual", descricao: "Como acompanhar as entradas e saídas de caixa ao longo do ano." },
+  { id: "modulo-apresentacao", titulo: "Como apresentar os resultados", descricao: "Como explicar os 5 slides em que são apresentados os resultados da empresa." },
 ];
 
 const TUTORIAIS = [

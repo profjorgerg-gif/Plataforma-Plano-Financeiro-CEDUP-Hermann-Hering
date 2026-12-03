@@ -1,4 +1,4 @@
-// build: 20261202_21h40 Relatório do Professor: notas, cenários, resumo, encerramento
+// build: 20261202_21h30 Relatório do Professor: definições dos indicadores ao final
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -17928,6 +17928,32 @@ function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm, encInfo }) {
     </section>
   );
 }
+const RP_DEFS = [
+  ["Faturamento mensal", "Soma, de todos os produtos ou serviços, da quantidade vendida no mês × preço de venda (Módulo 5)."],
+  ["Faturamento anual", "Faturamento mensal × 12."],
+  ["Resultado operacional mensal", "O que sobra no mês depois de pagar tudo: faturamento − custos variáveis (CMV e custos de comercialização) − custos fixos (Módulo 11, mão de obra e depreciação)."],
+  ["Margem de contribuição (mensal)", "Faturamento − custos variáveis. É o quanto sobra para cobrir os custos fixos e, depois deles, gerar lucro."],
+  ["Lucratividade", "Resultado operacional ÷ faturamento. Mostra quantos centavos de lucro ficam em cada R$ 1,00 vendido."],
+  ["Rentabilidade (ao ano)", "Lucro anual (resultado mensal × 12) ÷ investimento total. Mostra quanto o dinheiro investido rende por ano."],
+  ["Ponto de equilíbrio (anual)", "Faturamento anual mínimo para não ter prejuízo: custos fixos anuais ÷ índice da margem de contribuição."],
+  ["Margem de segurança", "(Receita anual − ponto de equilíbrio) ÷ receita anual. Quanto as vendas podem cair antes de dar prejuízo. Referência: abaixo de 10% é estreita; de 10% a 25%, confortável; acima de 25%, ampla."],
+  ["Investimento total", "Investimentos fixos (Módulo 1) + capital de giro (Módulo 2) + investimentos pré-operacionais (Módulo 3)."],
+  ["Capital de giro", "Dinheiro necessário para manter a operação rodando: estoque inicial + caixa mínimo (custo diário × necessidade líquida de capital de giro em dias). Referência do curso: acima de 20% do investimento."],
+  ["Payback pelo fluxo de caixa", "Mês em que o saldo acumulado do caixa deixa de ser negativo, ou seja, o investimento é recuperado. Faixa de referência do curso: 5 a 10 anos."],
+  ["VPL (pela TMA de cada empresa)", "Valor Presente Líquido: soma dos resultados mensais trazidos a valor de hoje pela TMA (retorno mínimo exigido pelos sócios), já com o investimento no mês 0. Positivo: o negócio paga a TMA e ainda gera valor; negativo: não paga a TMA no horizonte analisado."],
+  ["TIR (ao ano)", "Taxa Interna de Retorno: a taxa anual que zera o VPL. Se for maior que a TMA, o investimento é vantajoso. Valores acima de 100% indicam retorno muito rápido e merecem conferência."],
+  ["Saldo acumulado do caixa ao fim do 1º ano (já descontado o investimento)", "Investimento inicial (negativo) somado aos resultados dos 12 primeiros meses. Negativo significa que o investimento ainda não foi recuperado no 1º ano."],
+];
+function DefinicoesRelatorioProfessor({ turma }) {
+  return (
+    <section className="rp-pg">
+      <div className="rp-cab"><img className="fl" src={PLANO_IMG_BRASAO} alt="" /><img className="lg" src={PLANO_IMG_CEDUP} alt="" /><b>ESTADO DE SANTA CATARINA</b><br /><b>SECRETARIA DE ESTADO DA EDUCAÇÃO</b><br /><b>CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING</b><br />Plataforma do Plano Financeiro</div>
+      <div style={{ fontSize: 8.5, letterSpacing: 2, color: "#64748b", marginTop: 8 }}>RELATÓRIO DO PROFESSOR · {turma?.nome || ""}</div>
+      <div style={{ fontSize: 16, margin: "2px 0 8px" }}>Definições dos indicadores</div>
+      <table className="rp-t"><tbody>{RP_DEFS.map(([k, v]) => <tr key={k}><td style={{ width: "30%" }}><b>{k}</b></td><td>{v}</td></tr>)}</tbody></table>
+    </section>
+  );
+}
 function QuadroRelatorioProfessor({ lista, turma, emitidoEm }) {
   return (
     <section className="rp-pg">
@@ -17982,6 +18008,7 @@ function RelatorioProfessor({ turma, dadosEquipes }) {
   const portal = imp ? createPortal(<div id="rp-print-root-wrap"><style>{`.rp-pg{font-family:Arial,Helvetica,sans-serif;color:#1d2330;font-size:10.5px;background:#fff;page-break-after:always}.rp-pg:last-child{page-break-after:auto}.rp-cab{position:relative;min-height:72px;text-align:center;font-size:9.5px;line-height:1.3;padding:0 90px}.rp-cab img.fl{position:absolute;left:0;top:0;height:68px}.rp-cab img.lg{position:absolute;right:0;top:0;height:68px}.rp-t{width:100%;border-collapse:collapse;margin-bottom:6px}.rp-t th,.rp-t td{border-bottom:1px solid #e2e8f0;padding:4px 6px;text-align:left;vertical-align:top}.rp-t th{background:#f1f5f9;color:#667085;font-size:9px}.rp-h{font-size:11px;font-weight:700;margin:10px 0 4px;color:#334155;border-bottom:2px solid #cbd5e1}`}</style>
     {imp.quadro && <QuadroRelatorioProfessor lista={imp.lista} turma={turma} emitidoEm={emitidoEm} />}
     {imp.lista.map((R) => <FolhaRelatorioProfessor key={R.equipe.id} R={R} obs={obs[R.equipe.id]} turma={turma} emitidoEm={emitidoEm} encInfo={enc.equipes?.[R.equipe.id]} />)}
+    <DefinicoesRelatorioProfessor turma={turma} />
   </div>, document.body) : null;
   const sel = selId ? itens.find((R) => R.equipe.id === selId) : null;
   return (

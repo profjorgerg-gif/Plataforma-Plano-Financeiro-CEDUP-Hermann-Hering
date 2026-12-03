@@ -1674,7 +1674,7 @@ const TUTORIAIS = [
   { id: "prof-relatorios", categoria: "professor", titulo: "Relatórios da turma", descricao: "Como acompanhar pendências e o progresso de cada equipe.", youtubeId: null },
   { id: "prof-suporte", categoria: "professor", titulo: "Central de Suporte", descricao: "Como abrir e responder chamados do sistema e pedagógicos.", youtubeId: null },
   { id: "aluno-entrar", categoria: "aluno", titulo: "Como entrar na plataforma", descricao: "Login com conta Google e acesso pela própria matrícula.", youtubeId: null, arquivo: "tutoriais/aluno-entrar.mp4" },
-  { id: "aluno-modulo", categoria: "aluno", titulo: "Como preencher um módulo", descricao: "Passo a passo dentro de um módulo financeiro, do início ao fim.", youtubeId: null },
+  { id: "aluno-modulo", categoria: "aluno", titulo: "Como preencher um módulo", descricao: "Passo a passo dentro de um módulo financeiro, do início ao fim.", youtubeId: null, arquivo: "tutoriais/aluno-modulo.mp4" },
   { id: "aluno-analise", categoria: "aluno", titulo: "Análise do Negócio", descricao: "Como interpretar os gráficos, os alertas e salvar uma versão.", youtubeId: null },
   { id: "aluno-suporte", categoria: "aluno", titulo: "Como usar o Suporte", descricao: "Como falar com o(a) professor(a) ou reportar um problema do sistema.", youtubeId: null },
   // Um tutorial por módulo (13 no total) — todos "em breve" por enquanto.

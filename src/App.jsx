@@ -1766,6 +1766,26 @@ function TutoriaisView({ categoria }) {
           </div>
         </>
       )}
+      {categoria === "professor" && (() => {
+        // O professor também vê os tutoriais dos alunos (os mesmos que aparecem
+        // no menu Tutoriais do aluno), para conferir sem trocar de visão.
+        const alunoGerais = TUTORIAIS.filter((t) => t.categoria === "aluno" && !t.id.startsWith("modulo-"));
+        const alunoModulos = TUTORIAIS.filter((t) => t.categoria === "aluno" && t.id.startsWith("modulo-"));
+        return (
+          <div className="mt-12 pt-8 border-t border-slate-800">
+            <div className="text-xs font-bold tracking-widest text-amber-500 mb-2">O QUE OS ALUNOS VEEM</div>
+            <h2 className="text-2xl font-bold text-slate-50 mb-2">Tutoriais dos alunos</h2>
+            <p className="text-slate-400 max-w-2xl mb-6 text-sm">Os mesmos vídeos do menu Tutoriais do aluno.</p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+              {alunoGerais.map((t) => <TutorialCard key={t.id} t={t} />)}
+            </div>
+            <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wide mt-8 mb-3">Por módulo</h3>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {alunoModulos.map((t) => <TutorialCard key={t.id} t={t} />)}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

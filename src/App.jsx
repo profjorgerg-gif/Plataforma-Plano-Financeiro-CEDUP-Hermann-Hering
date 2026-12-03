@@ -1,4 +1,4 @@
-// build: 20261202_22h50 Relatório do Professor: análise de VPL, TMA e TIR com taxa de referência
+// build: 20261203_20h30 Apresentação: slide 4 mostra todos os cenários lançados (até 6)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1395,6 +1395,7 @@ const VERSOES = [
     "Ajuste geral › nova etapa \"Volume pela demanda pesquisada (Módulo 5)\": para plano que dá prejuízo (ou não se paga em 10 anos) com a capacidade quase toda ociosa (utilização abaixo de 50%) e vendas lançadas bem abaixo dos clientes por dia que a própria equipe pesquisou, propõe o menor aumento das quantidades do Módulo 5 (preços inalterados) que leva o retorno a até 6 anos, sem passar de 85% da demanda pesquisada nem de 80% de utilização. Aplique junto com o cartão de Impostos; depois a Calibragem propõe o 1º ano negativo e a recuperação no 2º. Não mexe nos Módulos 1, 2, 3, 4 e 11.",
     "Ajuste geral › nova etapa \"Compensação do imposto pelo volume (Módulo 5)\": quando a correção do imposto (Módulo 7) tira da faixa de 5 a 10 anos um plano que hoje se paga em até 10 anos, propõe o menor aumento das quantidades do Módulo 5 (preços inalterados) que leva o retorno a até 6 anos, com a alíquota do Simples já recalculada para o novo faturamento e utilização da capacidade de até 80%. Aplique junto com o cartão de Impostos. Não mexe nos Módulos 1, 2, 3, 4 e 11.",
     "Análise de Cenários › agora até 6 cenários por equipe (antes 3). O Word traz todos; o slide 4 do PowerPoint e das imagens mostra 3 (o pior, o mais próximo do plano e o melhor resultado) e as notas do orador listam todos. Cenários já lançados não mudam.",
+    "Apresentação (PowerPoint e imagens) › o slide 4 agora mostra todos os cenários lançados (até 6), em tabela compacta, e não mais só 3. Cenários e dados das equipes não mudam.",
     "Ajuste geral › nova etapa \"Reequilíbrio de viabilidade: equipe e volume\": para planos que dão prejuízo (ou não se pagam em 10 anos) por causa de um \"Reforço de equipe\" acima do salário mínimo, propõe o reforço como Auxiliar de atendimento de 1 salário mínimo (nunca menos, mesmo em meio período), as quantidades do Módulo 5 que a capacidade comporta (preços inalterados, retorno de até 6 anos) e os vendedores da Capacidade (utilização de até 80%). Mostra hoje × depois (resultado, retorno, mão de obra, utilização, margem de segurança). Não mexe nos Módulos 1, 2, 3, 4 e 11 nem no pró-labore; só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada). Depois de aplicar, o cartão de Calibragem passa a propor a curva de 24 passos.",
     "Calibragem e Fluxo de caixa › caixa negativo no 1º ano inteiro e recuperação gradual a partir do 2º ano: a curva de arranque passa a ter 24 passos (1º ano abaixo do ponto de equilíbrio, já considerando a sazonalidade; 2º ano subindo até 100%). A tela de Pendências aceita o 1º ano negativo quando o 2º ano recupera, e o Ajuste geral mostra \"Meses negativos no 1º ano\". Ao aplicar, o sistema marca os Módulos 1, 2, 3, 4 e 11 como preservados: nenhum ajuste automático ou por pontos consegue alterá-los (só a edição manual do professor).",
     "Ajuste geral › nova etapa \"Calibragem pela meta de retorno (5 a 10 anos)\": mostra, antes e depois, o resultado mensal, o prazo de retorno, o mês em que o caixa fica positivo e quantos dos 6 primeiros meses ficam negativos. Se o retorno estiver fora de 5 a 10 anos, propõe o preço do produto principal (Módulo 5); sempre propõe a curva de arranque em 24 passos (os 12 meses do 1º ano com caixa negativo e recuperação gradual no 2º ano, até 100% no mês 24) e a sazonalidade suave. Não mexe nos Módulos 1, 2, 3, 4 e 11 e só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada).",
@@ -5079,14 +5080,8 @@ async function gerarApresentacaoEquipe({ equipe, calc, fluxo, capCalc, lanc, cen
   const gs4 = capCalc ? capCalc.grupos.filter((g) => g.cap != null) : [];
   const gP = [...gs4].sort((a, b) => (b.usoPico || 0) - (a.usoPico || 0))[0];
   const censTodos = (cenarios || []).filter((x) => x);
-  // No slide: no máximo 3 cenários: o pior, o mais próximo do plano base e o melhor (por resultado mensal); os demais ficam no Word e nas notas do orador
-  const cens = (() => {
-    if (censTodos.length <= 3) return censTodos;
-    const com = censTodos.map((x, i) => ({ x, i, r: calcularCenario(calc, x).resultadoOperacional })); const ord = [...com].sort((a, b) => a.r - b.r);
-    const pior = ord[0], melhor = ord[ord.length - 1];
-    const meio = [...com].filter((o) => o !== pior && o !== melhor).sort((a, b) => Math.abs(a.r - calc.resultadoOperacional) - Math.abs(b.r - calc.resultadoOperacional))[0];
-    return [pior, meio, melhor].sort((a, b) => a.i - b.i).map((o) => o.x);
-  })();
+  // No slide entram todos os cenários lançados (a plataforma permite até 6); com mais de 4 a tabela fica compacta
+  const cens = censTodos;
   const sN = base("4 · Caixa, Cenários e Capacidade", "Quando o caixa fica positivo, o que muda se as vendas variarem e se a estrutura comporta", 5, [
     `Caixa: saldo de ${money0(fluxo[12] ? fluxo[12].saldo : 0)} ao final do mês 12; o caixa fica positivo em ${rotRet}. Explique de onde vem o dinheiro que cobre o período negativo.`,
     censTodos.length ? `Cenários: ${censTodos.map((x, i) => { const r = calcularCenario(calc, x); return `${x.nome || "Cenário " + (i + 1)} → resultado de ${money0(r.resultadoOperacional)} por mês`; }).join("; ")}. Responda: e se as vendas caírem?` : "Criem cenários na plataforma (pessimista e otimista) para responder: e se as vendas caírem?",
@@ -5106,15 +5101,16 @@ async function gerarApresentacaoEquipe({ equipe, calc, fluxo, capCalc, lanc, cen
     const wk = (wL - 0.15) / 2;
     kpi(sN, X, Y + 3.15, wk, 1.25, "Saldo ao final do mês 12", money0(fluxo[12].saldo), "", fluxo[12].saldo >= 0 ? GREEN : SLATE);
     kpi(sN, X + wk + 0.15, Y + 3.15, wk, 1.25, "Caixa fica positivo em", rotRet, RL.longo && RL.mesRet ? `retorno em ${fmtNum(RL.mesRet / 12, 1)} anos` : "");
-    sN.addText(censTodos.length > 3 ? `Cenários: pior, intermediário e melhor (3 de ${censTodos.length})` : "Cenários (variação do faturamento)", { x: xR, y: Y, w: wR, h: 0.3, fontFace: "Calibri", fontSize: 12, bold: true, color: NAVY, margin: 0 });
+    sN.addText(`Cenários (variação do faturamento)${cens.length > 1 ? ` · ${cens.length} cenários` : ""}`, { x: xR, y: Y, w: wR, h: 0.3, fontFace: "Calibri", fontSize: 12, bold: true, color: NAVY, margin: 0 });
     if (!cens.length) {
       sN.addShape(pptx.ShapeType.roundRect, { x: xR, y: Y + 0.35, w: wR, h: 2.0, fill: { color: LIGHT }, line: { color: BORDER, width: 1.25, dashType: "dash" }, rectRadius: 0.08 });
       sN.addText("A equipe ainda não criou cenários na plataforma. Criem um cenário pessimista (ex.: vendas –10%) e um otimista, e baixem a apresentação de novo.", { x: xR + 0.2, y: Y + 0.35, w: wR - 0.4, h: 2.0, fontFace: "Calibri", fontSize: 13, italic: true, color: SLATE, align: "center", valign: "middle" });
     } else {
-      const hdN = (t, al) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: NAVY }, fontSize: 11, align: al } });
-      const cN = (t, i, o = {}) => ({ text: String(t), options: { fontSize: 11, color: o.neg ? RED : NAVY, fill: { color: i % 2 ? "FFFFFF" : LIGHT }, align: o.al, bold: o.b } });
+      const fsN = cens.length > 4 ? 10 : 11; const rhN = cens.length > 4 ? 0.3 : cens.length > 3 ? 0.34 : 0.4;
+      const hdN = (t, al) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: NAVY }, fontSize: fsN, align: al } });
+      const cN = (t, i, o = {}) => ({ text: String(t), options: { fontSize: fsN, color: o.neg ? RED : NAVY, fill: { color: i % 2 ? "FFFFFF" : LIGHT }, align: o.al, bold: o.b } });
       const linhasN = [["Base (atual)", "—", calc.resultadoOperacional, calc.lucratividade], ...cens.map((x, i) => { const r = calcularCenario(calc, x); return [x.nome || `Cenário ${i + 1}`, `${(Number(x.variacaoFaturamento) || 0).toLocaleString("pt-BR")}%`, r.resultadoOperacional, r.lucratividade]; })];
-      sN.addTable([[hdN("Cenário", "left"), hdN("Δ Faturamento", "right"), hdN("Resultado/mês", "right"), hdN("Lucratividade", "right")], ...linhasN.map((l, i) => [cN(l[0], i, { b: true }), cN(l[1], i, { al: "right" }), cN(money0(l[2]), i, { al: "right", neg: l[2] < 0, b: true }), cN(pct(l[3]), i, { al: "right" })])], { x: xR, y: Y + 0.35, w: wR, colW: [wR * 0.34, wR * 0.2, wR * 0.25, wR * 0.21], rowH: 0.4, fontFace: "Calibri", border: { type: "solid", pt: 0.5, color: BORDER }, valign: "middle" });
+      sN.addTable([[hdN("Cenário", "left"), hdN("Δ Faturamento", "right"), hdN("Resultado/mês", "right"), hdN("Lucratividade", "right")], ...linhasN.map((l, i) => [cN(l[0], i, { b: true }), cN(l[1], i, { al: "right" }), cN(money0(l[2]), i, { al: "right", neg: l[2] < 0, b: true }), cN(pct(l[3]), i, { al: "right" })])], { x: xR, y: Y + 0.35, w: wR, colW: [wR * 0.34, wR * 0.2, wR * 0.25, wR * 0.21], rowH: rhN, fontFace: "Calibri", border: { type: "solid", pt: 0.5, color: BORDER }, valign: "middle" });
     }
     if (gP) {
       const wq = (wR - 0.15) / 2;

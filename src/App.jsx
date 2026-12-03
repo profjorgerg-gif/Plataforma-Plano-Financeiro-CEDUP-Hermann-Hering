@@ -1667,6 +1667,9 @@ async function salvarUsuario(perfil) {
 //     depois de "watch?v=" no link do YouTube).
 // Enquanto os dois forem null, o cartão mostra "Vídeo em breve".
 // ============================================================================
+// Módulos que já têm vídeo publicado em public/tutoriais/modulo-<id>.mp4
+const MODULOS_COM_VIDEO = ["m1"];
+
 const TUTORIAIS = [
   { id: "prof-criar-turma", categoria: "professor", titulo: "Criar uma turma", descricao: "Como cadastrar uma nova turma e obter o código de acesso.", youtubeId: null },
   { id: "prof-importar-lista", categoria: "professor", titulo: "Importar a lista de alunos", descricao: "Como subir o PDF oficial da escola e habilitar o acesso por matrícula.", youtubeId: null },
@@ -1674,18 +1677,19 @@ const TUTORIAIS = [
   { id: "prof-relatorios", categoria: "professor", titulo: "Relatórios da turma", descricao: "Como acompanhar pendências e o progresso de cada equipe.", youtubeId: null },
   { id: "prof-suporte", categoria: "professor", titulo: "Central de Suporte", descricao: "Como abrir e responder chamados do sistema e pedagógicos.", youtubeId: null },
   { id: "aluno-entrar", categoria: "aluno", titulo: "Como entrar na plataforma", descricao: "Login com conta Google e acesso pela própria matrícula.", youtubeId: null, arquivo: "tutoriais/aluno-entrar.mp4" },
-  { id: "aluno-modulo", categoria: "aluno", titulo: "Como preencher um módulo", descricao: "Passo a passo dentro de um módulo financeiro, do início ao fim.", youtubeId: null, arquivo: "tutoriais/aluno-modulo.mp4" },
   { id: "aluno-analise", categoria: "aluno", titulo: "Análise do Negócio", descricao: "Como interpretar os gráficos, os alertas e salvar uma versão.", youtubeId: null },
   { id: "aluno-suporte", categoria: "aluno", titulo: "Como usar o Suporte", descricao: "Como falar com o(a) professor(a) ou reportar um problema do sistema.", youtubeId: null },
-  // Um tutorial por módulo (13 no total) — todos "em breve" por enquanto.
-  // Para adicionar o vídeo de um módulo específico, é só trocar o
-  // youtubeId dele de null para o código do vídeo no YouTube.
+  // Um tutorial por módulo (13 no total), na ordem do menu do aluno.
+  // Para publicar o vídeo de um módulo, coloque o arquivo em
+  // public/tutoriais/modulo-<id>.mp4 (ex.: modulo-m2.mp4) e inclua o id
+  // do módulo em MODULOS_COM_VIDEO abaixo.
   ...MODULOS.map((m) => ({
     id: `modulo-${m.id}`,
     categoria: "aluno",
-    titulo: `Módulo ${m.n} — ${m.nome}`,
-    descricao: "Como preencher este módulo, com exemplo de lançamento.",
+    titulo: `Como preencher um módulo (${m.nome})`,
+    descricao: `Módulo ${m.n}: passo a passo do preenchimento, com exemplo de lançamento.`,
     youtubeId: null,
+    arquivo: MODULOS_COM_VIDEO.includes(m.id) ? `tutoriais/modulo-${m.id}.mp4` : null,
   })),
 ];
 

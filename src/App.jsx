@@ -1,4 +1,4 @@
-// build: 20261202_21h30 Relatório do Professor: definições dos indicadores ao final
+// build: 20261202_22h00 Relatório do Professor: gráficos nos indicadores principais e comparação da turma
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1385,7 +1385,7 @@ const VERSOES = [
     "Ajuste geral › 3. Ajuste manual: cada equipe ganhou a linha \"Análises da equipe (calculadas · somente leitura)\" com Análise da DRE, Análise de Indicadores, Análise do Negócio, Análise de Cenários e Fluxo de Caixa Anual (abrem em uma janela com os dados atuais da equipe, sem sair do Ajuste geral) e os botões Baixar Apresentação e Baixar Plano Financeiro (Word). O professor não precisa mais entrar em \"Ver como aluno\" a cada conferência. Nada é gravado.",
     "Ajuste geral › cartão \"Retorno do investimento\" alinhado à faixa de 5 a 10 anos: retorno dentro da faixa (ou mais rápido) aparece em verde, sem plano de alavancas; só acima de 10 anos continua o plano opcional. Nada é corrigido por causa do retorno.",
     "Indicadores › nova Margem de segurança = (faturamento anual − ponto de equilíbrio) ÷ faturamento anual: mostra quanto as vendas podem cair antes de dar prejuízo (abaixo de 10% estreita · 10 a 25% confortável · acima de 25% ampla; só informativa, sem nota). Aparece na Análise de Indicadores (com o faturamento anual planejado e a frase \"Como ler\"), no Word, no slide 3 do PowerPoint e na Conferência dos documentos, para todas as equipes. Um ponto de equilíbrio alto não é cobrado: ele acompanha o faturamento.",
-    "Relatórios › novo \"Relatório do Professor\" (somente leitura, uso restrito ao professor): por empresa, traz indicadores, semáforo de critérios (payback pelo fluxo na faixa de 5 a 10 anos, capital de giro, margem de segurança, caixa do 1º ano, capacidade e conferência), ajustes feitos e um campo de observação do professor. Também traz notas por módulo, cenários, resumo em 3 linhas e dados do encerramento. Libera só quando todas as empresas da turma estiverem encerradas; sai em PDF por empresa ou em PDF único com quadro-resumo, com o cabeçalho oficial. Não altera nenhum dado das equipes.",
+    "Relatórios › novo \"Relatório do Professor\" (somente leitura, uso restrito ao professor): por empresa, traz indicadores, semáforo de critérios (payback pelo fluxo na faixa de 5 a 10 anos, capital de giro, margem de segurança, caixa do 1º ano, capacidade e conferência), ajustes feitos e um campo de observação do professor. Os indicadores principais saem em gráficos (composição do faturamento, margem de segurança, capital de giro, payback na faixa de 5 a 10 anos, curva do caixa e cenários) e o quadro da turma compara o payback entre as empresas, com as definições dos indicadores ao final. Também traz notas por módulo, cenários, resumo em 3 linhas e dados do encerramento. Libera só quando todas as empresas da turma estiverem encerradas; sai em PDF por empresa ou em PDF único com quadro-resumo, com o cabeçalho oficial. Não altera nenhum dado das equipes.",
     "Capacidade › corrigida a tela branca que aparecia quando o tempo de loja aberta ao público (passo \"Montar o dia\") era menor ou igual aos intervalos, zerando as horas de atendimento. Agora a tela abre, mostra um aviso explicando o que ajustar e o cálculo não quebra. Também foi criada uma rede de segurança: se uma tela falhar, aparece uma mensagem amigável com botão para voltar, em vez de tela branca. Nenhum dado foi alterado.",
     "Word › arquivo mais robusto para abrir em versões antigas do Microsoft Word (2007/2010): remove caracteres invisíveis colados de outros programas e dá identificação única a cada gráfico, evitando a mensagem \"o arquivo XML não pôde ser aberto\". Os dados não mudam.",
     "Word › gráficos com muitas categorias (Margem de contribuição por produto, Preço x custo por produto, Depreciação por bem) agora saem em barras horizontais, com os nomes legíveis, cada um em página própria na horizontal (A4 paisagem); acima de 20 itens mostra os maiores e soma os demais. Gráficos pequenos continuam na página normal. Vale para todas as empresas, inclusive no download após o professor encerrar o projeto.",
@@ -17860,15 +17860,69 @@ function dadosRelatorioProfessor(it) {
   const notas = { mods, media, cenariosFluxo: temN(nt.cenariosFluxo) ? Number(nt.cenariosFluxo) : null, apresentacao: temN(nt.apresentacao) ? Number(nt.apresentacao) : null, ponderada: calcularNotaPonderada({ media, notaFinal: nt[NOTA_MODULO_FINAL], notaCenariosFluxo: nt.cenariosFluxo, notaApresentacao: nt.apresentacao, totalModulos: NOTA_MODULOS_AVALIAVEIS.length, notasDadasLength: dadas.length }) };
   const cenarios = (dados.cenarios || []).filter((c) => c).map((c, i) => { let r = null; try { r = calcularCenario(calc, c).resultadoOperacional; } catch { r = null; } return { nome: c.nome || `Cenário ${i + 1}`, fat: Number(c.variacaoFaturamento) || 0, cv: Number(c.variacaoCustoVariavel) || 0, cf: Number(c.variacaoCustoFixo) || 0, res: r }; });
   const saldo12 = fluxo12[12] ? fluxo12[12].saldo : null;
+  const capPct = (() => { const m = capCalc && capCalc.res && /(\d+)\s*%/.exec(capCalc.res.txt || ""); return m ? Number(m[1]) : usoPico; })();
   const fortes = RP_CRIT.filter(([k]) => sem[k][0] === "g").map(([, r]) => r.toLowerCase());
   const atencao = RP_CRIT.filter(([k]) => sem[k][0] === "a" || sem[k][0] === "r").map(([k, r]) => `${r.toLowerCase()}: ${sem[k][1]}`);
   const resumo = [`Parecer do sistema: ${parecer}.`, fortes.length ? `Pontos fortes: ${fortes.join("; ")}.` : "Pontos fortes: nenhum critério plenamente atendido.", atencao.length ? `Pontos de atenção: ${atencao.join("; ")}.` : "Pontos de atenção: nenhum."];
-  return { equipe, calc, fluxoL, mes, vpl, tirA, tmaAnual, ms, giroPct, neg, usoPico, capCalc, pend, parecer, sem, ajustes, notas, cenarios, saldo12, resumo };
+  return { equipe, calc, fluxoL, mes, vpl, tirA, tmaAnual, ms, giroPct, neg, usoPico, capCalc, pend, parecer, sem, ajustes, notas, cenarios, saldo12, resumo, capPct };
 }
 const RP_STATUS = { pendente: "Bloqueado", liberado: "Em preenchimento", enviado: "Aguardando correção", ajustes: "Devolvido", corrigido: "Aprovado" };
 const RP_COR = { g: "#2f855a", a: "#b7791f", r: "#c0392b", n: "#667085" };
 const RP_ROT = { g: "OK", a: "Atenção", r: "Crítico", n: "—" };
 const RP_CRIT = [["payback", "Retorno (payback) pelo fluxo de caixa"], ["giro", "Capital de giro"], ["ms", "Margem de segurança"], ["caixa", "Caixa no 1º ano"], ["cap", "Capacidade no pico"], ["conf", "Conferência (dados)"]];
+const RPG = { card: { flex: 1, border: "1px solid #e2e8f0", borderRadius: 6, padding: 8, pageBreakInside: "avoid", breakInside: "avoid" }, tit: { fontSize: 10, color: "#475569", fontWeight: 700, marginBottom: 4 }, row: { display: "flex", gap: 10, marginBottom: 8 }, lab: { display: "flex", justifyContent: "space-between", fontSize: 9.5, margin: "3px 0 1px" } };
+function GraficosEmpresaRP({ R }) {
+  const c = R.calc; const fat = c.faturamento || 0;
+  const pc = (v) => (fat > 0 ? Math.max(0, (v / fat) * 100) : 0);
+  const pVar = pc(c.cmv), pCom = pc(c.custoComercializacao), pFix = pc(c.custoFixoTotal);
+  const res = c.resultadoOperacional || 0; const prejuizo = res < 0;
+  const pLuc = prejuizo ? 0 : pc(res); const soma = pVar + pCom + pFix + pLuc || 1;
+  const seg = [[pVar, "#64748b", "Matéria-prima/CMV"], [pCom, "#94a3b8", "Impostos e comissão"], [pFix, "#f59e0b", "Custos fixos"], [pLuc, "#2f855a", "Lucro"]];
+  const kpi = (v, l) => <div style={{ flex: 1, border: "1px solid #e2e8f0", borderRadius: 6, padding: "6px 8px", textAlign: "center" }}><b style={{ display: "block", fontSize: 14 }}>{v}</b><span style={{ fontSize: 9, color: "#667085" }}>{l}</span></div>;
+  // margem de segurança: escala de -10% a 40%
+  const msV = R.ms ? Math.min(40, Math.max(-10, R.ms.pct)) : null; const msPos = msV != null ? ((msV + 10) / 50) * 100 : null;
+  // capital de giro: escala 0 a max(40, giro)
+  const gMax = Math.max(40, (R.giroPct || 0) * 1.1); const gW = R.giroPct != null ? Math.min(100, (R.giroPct / gMax) * 100) : 0; const gMeta = (20 / gMax) * 100;
+  // payback: escala 0 a 15 anos
+  const anos = R.mes != null ? R.mes / 12 : null; const pbPos = anos != null ? Math.min(15, anos) / 15 * 100 : null;
+  // curva do saldo
+  const fl = R.fluxoL || []; const W = 700, H = 90; const vals = fl.map((m) => m.saldo); const mn = Math.min(...vals, 0), mx = Math.max(...vals, 0); const rg = mx - mn || 1;
+  const X = (i) => (fl.length > 1 ? (i / (fl.length - 1)) * W : 0); const Y = (v) => 6 + (1 - (v - mn) / rg) * (H - 12);
+  const pts = fl.map((m, i) => `${X(i).toFixed(1)},${Y(m.saldo).toFixed(1)}`).join(" ");
+  const iPos = R.mes != null ? fl.findIndex((m) => m.mes === R.mes) : -1;
+  // cenários: barras divergentes
+  const cen = [{ nome: "Base (atual)", res: res, base: true }, ...R.cenarios.filter((x) => x.res != null)];
+  const posMax = Math.max(...cen.map((x) => Math.max(0, x.res)), 1), negMax = Math.max(...cen.map((x) => Math.max(0, -x.res)), 0); const tot = posMax + negMax; const z = (negMax / tot) * 100;
+  return (
+    <div>
+      <div style={RPG.row}>{kpi(fmtBRL(fat), "Faturamento/mês")}{kpi(fmtBRL(res), "Resultado/mês")}{kpi(fmtBRL(c.investimentoTotal), "Investimento total")}{kpi(R.mes != null ? `mês ${R.mes}` : "sem retorno", R.mes != null ? `Payback (${nC(R.mes / 12, 1)} anos)` : "Payback")}</div>
+      <div style={RPG.row}>
+        <div style={RPG.card}><div style={RPG.tit}>Para onde vai cada R$ 100 faturados</div>
+          <div style={{ display: "flex", height: 16, borderRadius: 3, overflow: "hidden" }}>{seg.map(([v, cor], i) => <div key={i} style={{ width: `${(v / soma) * 100}%`, background: cor }} />)}</div>
+          <div style={{ fontSize: 9, marginTop: 4, lineHeight: 1.5 }}>{seg.map(([v, cor, n], i) => <span key={i}><span style={{ color: cor }}>■</span> {n} {nC(v, 1)}%{i < 3 ? " · " : ""}</span>)}{prejuizo ? <div style={{ color: "#c0392b" }}>Prejuízo de {nC(Math.abs(pc(-res)), 1)}% do faturamento.</div> : null}</div></div>
+        <div style={RPG.card}><div style={RPG.tit}>Margem de segurança{R.ms ? ` (${nC(R.ms.pct, 1)}%)` : ""}</div>
+          {msPos != null ? <><div style={{ position: "relative", height: 14, marginTop: 8, borderRadius: 3, overflow: "hidden", display: "flex" }}><div style={{ width: "20%", background: "#c0392b" }} /><div style={{ width: "20%", background: "#b7791f" }} /><div style={{ width: "30%", background: "#86c79a" }} /><div style={{ width: "30%", background: "#2f855a" }} /></div>
+            <div style={{ position: "relative", height: 0 }}><div style={{ position: "absolute", left: `${msPos}%`, top: -18, width: 3, height: 22, background: "#111" }} /></div>
+            <div style={RPG.lab}><span>negativa</span><span>estreita (&lt;10%)</span><span>confortável</span><span>ampla (&gt;25%)</span></div></> : <div style={{ color: "#667085" }}>—</div>}</div>
+      </div>
+      <div style={RPG.row}>
+        <div style={RPG.card}><div style={RPG.tit}>Capital de giro × meta de 20% do investimento</div>
+          <div style={RPG.lab}><span>{R.giroPct != null ? `${nC(R.giroPct, 1)}%` : "—"}</span><span>meta 20%</span></div>
+          <div style={{ position: "relative", height: 11, background: "#e2e8f0", borderRadius: 2 }}><div style={{ width: `${gW}%`, height: 11, borderRadius: 2, background: RP_COR[R.sem.giro[0]] }} /><div style={{ position: "absolute", left: `${gMeta}%`, top: -3, height: 17, borderLeft: "2px dashed #111" }} /></div></div>
+        <div style={RPG.card}><div style={RPG.tit}>Payback na faixa de 5 a 10 anos</div>
+          <div style={{ position: "relative", height: 11, background: "#e2e8f0", borderRadius: 2, marginTop: 6 }}><div style={{ position: "absolute", left: `${(5 / 15) * 100}%`, width: `${(5 / 15) * 100}%`, height: 11, background: "#bbf7d0" }} />{pbPos != null && <div style={{ position: "absolute", left: `${pbPos}%`, top: -3, width: 4, height: 17, background: "#111" }} />}</div>
+          <div style={RPG.lab}><span>0</span><span>5 anos</span><span>10 anos</span><span>15+</span></div>
+          <div style={{ fontSize: 9, color: RP_COR[R.sem.payback[0]] }}>{R.mes != null ? `${nC(anos, 1)} anos (mês ${R.mes})` : "Não recupera em 10 anos"}</div></div>
+      </div>
+      <div style={{ ...RPG.card, flex: "none", marginBottom: 8 }}><div style={RPG.tit}>Saldo acumulado do caixa (já descontado o investimento){R.mes != null ? ` · recuperado no mês ${R.mes}` : " · não recuperado no horizonte"}</div>
+        <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: "block" }}><line x1="0" y1={Y(0)} x2={W} y2={Y(0)} stroke="#94a3b8" strokeDasharray="3" /><polyline fill="none" stroke="#0f766e" strokeWidth="2" points={pts} />{iPos > 0 && <circle cx={X(iPos)} cy={Y(0)} r="4" fill="#c0392b" />}<text x="4" y={Math.max(10, Y(0) - 4)} fontSize="9" fill="#667085">zero</text></svg></div>
+      <div style={{ ...RPG.card, flex: "none", marginBottom: 8 }}><div style={RPG.tit}>Resultado mensal: caso base e cenários</div>
+        {cen.map((x, i) => { const w = (Math.abs(x.res) / tot) * 100; return (
+          <div key={i}><div style={RPG.lab}><span>{x.nome}</span><span>{fmtBRL(x.res)}</span></div>
+            <div style={{ position: "relative", height: 11, background: "#f1f5f9", borderRadius: 2 }}><div style={{ position: "absolute", left: `${x.res >= 0 ? z : z - w}%`, width: `${w}%`, height: 11, borderRadius: 2, background: x.base ? "#64748b" : x.res >= 0 ? "#2f855a" : "#c0392b" }} /><div style={{ position: "absolute", left: `${z}%`, top: -1, height: 13, borderLeft: "1px solid #334155" }} /></div></div>); })}</div>
+    </div>
+  );
+}
 function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm, encInfo }) {
   const c = R.calc; const eq = R.equipe;
   const kv = (k, v) => <tr><td style={{ color: "#667085", width: "46%" }}>{k}</td><td><b>{v}</b></td></tr>;
@@ -17882,7 +17936,9 @@ function FolhaRelatorioProfessor({ R, obs, turma, emitidoEm, encInfo }) {
       <div className="rp-h">Resumo</div>
       {R.resumo.map((t, i) => <div key={i} style={{ marginBottom: 2 }}>{t}</div>)}
       <div className="rp-h">Indicadores principais</div>
-      <table className="rp-t"><tbody>
+      <GraficosEmpresaRP R={R} />
+      <div className="rp-h">Valores exatos</div>
+      <table className="rp-t" style={{ fontSize: 9.5 }}><tbody>
         {kv("Faturamento mensal", fmtBRL(c.faturamento))}
         {kv("Faturamento anual", fmtBRL(c.receitaAnual))}
         {kv("Resultado operacional mensal", fmtBRL(c.resultadoOperacional))}
@@ -17967,9 +18023,14 @@ function QuadroRelatorioProfessor({ lista, turma, emitidoEm }) {
             <td style={{ color: RP_COR[R.sem.giro[0]] }}>{R.giroPct != null ? `${nC(R.giroPct, 1)}%` : "—"}</td>
             <td style={{ color: RP_COR[R.sem.payback[0]] }}>{R.mes != null ? `mês ${R.mes}` : "não recupera"}</td>
             <td>{R.vpl != null ? fmtBRL(R.vpl) : "—"}</td>
-            <td style={{ color: RP_COR[R.sem.cap[0]] }}>{R.usoPico != null ? `${R.usoPico}%` : "—"}</td>
+            <td style={{ color: RP_COR[R.sem.cap[0]] }}>{R.capPct != null ? `${R.capPct}%` : "—"}</td>
             <td style={{ color: /AINDA NÃO/.test(R.parecer) ? RP_COR.r : /RESSALVAS/.test(R.parecer) ? RP_COR.a : RP_COR.g, fontWeight: 700 }}>{R.parecer}</td></tr>
         ))}</tbody></table>
+      <div className="rp-h" style={{ marginTop: 14 }}>Comparação do payback entre as empresas (anos, pelo fluxo de caixa)</div>
+      {(() => { const L = [...lista].sort((a, b) => (a.mes ?? 9999) - (b.mes ?? 9999)); const mx = Math.max(10, ...L.map((x) => (x.mes != null ? x.mes / 12 : 0))); return L.map((x) => (
+        <div key={x.equipe.id} style={{ marginBottom: 4 }}><div style={{ display: "flex", justifyContent: "space-between", fontSize: 9.5 }}><span>{x.equipe.nomeNegocio}</span><span>{x.mes != null ? `${nC(x.mes / 12, 1)} anos (mês ${x.mes})` : "não recupera em 10 anos"}</span></div>
+          <div style={{ position: "relative", height: 10, background: "#f1f5f9", borderRadius: 2 }}><div style={{ position: "absolute", left: `${(5 / mx) * 100}%`, width: `${(5 / mx) * 100}%`, height: 10, background: "#bbf7d0" }} /><div style={{ position: "absolute", left: 0, width: `${x.mes != null ? Math.min(100, (x.mes / 12 / mx) * 100) : 100}%`, height: 10, borderRadius: 2, background: RP_COR[x.sem.payback[0]], opacity: 0.9 }} /></div></div>)); })()}
+      <div style={{ fontSize: 9, color: "#667085" }}>Faixa verde clara = 5 a 10 anos (referência do curso).</div>
       <div style={{ marginTop: 8, color: "#64748b", fontSize: 9.5 }}>Faixa de referência do retorno: 5 a 10 anos pelo fluxo de caixa. Capital de giro: acima de 20% do investimento. Margem de segurança: abaixo de 10% é estreita.</div>
     </section>
   );
@@ -18005,7 +18066,7 @@ function RelatorioProfessor({ turma, dadosEquipes }) {
   const btnP = "flex items-center gap-2 bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-md hover:bg-amber-400 text-sm disabled:opacity-40";
   const btnS = "flex items-center gap-2 border border-slate-600 text-slate-200 font-semibold px-3 py-1.5 rounded-md hover:bg-slate-800 text-xs disabled:opacity-40";
   const corTxt = { g: "text-emerald-400", a: "text-amber-400", r: "text-rose-400", n: "text-slate-400" };
-  const portal = imp ? createPortal(<div id="rp-print-root-wrap"><style>{`.rp-pg{font-family:Arial,Helvetica,sans-serif;color:#1d2330;font-size:10.5px;background:#fff;page-break-after:always}.rp-pg:last-child{page-break-after:auto}.rp-cab{position:relative;min-height:72px;text-align:center;font-size:9.5px;line-height:1.3;padding:0 90px}.rp-cab img.fl{position:absolute;left:0;top:0;height:68px}.rp-cab img.lg{position:absolute;right:0;top:0;height:68px}.rp-t{width:100%;border-collapse:collapse;margin-bottom:6px}.rp-t th,.rp-t td{border-bottom:1px solid #e2e8f0;padding:4px 6px;text-align:left;vertical-align:top}.rp-t th{background:#f1f5f9;color:#667085;font-size:9px}.rp-h{font-size:11px;font-weight:700;margin:10px 0 4px;color:#334155;border-bottom:2px solid #cbd5e1}`}</style>
+  const portal = imp ? createPortal(<div id="rp-print-root-wrap"><style>{`.rp-pg{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Arial,Helvetica,sans-serif;color:#1d2330;font-size:10.5px;background:#fff;page-break-after:always}.rp-pg:last-child{page-break-after:auto}.rp-cab{position:relative;min-height:72px;text-align:center;font-size:9.5px;line-height:1.3;padding:0 90px}.rp-cab img.fl{position:absolute;left:0;top:0;height:68px}.rp-cab img.lg{position:absolute;right:0;top:0;height:68px}.rp-t{width:100%;border-collapse:collapse;margin-bottom:6px}.rp-t th,.rp-t td{border-bottom:1px solid #e2e8f0;padding:4px 6px;text-align:left;vertical-align:top}.rp-t th{background:#f1f5f9;color:#667085;font-size:9px}.rp-h{font-size:11px;font-weight:700;margin:10px 0 4px;color:#334155;border-bottom:2px solid #cbd5e1}`}</style>
     {imp.quadro && <QuadroRelatorioProfessor lista={imp.lista} turma={turma} emitidoEm={emitidoEm} />}
     {imp.lista.map((R) => <FolhaRelatorioProfessor key={R.equipe.id} R={R} obs={obs[R.equipe.id]} turma={turma} emitidoEm={emitidoEm} encInfo={enc.equipes?.[R.equipe.id]} />)}
     <DefinicoesRelatorioProfessor turma={turma} />

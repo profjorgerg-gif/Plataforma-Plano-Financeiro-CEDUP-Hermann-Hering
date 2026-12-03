@@ -1658,9 +1658,14 @@ async function salvarUsuario(perfil) {
 // ============================================================================
 // TUTORIAIS EM VÍDEO — menu com vídeos curtos (hospedados como "não
 // listados" no YouTube) mostrando como usar as principais funções.
-// Para adicionar um vídeo novo: troque youtubeId de null para o código do
-// vídeo (a parte depois de "watch?v=" no link do YouTube). Enquanto for
-// null, o cartão mostra "Vídeo em breve" e fica desativado.
+// Para adicionar um vídeo novo há dois jeitos:
+//  1) Arquivo dentro da própria plataforma (recomendado): coloque o .mp4 na
+//     pasta public/tutoriais/ do repositório e preencha arquivo com o nome
+//     dele, ex.: arquivo: "tutoriais/aluno-entrar.mp4". Se existir uma imagem
+//     .jpg com o mesmo nome, ela aparece como capa do vídeo.
+//  2) YouTube: troque youtubeId de null para o código do vídeo (a parte
+//     depois de "watch?v=" no link do YouTube).
+// Enquanto os dois forem null, o cartão mostra "Vídeo em breve".
 // ============================================================================
 const TUTORIAIS = [
   { id: "prof-criar-turma", categoria: "professor", titulo: "Criar uma turma", descricao: "Como cadastrar uma nova turma e obter o código de acesso.", youtubeId: null },
@@ -1668,7 +1673,7 @@ const TUTORIAIS = [
   { id: "prof-aprovacoes", categoria: "professor", titulo: "Painel de Aprovações", descricao: "Como revisar cadastros, corrigir papel ou excluir por engano.", youtubeId: null },
   { id: "prof-relatorios", categoria: "professor", titulo: "Relatórios da turma", descricao: "Como acompanhar pendências e o progresso de cada equipe.", youtubeId: null },
   { id: "prof-suporte", categoria: "professor", titulo: "Central de Suporte", descricao: "Como abrir e responder chamados do sistema e pedagógicos.", youtubeId: null },
-  { id: "aluno-entrar", categoria: "aluno", titulo: "Como entrar na plataforma", descricao: "Login com conta Google e acesso pela própria matrícula.", youtubeId: null },
+  { id: "aluno-entrar", categoria: "aluno", titulo: "Como entrar na plataforma", descricao: "Login com conta Google e acesso pela própria matrícula.", youtubeId: null, arquivo: "tutoriais/aluno-entrar.mp4" },
   { id: "aluno-modulo", categoria: "aluno", titulo: "Como preencher um módulo", descricao: "Passo a passo dentro de um módulo financeiro, do início ao fim.", youtubeId: null },
   { id: "aluno-analise", categoria: "aluno", titulo: "Análise do Negócio", descricao: "Como interpretar os gráficos, os alertas e salvar uma versão.", youtubeId: null },
   { id: "aluno-suporte", categoria: "aluno", titulo: "Como usar o Suporte", descricao: "Como falar com o(a) professor(a) ou reportar um problema do sistema.", youtubeId: null },
@@ -1687,6 +1692,21 @@ const TUTORIAIS = [
 function TutorialCard({ t }) {
   const [aberto, setAberto] = useState(false);
   const temVideo = !!t.youtubeId;
+  if (t.arquivo) {
+    const src = `${import.meta.env.BASE_URL}${t.arquivo}`;
+    return (
+      <Card className="p-0 overflow-hidden">
+        <div className="aspect-video bg-black">
+          <video className="w-full h-full" controls preload="none" playsInline
+            poster={src.replace(/\.mp4$/i, ".jpg")} src={src} title={t.titulo} />
+        </div>
+        <div className="p-4">
+          <div className="font-semibold text-slate-100 text-sm">{t.titulo}</div>
+          <div className="text-xs text-slate-400 mt-1 leading-relaxed">{t.descricao}</div>
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card className="p-0 overflow-hidden">
       <button onClick={() => temVideo && setAberto((v) => !v)} disabled={!temVideo} className={`w-full text-left block ${temVideo ? "" : "cursor-default"}`}>

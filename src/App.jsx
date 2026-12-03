@@ -1672,7 +1672,7 @@ async function salvarUsuario(perfil) {
 // Capacidade de produção e as análises. Para publicar um vídeo, coloque o
 // arquivo em public/tutoriais/<id>.mp4 (ex.: modulo-m3.mp4), a capa opcional
 // em public/tutoriais/<id>.jpg, e inclua o id em TUTORIAIS_COM_VIDEO.
-const TUTORIAIS_COM_VIDEO = ["modulo-m1", "modulo-m2", "modulo-m3", "modulo-m4", "modulo-m5", "modulo-m6", "modulo-m7", "modulo-m8", "modulo-m9", "modulo-m10", "modulo-m11", "modulo-m12", "modulo-apresentacao"];
+const TUTORIAIS_COM_VIDEO = ["modulo-m1", "modulo-m2", "modulo-m3", "modulo-m4", "modulo-m5", "modulo-m6", "modulo-m7", "modulo-m8", "modulo-m9", "modulo-m10", "modulo-m11", "modulo-m12", "modulo-m13", "modulo-apresentacao"];
 const SEQUENCIA_ALUNO = [
   ...MODULOS.filter((m) => m.n <= 11).map((m) => ({
     id: `modulo-${m.id}`,

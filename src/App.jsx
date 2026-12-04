@@ -105,7 +105,7 @@ const GUIA_MODULOS_EXTRA = {
     exemplo: "Padaria (Comércio), faturamento de R$ 8.940/mês → RBT12 de R$ 107.280 → 1ª faixa do Anexo I (até R$ 180.000) → alíquota efetiva de 4,00% → R$ 357,60/mês de imposto, mais as comissões informadas.",
   },
   m8: {
-    lancamento: "Não precisa digitar de novo — a plataforma calcula automaticamente a partir da quantidade vendida (Módulo 5) e do custo de matéria-prima por unidade (Módulo 6).",
+    lancamento: "A tabela já traz os produtos e as quantidades vendidas do Módulo 5. Para cada produto, informe o custo unitário de aquisição (comércio) ou de produção (indústria) — para o que a empresa fabrica, use como referência o custo de matéria-prima por unidade calculado no Módulo 6. O CMD/CMV de cada linha e o total do mês são calculados automaticamente.",
     exemplo: "600 pães vendidos × R$ 2,25 de custo de matéria-prima cada = R$ 1.350 de CMD no mês.",
   },
   m9: {
@@ -113,7 +113,7 @@ const GUIA_MODULOS_EXTRA = {
     exemplo: "1 padeiro, salário R$ 1.800, no Simples Nacional (encargos de 33,00% pelo cálculo por grupos) → custo real de R$ 2.394/mês com essa função.",
   },
   m10: {
-    lancamento: "Não precisa digitar de novo — usa os bens já lançados no Módulo 1. Só é preciso informar a vida útil (em anos) de cada categoria de bem.",
+    lancamento: "Não precisa digitar os bens de novo — a tabela já traz os bens lançados no Módulo 1, com seus valores. Só é preciso informar a vida útil (em anos) de cada bem; a plataforma começa com 5 anos para todos.",
     exemplo: "Forno de R$ 8.500 com vida útil de 10 anos → R$ 8.500 ÷ 10 ÷ 12 = R$ 70,83 de depreciação por mês.",
   },
   m11: {
@@ -847,7 +847,7 @@ const MANUAL_ALUNO_PASSOS = [
   { titulo: "Informem o código da turma", texto: "Em seguida, digitem o código de 6 caracteres que o(a) professor(a) passar em sala — ele precisa corresponder à turma da matrícula informada no passo anterior. A partir do segundo acesso, turma e empresa já ficam salvas: só a matrícula é pedida de novo, a cada login, como confirmação de identidade." },
   { titulo: "Escolham a empresa da equipe", texto: "Escolham, na lista de empresas já cadastradas pelo professor, o negócio da equipe de vocês. Se um colega já entrou na mesma empresa, vocês se juntam automaticamente a ela — combinem com o grupo qual escolher, para não se dividirem por engano.", imagem: "aluno_team" },
   { titulo: "Sigam a ordem dos 13 módulos", texto: "Preencham os módulos na sequência 1 a 13: cada um utiliza dados calculados no módulo anterior — por exemplo, o Módulo 8 usa os produtos cadastrados no Módulo 5, e o Módulo 11 já soma automaticamente os totais dos Módulos 9 e 10.", imagem: "aluno_steps13" },
-  { titulo: "Os módulos são liberados um a um", texto: "No início, só o Módulo 1 vem liberado — os demais aparecem na lista, mas travados. Preencham o módulo atual e cliquem em \"Enviar para correção\": ele trava para edição e o(a) professor(a) libera o seguinte depois de corrigir. Fiquem de olho no Prazo de Entrega de cada módulo — entregas fora do prazo têm desconto de 2,0 pontos por pontualidade, e um módulo com prazo vencido sem envio só é reaberto pelo(a) professor(a)." },
+  { titulo: "Todos os módulos ficam abertos", texto: "Todos os módulos ficam disponíveis para preenchimento até o(a) professor(a) encerrar o projeto da empresa — mesmo assim, sigam a ordem, porque cada módulo usa dados dos anteriores. Ao terminar um módulo, cliquem em \"Enviar para correção\": ele fica travado enquanto aguarda a avaliação e volta para vocês se o(a) professor(a) pedir ajustes. Fiquem de olho no Prazo de Entrega de cada módulo — a primeira entrega fora do prazo tem desconto de 2,0 pontos, e cada devolução para correção desconta 0,25." },
   { titulo: "Leiam a teoria antes de lançar dados", texto: "Todo módulo tem uma caixa \"Teoria do módulo\" — abram-na antes de preencher. Ela traz o conceito e a fórmula que a plataforma está usando nos cálculos.", imagem: "aluno_theory" },
   { titulo: "Acompanhem a Análise do Negócio", texto: "A cada rodada de ajustes, confiram os gráficos, os alertas automáticos e o ranking \"Produtos Mais Lucrativos\" — essa aba reúne o que foi lançado em todos os módulos e mostra quais produtos/serviços mais contribuem para o resultado." },
   { titulo: "Explorem a Análise de Cenários e o Fluxo de Caixa", texto: "Na aba \"Análise de Cenários\", criem até 6 simulações de \"e se\" (ex.: preço 10% maior, custo de matéria-prima 5% mais caro) sem alterar nada do que já foi lançado. No Fluxo de Caixa Anual, vejam a projeção ano a ano e mês a mês até o ano em que o investimento volta (até 10 anos, se o negócio demorar) — e, se quiserem se aprofundar, o VPL e a TIR, indicadores opcionais que avaliam o investimento levando em conta o valor do dinheiro no tempo." },
@@ -1380,6 +1380,11 @@ function chamadoPassaFiltro(c, filtro) {
 // Lista do mais recente para o mais antigo — o primeiro item é a versão vigente.
 // ============================================================================
 const VERSOES = [
+  { versao: "3.9", data: "04/12/2026", itens: [
+    "Tutoriais em vídeo: todos os cards da aba Tutoriais ganharam vídeo narrado, com legendas — para os alunos (entrar, Suporte, Módulos 1 a 11, Capacidade de produção, as análises, Fluxo de Caixa Anual e Como apresentar os resultados) e para o professor (criar turma, importar a lista de alunos, aprovações, relatórios e Central de Suporte).",
+    "Campos numéricos dos módulos: agora aceitam vírgula ou ponto como separador decimal em qualquer navegador (\"4,50\" fica 4,50, e não 450) e não deixam mais um \"0\" grudado na frente quando o campo é apagado.",
+    "Textos de orientação atualizados: o Índice de módulos e a dica \"Todos os módulos ficam abertos\" explicam que os módulos ficam disponíveis até o encerramento do projeto (e só travam enquanto aguardam correção); o Módulo 8 explica que o custo unitário de cada produto é informado na tabela; o Módulo 10 explica que a vida útil é informada para cada bem.",
+  ]},
   { versao: "3.8", data: "12/11/2026", itens: [
     "Slides em imagens (PNG): depois que o professor encerra o projeto, o aluno baixa um ZIP com a capa e os slides do PPF em imagens 1920×1080 (mesmo desenho e dados do PowerPoint) para colar na apresentação conjunta com Marketing, Empreendedorismo e Gestão da Produção. Antes do encerramento, o aluno só baixa o PowerPoint; o Word e as imagens aparecem com cadeado (\"libera no encerramento\"). O professor tem tudo liberado (menu \"Ver como aluno\" e Ajuste geral › 3 › Baixar slides em imagens). Os cartões de números dos slides 1 e 2 ganharam mais espaço entre o valor e a legenda.",
     "Ajuste geral › 3. Ajuste manual: cada equipe ganhou a linha \"Análises da equipe (calculadas · somente leitura)\" com Análise da DRE, Análise de Indicadores, Análise do Negócio, Análise de Cenários e Fluxo de Caixa Anual (abrem em uma janela com os dados atuais da equipe, sem sair do Ajuste geral) e os botões Baixar Apresentação e Baixar Plano Financeiro (Word). O professor não precisa mais entrar em \"Ver como aluno\" a cada conferência. Nada é gravado.",
@@ -2483,13 +2488,41 @@ function Field({ label, children, hint }) {
   );
 }
 
+// Campo numérico dos módulos. É um campo de texto com teclado numérico (inputMode="decimal")
+// em vez de type="number": aceita vírgula ou ponto como separador decimal em qualquer
+// navegador/idioma, não "come" a vírgula de "4,50" e não deixa um "0" grudado na frente
+// quando o campo é apagado. Enquanto o campo está em foco, o texto digitado é preservado;
+// fora do foco, mostra o valor salvo com vírgula.
+function parseNumeroDigitado(t) {
+  let s = String(t ?? "").trim().replace(/\s/g, "");
+  if (s === "" || s === "-" || s === "," || s === ".") return 0;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");        // 1.234,56 → 1234.56
+  else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");   // 1.234.567 → 1234567
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : 0;
+}
+function fmtNumeroCampo(v) {
+  if (v === null || v === undefined || v === "") return "";
+  const n = Number(v);
+  return Number.isFinite(n) ? String(n).replace(".", ",") : "";
+}
 function NumInput({ value, onChange, placeholder, suffix }) {
+  const [texto, setTexto] = useState(fmtNumeroCampo(value));
+  const [foco, setFoco] = useState(false);
+  useEffect(() => { if (!foco) setTexto(fmtNumeroCampo(value)); }, [value, foco]);
   return (
     <div className="relative">
       <input
-        type="number"
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value === "" ? 0 : parseFloat(e.target.value))}
+        type="text"
+        inputMode="decimal"
+        value={texto}
+        onFocus={() => setFoco(true)}
+        onBlur={() => setFoco(false)}
+        onChange={(e) => {
+          const t = e.target.value.replace(/[^0-9.,-]/g, "");
+          setTexto(t);
+          onChange(parseNumeroDigitado(t));
+        }}
         placeholder={placeholder}
         className="w-full border border-slate-600 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
       />
@@ -6334,7 +6367,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
             </Card>
 
             <Card className="p-4">
-              <SectionTitle icon={ClipboardList} sub="Os módulos são liberados um a um: conclua e envie o atual para o professor(a) liberar o próximo.">Índice de módulos</SectionTitle>
+              <SectionTitle icon={ClipboardList} sub="Todos os módulos ficam abertos até o(a) professor(a) encerrar o projeto. Sigam a ordem e enviem cada um para correção: enquanto aguarda a avaliação, o módulo fica travado.">Índice de módulos</SectionTitle>
               <div className="grid sm:grid-cols-2 gap-2">
                 {MODULOS.map((m) => {
                   const Icon = m.icon;
@@ -19890,9 +19923,9 @@ const PASSOS_GUIA_MODULO = {
   m5: ["Cadastrar cada produto/serviço", "Definir quantidade mensal e preço de venda", "Ter a justificativa dos preços (pesquisa) para apresentar", "Enviar"],
   m6: ["Escolher o produto", "Listar matérias-primas e quantidades", "Informar o custo unitário de cada material", "Enviar"],
   m7: ["Informar impostos, comissões e taxas", "Conferir os percentuais", "Enviar"],
-  m8: ["Conferir o CMV (cálculo automático)", "Enviar"],
+  m8: ["Conferir os produtos e as quantidades (vêm do Módulo 5)", "Informar o custo unitário de cada produto (referência: Módulo 6)", "Conferir o CMD/CMV total e enviar"],
   m9: ["Listar funcionários e cargos", "Informar salários e encargos", "Enviar"],
-  m10: ["Conferir a depreciação (cálculo automático)", "Conferir a vida útil de cada bem", "Enviar"],
+  m10: ["Informar a vida útil (em anos) de cada bem do Módulo 1", "Conferir a depreciação mensal calculada", "Enviar"],
   m11: ["Listar aluguel, energia, água, internet, pró-labore e outros", "Informar os valores mensais", "Enviar"],
   m12: ["Conferir o DRE (cálculo automático)", "Enviar"],
   m13: ["Interpretar os indicadores", "Escrever a conclusão sobre a viabilidade", "Enviar"],
@@ -19916,7 +19949,7 @@ function GuiaSemanaAlunoView({ fluxo, equipeKey, onIrPara }) {
     return (
       <div>
         <SectionTitle icon={Target} sub="O que fazer agora no projeto.">Guia da semana</SectionTitle>
-        <Card className="p-5 text-sm text-slate-300">{todos ? "✔ Todos os módulos foram corrigidos. Falta só a apresentação final!" : "Aguardem o(a) professor(a) liberar o próximo módulo — por enquanto não há nada pendente com vocês."}</Card>
+        <Card className="p-5 text-sm text-slate-300">{todos ? "✔ Todos os módulos foram corrigidos. Falta só a apresentação final!" : "Todos os módulos foram enviados. Aguardem a correção do(a) professor(a) — por enquanto não há nada pendente com vocês."}</Card>
       </div>
     );
   }

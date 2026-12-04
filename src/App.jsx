@@ -1690,7 +1690,7 @@ const SEQUENCIA_ALUNO = [
 
 const TUTORIAIS = [
   { id: "prof-criar-turma", categoria: "professor", titulo: "Criar uma turma", descricao: "Como cadastrar uma nova turma e obter o código de acesso.", youtubeId: null, arquivo: "tutoriais/prof-criar-turma.mp4" },
-  { id: "prof-importar-lista", categoria: "professor", titulo: "Importar a lista de alunos", descricao: "Como subir o PDF oficial da escola e habilitar o acesso por matrícula.", youtubeId: null },
+  { id: "prof-importar-lista", categoria: "professor", titulo: "Importar a lista de alunos", descricao: "Como subir o PDF oficial da escola e habilitar o acesso por matrícula.", youtubeId: null, arquivo: "tutoriais/prof-importar-lista.mp4" },
   { id: "prof-aprovacoes", categoria: "professor", titulo: "Painel de Aprovações", descricao: "Como revisar cadastros, corrigir papel ou excluir por engano.", youtubeId: null },
   { id: "prof-relatorios", categoria: "professor", titulo: "Relatórios da turma", descricao: "Como acompanhar pendências e o progresso de cada equipe.", youtubeId: null },
   { id: "prof-suporte", categoria: "professor", titulo: "Central de Suporte", descricao: "Como abrir e responder chamados do sistema e pedagógicos.", youtubeId: null },

@@ -1,4 +1,4 @@
-// build: 20261214_22h00 Menu do professor fase 1: itens movidos de grupo (Aprovações e Lixeira em Administração; Capacidade da turma e Relatório de ajustes em Relatórios)
+// build: 20261214_23h00 Menu do professor fase 2a: Parâmetros por segmento e Alunos e empresas (abas)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -736,14 +736,12 @@ const GESTAO_ITENS = [
   { id: "parecer", label: "Parecer do projeto", icon: ScrollText },
   { id: "ajusteGeral", label: "Ajuste geral", icon: Wrench },
   { id: "relatorioAjustes", label: "Relatório de ajustes", icon: FileBarChart },
-  { id: "refsSegmento", label: "Referências por segmento", icon: Target },
   { id: "realismoTurma", label: "Realismo da turma", icon: Gauge },
   { id: "notasAuto", label: "Notas automáticas", icon: Target },
   { id: "encerrar", label: "Encerrar projeto", icon: Lock },
-  { id: "itensSegmento", label: "Itens esperados por segmento", icon: ClipboardList },
+  { id: "parametros", label: "Parâmetros por segmento", icon: ClipboardList },
   { id: "cronograma", label: "Cronograma", icon: Calendar },
-  { id: "integrantes", label: "Integrantes por Empresa", icon: Users2 },
-  { id: "usuarios", label: "Usuários", icon: Users },
+  { id: "alunosEmpresas", label: "Alunos e empresas", icon: Users2 },
   { id: "acessos", label: "Acessos de usuários", icon: LogIn },
   { id: "relatorios", label: "Relatórios", icon: FileBarChart },
   { id: "verComoAluno", label: "Ver como aluno / demonstração", icon: Eye },
@@ -761,8 +759,10 @@ const ITEM_APROVACOES = { id: "aprovacoes", label: "Aprovações", icon: Crown }
 
 // Menu do professor em grupos recolhíveis (v4.16): segue a ordem natural de trabalho. Nenhuma função some; só muda onde o item aparece.
 // "manuais" = os itens de Manuais (PDF); itens com `x` ficam fora do GESTAO_ITENS e têm rótulo/ícone aqui.
+// Ids antigos continuam funcionando (atalhos): apontam para a tela nova.
+const ALIAS_ABA_PROF = { itensSegmento: "parametros", refsSegmento: "parametros", integrantes: "alunosEmpresas", usuarios: "alunosEmpresas" };
 const GRUPOS_MENU_PROF = [
-  { id: "config", label: "1 · Configuração inicial", ids: ["turmas", "integrantes", "usuarios", "cronograma", "itensSegmento", "refsSegmento"] },
+  { id: "config", label: "1 · Configuração inicial", ids: ["turmas", "alunosEmpresas", "cronograma", "parametros"] },
   { id: "acomp", label: "2 · Acompanhamento e avaliação", ids: ["correcoes", "hoje", "liberarAjustes", "parecer", "notasAuto", "realismoTurma", "encerrar", "registro", "caminho", "diretriz", "mensagens"] },
   { id: "ajustes", label: "3 · Ajustes e capacidade", ids: ["ajusteGeral", "capacidade", "empresaTeste", "verComoAluno"] },
   { id: "relat", label: "4 · Relatórios", ids: ["relatorios", "capacidadeTurma", "relatorioAjustes", "historico"] },
@@ -1433,6 +1433,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Menu do professor › duas telas unificadas em abas (2ª etapa da otimização): \"Parâmetros por segmento\" (abas Itens esperados e Referências) e \"Alunos e empresas\" (abas Integrantes por empresa e Usuários). As telas e funções são as mesmas de antes; só ficaram juntas, com menos itens no menu. A turma escolhida (barra \"Turma\") continua valendo.",
     "Menu do professor › itens no grupo certo (1ª etapa da otimização): Aprovações (usuário Mestre) e Lixeira de segurança passaram para 5 · Administração; Capacidade da turma e Relatório de ajustes passaram para 4 · Relatórios. Só mudou o lugar no menu; nenhuma tela ou dado foi alterado.",
     "Menu do professor reorganizado em 6 grupos recolhíveis, na ordem natural de trabalho: 1 Configuração inicial (Turmas, Integrantes, Usuários, Cronograma, Itens e Referências por segmento); 2 Acompanhamento e avaliação (Correções pendentes com contador, Hoje do professor, Liberar análise e ajustes, Parecer, Notas automáticas, Realismo, Encerrar projeto, Registro, Caminho do aluno, Diretriz da semana, Mensagens); 3 Ajustes e capacidade; 4 Relatórios (inclui o Histórico de anos letivos); 5 Administração (Backup e ano letivo, Acessos, Auditoria); 6 Materiais e ajuda (Manuais, Guia Pedagógico, Tutoriais, Novidades, Suporte, Lixeira). O grupo da tela aberta abre sozinho e o contador de correções aparece no grupo fechado. Nenhuma função foi removida.",
     "Capacidade (Módulo 12) agora tem envio para correção, devolutiva e aprovação, como os demais módulos, mas sem nota (a nota ponderada e as notas já lançadas não mudam) e sem bloquear nenhum outro módulo. Aluno: botão \"Enviar para correção\" na tela da Capacidade (libera quando há recursos informados), aviso de devolutiva, prazo e leitura apenas enquanto aguarda ou depois de aprovada. Professor: a Capacidade aparece na revisão de cada equipe (painel de prazo, devolver com feedback, aprovar e reabrir) e as enviadas entram em Correções pendentes. O prazo segue o bloco 4 do cronograma (ou data manual por equipe). Dados e notas das equipes não mudaram.",
@@ -19305,9 +19306,9 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
     { id: "turma", rot: "Criar a turma", ok: turmas.length > 0, ir: "turmas", btn: "Turmas" },
     ...(turma && st ? [
       { id: "lista", rot: "Importar a lista oficial de alunos", ok: st.roster > 0, det: st.roster ? `${st.roster} aluno(s) na lista` : "", ir: "turmas", btn: "Turmas" },
-      { id: "integrantes", rot: "Conferir os integrantes por empresa", ok: st.empresas > 0 && st.semIntegrantes === 0, det: st.empresas ? `${st.empresas} empresa(s)${st.semIntegrantes ? ` · ${st.semIntegrantes} sem integrantes` : ""}` : "ainda não há empresas — os alunos criam ao entrar", ir: "integrantes", btn: "Integrantes" },
+      { id: "integrantes", rot: "Conferir os integrantes por empresa", ok: st.empresas > 0 && st.semIntegrantes === 0, det: st.empresas ? `${st.empresas} empresa(s)${st.semIntegrantes ? ` · ${st.semIntegrantes} sem integrantes` : ""}` : "ainda não há empresas — os alunos criam ao entrar", ir: "alunosEmpresas", btn: "Integrantes" },
       { id: "cronograma", rot: "Definir o cronograma e os prazos", ok: st.cron > 0, det: st.cron ? `${st.cron} etapa(s)` : "", ir: "cronograma", btn: "Cronograma" },
-      { id: "segmento", rot: "Revisar itens e referências por segmento (opcional)", ok: st.segmento, opcional: true, ir: "itensSegmento", btn: "Itens" },
+      { id: "segmento", rot: "Revisar itens e referências por segmento (opcional)", ok: st.segmento, opcional: true, ir: "parametros", btn: "Itens" },
       { id: "codigo", rot: "Passar o código da turma aos alunos", ok: st.empresas > 0, det: turma.codigo ? `código: ${turma.codigo}` : "", copiar: turma.codigo },
     ] : []),
   ];
@@ -19340,6 +19341,22 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
         </div>
       )}
     </Card>
+  );
+}
+
+// Tela com abas internas: reaproveita as telas que já existiam, sem mudar a lógica de nenhuma.
+function TelaEmAbas({ abas }) {
+  const [a, setA] = useState(abas[0].id);
+  const atual = abas.find((x) => x.id === a) || abas[0];
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2 mb-5 border-b border-slate-800 pb-3" role="tablist">
+        {abas.map((x) => (
+          <button key={x.id} role="tab" aria-selected={x.id === atual.id} onClick={() => setA(x.id)} className={`text-sm font-semibold rounded-md px-3.5 py-1.5 border transition ${x.id === atual.id ? "bg-amber-500 text-slate-900 border-amber-500" : "border-slate-600 text-slate-300 hover:border-amber-500"}`}>{x.label}</button>
+        ))}
+      </div>
+      {atual.render()}
+    </div>
   );
 }
 
@@ -19791,7 +19808,7 @@ function useTurmaSelecionada(turmas) {
   const id = (turmas || []).some((t) => t.id === salvo) ? salvo : ((turmas || [])[0]?.id || "");
   return [id, (v) => definirTurmaMantida(v || "")];
 }
-const TELAS_COM_TURMA = ["hoje", "cronograma", "parecer", "ajusteGeral", "liberarAjustes", "relatorioAjustes", "refsSegmento", "realismoTurma", "capacidadeTurma", "encerrar", "notasAuto", "registro", "caminho", "diretriz", "mensagens", "lixeira", "verComoAluno"];
+const TELAS_COM_TURMA = ["hoje", "cronograma", "parecer", "ajusteGeral", "liberarAjustes", "relatorioAjustes", "realismoTurma", "capacidadeTurma", "encerrar", "notasAuto", "registro", "caminho", "diretriz", "mensagens", "lixeira", "verComoAluno"];
 function BarraTurmaMantida({ turmas }) {
   const [id, setId] = useTurmaMantida(turmas, "");
   if (!turmas || turmas.length < 2) return null;
@@ -20485,7 +20502,8 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
   };
 
   const turmaAtiva = turmas.find((t) => t.id === turmaAtivaId) || null;
-  const irPara = (id) => {
+  const irPara = (idOriginal) => {
+    const id = ALIAS_ABA_PROF[idOriginal] || idOriginal;
     if (mesaAtiva) { mesa.abrir(id); return; }
     setAba(id); if (id !== "turmas") setTurmaAtivaId(null); setMenuAberto(false);
   };
@@ -20511,19 +20529,17 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
             : <GestaoTurmasView turmas={turmas} onCriar={criarTurma} onAbrir={setTurmaAtivaId} onExcluir={removerTurmaDaLista} mestre={user.mestre} />
         )}
         {aba === "correcoes" && <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} />}
-        {aba === "usuarios" && <GestaoUsuariosView turmas={turmas} />}
         {aba === "cronograma" && <GestaoCronogramaView turmas={turmas} />}
-        {aba === "itensSegmento" && <GestaoItensSegmentoView user={user} />}
+        {aba === "parametros" && <TelaEmAbas abas={[{ id: "itens", label: "Itens esperados", render: () => <GestaoItensSegmentoView user={user} /> }, { id: "refs", label: "Referências", render: () => <GestaoReferenciasSegmentoView user={user} turmas={turmas} /> }]} />}
         {aba === "parecer" && <GestaoParecerView turmas={turmas} professorNome={user.nome} />}
         {aba === "ajusteGeral" && <GestaoAjusteGeralView turmas={turmas} professorNome={user.nome} />}
         {aba === "liberarAjustes" && <GestaoLiberarAjustesView turmas={turmas} professorNome={user.nome} />}
-        {aba === "integrantes" && <GestaoIntegrantesView turmas={turmas} user={user} />}
+        {aba === "alunosEmpresas" && <TelaEmAbas abas={[{ id: "integrantes", label: "Integrantes por empresa", render: () => <GestaoIntegrantesView turmas={turmas} user={user} /> }, { id: "usuarios", label: "Usuários", render: () => <GestaoUsuariosView turmas={turmas} /> }]} />}
         {aba === "acessos" && <GestaoAcessosView turmas={turmas} user={user} />}
         {aba === "relatorios" && <GestaoRelatoriosView turmas={turmas} />}
         {aba === "verComoAluno" && <GestaoVerComoAlunoView turmas={turmas} onEntrar={(t, eq, n) => setVerAluno({ turma: t, equipe: eq, nomeAluno: n })}  user={user} onDemo={(d) => setTesteAtivo(d)} />}
         {aba === "capacidade" && <GestaoCapacidadeView user={user} turmas={turmas} />}
         {aba === "relatorioAjustes" && <GestaoRelatorioAjustesView turmas={turmas} />}
-        {aba === "refsSegmento" && <GestaoReferenciasSegmentoView user={user} turmas={turmas} />}
         {aba === "realismoTurma" && <GestaoRealismoTurmaView user={user} turmas={turmas} />}
         {aba === "capacidadeTurma" && <GestaoCapacidadeTurmaView user={user} turmas={turmas} onAbrir={() => irPara("capacidade")} />}
         {aba === "encerrar" && <GestaoEncerrarProjetoView turmas={turmas} professorNome={user.nome} onIrPara={irPara} />}

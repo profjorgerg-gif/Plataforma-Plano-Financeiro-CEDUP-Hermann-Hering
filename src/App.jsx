@@ -1,4 +1,4 @@
-// build: 20261215_10h30 Cronograma: modalidade Pós-médio (semestral) ou EMIEP (anual) por trimestres
+// build: 20261215_11h00 Modalidade da turma no Guia Pedagógico, cronograma do aluno e imagem
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1022,13 +1022,30 @@ function GuiaSlidesPPF() {
   );
 }
 
-function GuiaPlanoPorTurma({ turmas, nome, children }) {
+// Lê só a modalidade gravada no cronograma da turma (semestral é o padrão) e indica o plano adequado.
+function ModalidadeTurmaAviso({ turma, indicada, onIrAba }) {
+  const [cron] = useSharedObject(`cronograma_${turma.id}`, null);
+  if (!cron || !cron.modalidade) return null;
+  const mod = cron.modalidade;
+  const certa = mod === indicada;
+  const outra = indicada === "semestral" ? "anual" : "semestral";
+  return (
+    <div className={`mb-4 text-xs rounded-md border px-3 py-2 flex flex-wrap items-center gap-2 ${certa ? "border-emerald-700/50 bg-emerald-950/20 text-emerald-300" : "border-amber-500/40 bg-amber-500/10 text-amber-200"}`}>
+      <Info size={13} className="shrink-0" />
+      <span>Modalidade desta turma (no Cronograma): <b>{MODALIDADES_CRONOGRAMA[mod]}</b>.{certa ? " Este é o plano indicado." : ` O plano indicado para ela é o ${outra === "anual" ? "Plano Anual" : "Plano Semestral"}.`}</span>
+      {!certa && onIrAba && <button onClick={() => onIrAba(mod)} className="font-bold underline">Abrir {mod === "anual" ? "Plano Anual" : "Plano Semestral"}</button>}
+    </div>
+  );
+}
+
+function GuiaPlanoPorTurma({ turmas, nome, children, indicada, onIrAba }) {
   const [turmaId, setTurmaId] = useTurmaSelecionada(turmas);
   const turma = turmas.find((t) => t.id === turmaId) || null;
   if (turmas.length === 0) return <Card className="p-8 text-center text-slate-500">Crie uma turma em Turmas para fazer o {nome}.</Card>;
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3"><SeletorTurma turmas={turmas} value={turmaId} onChange={setTurmaId} /></div>
+      {turma && indicada && <ModalidadeTurmaAviso key={"m" + turma.id} turma={turma} indicada={indicada} onIrAba={onIrAba} />}
       {turma && <div key={turma.id}>{children(turma)}</div>}
     </div>
   );
@@ -1046,8 +1063,8 @@ function GuiaPedagogicoView({ turmas = [], onIrPara }) {
       <BarraAbas atual={aba} onChange={setAba} abas={[{ id: "guia", label: "🧭 Guia do professor" }, { id: "slides", label: "Slides" }, { id: "semestral", label: "Plano Semestral" }, { id: "anual", label: "Plano Anual" }, { id: "sequencia", label: "Sequência Didática (Plano de Aula)" }]} />
       {aba === "guia" && <GuiaRoteiroProfessor turmas={turmas} onAbrir={abrir} />}
       {aba === "slides" && <GuiaSlidesPPF />}
-      {aba === "semestral" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano Semestral">{(t) => <RelatorioPlanoSemestral turma={t} />}</GuiaPlanoPorTurma>}
-      {aba === "anual" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano Anual">{(t) => <PlanoAnualPPF turma={t} />}</GuiaPlanoPorTurma>}
+      {aba === "semestral" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano Semestral" indicada="semestral" onIrAba={setAba}>{(t) => <RelatorioPlanoSemestral turma={t} />}</GuiaPlanoPorTurma>}
+      {aba === "anual" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano Anual" indicada="anual" onIrAba={setAba}>{(t) => <PlanoAnualPPF turma={t} />}</GuiaPlanoPorTurma>}
       {aba === "sequencia" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano de Aula">{(t) => <SequenciaDidaticaPPF turma={t} />}</GuiaPlanoPorTurma>}
     </div>
   );
@@ -1637,6 +1654,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Modalidade da turma (semestral/anual) agora também aparece: no Guia Pedagógico (aviso, nas abas Plano Semestral e Plano Anual, indicando o plano adequado à turma, com atalho), no Cronograma do aluno (selo EMIEP · anual) e na imagem do cronograma. Nada é alterado automaticamente.",
     "Cronograma › nova escolha de Modalidade da turma: Pós-médio (semestral) ou EMIEP (anual). No semestral nada muda. No anual, você informa o início de cada trimestre (o 2º e o 3º já vêm sugeridos, com 13 semanas de intervalo, e podem ser editados) e as etapas se distribuem como no Plano Anual: 1º trimestre = Apresentação, Bloco 1 e Bloco 2; 2º = Bloco 3, Bloco 4 e Cenários e Fluxo de Caixa; 3º = Apresentações finais. Trocar a modalidade não altera nada até você clicar em Recalcular tudo. Cronogramas já existentes continuam semestrais.",
     "Tutoriais do professor: 3 vídeos novos, com a voz Alex e dados fictícios — Hoje e correções, Notas automáticas e Ajuste geral. Aparecem em Tutoriais e no botão \"Assistir tutorial\" do cabeçalho de cada tela.",
     "Início › o cabeçalho \"Sobre esta tela\" foi retirado da tela Início (os vídeos continuam em cada passo da Configuração inicial).",
@@ -5060,6 +5078,7 @@ function CronogramaAlunoView({ turmaId }) {
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-2">
           <Eye size={13} className="text-slate-500" />
+          {cronograma.modalidade === "anual" && <span className="text-[10px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-full px-2 py-0.5">EMIEP · anual: etapas distribuídas nos 3 trimestres</span>}
           <span className="text-[10px] font-semibold text-slate-500 bg-slate-800 border border-slate-700 rounded-full px-2 py-0.5">somente visualização</span>
         </div>
         <div className="overflow-x-auto">
@@ -8946,7 +8965,7 @@ function gerarImagemCronograma(cronograma, turmaNome, professor) {
 
   ctx.fillStyle = "#f1f5f9";
   ctx.font = "bold 22px Arial, sans-serif";
-  ctx.fillText(`Cronograma do projeto — ${turmaNome}`, margem, 58);
+  ctx.fillText(`Cronograma do projeto — ${turmaNome}${cronograma.modalidade === "anual" ? " (EMIEP anual)" : ""}`, margem, 58);
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "12px Arial, sans-serif";

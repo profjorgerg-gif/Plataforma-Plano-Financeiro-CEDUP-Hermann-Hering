@@ -1,4 +1,4 @@
-// build: 20261215_06h00 Tutoriais do professor: 6 vídeos da Configuração inicial (voz Alex)
+// build: 20261215_08h00 Cabeçalho "Sobre esta tela" nos itens do menu do professor
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1605,6 +1605,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Menu do professor › novo cabeçalho \"Sobre esta tela\" no topo de cada item: Para que serve, Quando usar, Como operar e Cuidado (nas telas que gravam dados, com o lembrete do Backup geral). Nas telas da Configuração inicial há o botão \"Assistir tutorial\" com o vídeo correspondente. O cabeçalho pode ser ocultado (\"ocultar ▴\") e reaberto pelo \"? Sobre esta tela\"; a escolha fica lembrada neste navegador. É só leitura: não altera nenhum dado.",
     "Tutoriais do professor: 6 vídeos novos, na ordem da Configuração inicial (criar a turma, importar a lista oficial, conferir integrantes por empresa, definir o cronograma, revisar itens e referências por segmento e passar o código aos alunos), com a voz Alex e dados fictícios. Os dois vídeos antigos de criar turma e importar lista foram substituídos. O Manual do Professor também foi atualizado com o passo a passo do Professor Online (Escola → Estudantes da Turma → Ctrl + P → Salvar como PDF).",
     "Manual do Professor refeito do zero: 16 páginas, com o menu novo (6 grupos e abas), projeto aberto, notas automáticas, Ajuste geral, Conferência dos documentos e Guia Pedagógico (Planos Semestral, Anual e Sequência Didática). Tem cabeçalho oficial (Estado de SC + CEDUP) em todas as páginas e roteiro de uma turma do início ao fim. O Manual do Aluno será refeito em seguida.",
     "Guia Pedagógico › etapa 2: novas abas \"Plano Anual\" (planejamento anual no modelo do CEDUP, com 7 blocos pelas etapas do Projeto distribuídos nos 3 trimestres, todos editáveis) e \"Sequência Didática (Plano de Aula)\" (um plano por mês, que herda do Plano Semestral e das datas do cronograma da turma). Os dois imprimem em A4 paisagem com o cabeçalho oficial (Estado de SC + CEDUP) e gravam só em chaves próprias da turma; o Plano Semestral e os dados dos alunos não são alterados. As referências bibliográficas ficam para o professor preencher.",
@@ -2030,6 +2031,80 @@ function ComoFazerPainel({ tutorialId, titulo }) {
         <span className="ml-auto">{aberto ? <ChevronDown size={14} className="text-slate-500" /> : <ChevronRight size={14} className="text-slate-500" />}</span>
       </button>
       {aberto && <div className="px-3 pb-3 max-w-2xl"><TutorialCard t={t} /></div>}
+    </div>
+  );
+}
+
+// ===== Cabeçalho "Sobre esta tela" (área do professor) — somente leitura, não altera dados =====
+const BKP = "Antes de aplicar, faça o Backup geral.";
+const CABECALHOS_PROF = {
+  inicio: { serve: "Visão geral da plataforma e passo a passo da Configuração inicial, com o código da turma para os alunos.", quando: "Ao entrar, para saber o que falta fazer.", como: "Siga os passos na ordem; cada botão leva à tela correspondente. Use \"copiar código\" para passar a turma aos alunos.", videos: ["prof-config-6-codigo-turma"] },
+  turmas: { serve: "Criar turmas, importar a lista oficial de alunos (PDF do Professor Online) e abrir a turma para acompanhar as equipes.", quando: "No início do ano/semestre e sempre que entrar ou sair aluno.", como: "Crie a turma → abra o card → \"Lista oficial de alunos\" → \"Importar lista (PDF)\" → confira a prévia e confirme a importação.", cuidado: "Excluir turma envia para a Lixeira; mesmo assim faça o Backup geral antes de mexer em turmas.", videos: ["prof-config-1-criar-turma", "prof-config-2-importar-lista"] },
+  alunosEmpresas: { serve: "Conferir quem está em cada empresa (equipe) e gerenciar os usuários da turma.", quando: "Depois de importar a lista e sempre que houver troca de integrantes.", como: "Em \"Integrantes por empresa\" confira alunos e gestor; em \"Usuários\" escolha a turma e veja os acessos.", cuidado: "Alterações de integrantes mudam quem acessa a empresa. " + BKP, videos: ["prof-config-3-conferir-integrantes"] },
+  cronograma: { serve: "Definir as datas e os prazos das 7 etapas e a diretriz de cada semana.", quando: "Antes de liberar a turma e quando houver mudança de calendário.", como: "Informe data e horário de início da Semana 1 → \"Calcular cronograma\". Para refazer tudo use \"Recalcular tudo\". Em \"Diretriz da semana\" registre o foco semanal.", cuidado: "Recalcular altera os prazos que os alunos veem. " + BKP, videos: ["prof-config-4-cronograma"] },
+  parametros: { serve: "Revisar itens esperados e referências de mercado de cada segmento (ex.: Padaria / confeitaria), inclusive o prazo de referência da viabilidade (anos).", quando: "Antes de iniciar a turma e quando surgir novo segmento ou valores desatualizados.", como: "Escolha o segmento; em \"Itens esperados\" ajuste a lista; em \"Referências\" revise os valores e o prazo de viabilidade (faixa de 5 a 10 anos).", cuidado: "Mudanças valem para as análises das equipes daquele segmento. " + BKP, videos: ["prof-config-5-itens-referencias"] },
+  hojeCorrecoes: { serve: "Mostrar o que precisa de ação hoje: entregas para corrigir e pendências das equipes.", quando: "No começo de cada aula ou dia de correção.", como: "Abra a pendência para ir direto à correção do módulo da equipe, dê o retorno e devolva ou aprove." },
+  liberarAjustes: { serve: "Liberar análise e ajustes: permitir que a equipe revise dados após o fechamento.", quando: "Quando uma equipe precisa corrigir algo depois de entregue/analisado.", como: "Escolha turma e equipe, selecione o que liberar e confirme; o sistema registra a liberação.", cuidado: "A liberação altera o que o aluno pode editar. Os módulos M1, M2, M3, M4 e M11 só devem ser alterados com sua autorização expressa." },
+  parecer: { serve: "Registrar o parecer do professor sobre o projeto de cada equipe.", quando: "Ao concluir a avaliação do projeto ou de uma etapa.", como: "Escolha a turma, selecione a equipe e escreva/salve o parecer." },
+  notasAuto: { serve: "Calcular notas automaticamente: o módulo vale 10; −0,25 por devolução; −2,0 na primeira entrega fora do prazo.", quando: "Durante e ao fim da correção.", como: "Confira as notas sugeridas. Digitar uma nota à mão a fixa até você voltar ao automático.", cuidado: "Notas lançadas à mão não acompanham mais o cálculo automático." },
+  encerrar: { serve: "Conferir e encerrar o projeto da turma.", quando: "Ao final do período, com todas as equipes avaliadas.", como: "Revise a conferência, resolva as pendências e confirme o encerramento.", cuidado: "Encerrar é uma etapa final. " + BKP },
+  historicoProjeto: { serve: "Consultar o histórico: registro do processo por empresa e auditoria por turma.", quando: "Para ver quem fez o quê e quando, ou esclarecer dúvidas de autoria.", como: "Escolha a aba, a turma e a empresa; a consulta é somente leitura." },
+  mensagens: { serve: "Preparar mensagens para publicar no Classroom.", quando: "Para avisar a turma de prazos, liberações e correções.", como: "Escolha a turma e o tipo de mensagem, copie o texto e cole no Classroom." },
+  ajusteGeral: { serve: "Aplicar ajustes de dados em lote com registro e opção de Desfazer, além de ver o realismo da turma.", quando: "Quando vários dados precisam ser corrigidos de uma vez, após sua análise.", como: "Escolha turma/ajuste, confira a prévia e aplique pelo card; o registro fica salvo e dá para Desfazer.", cuidado: "O sistema nunca altera dados sozinho: você aplica. M1, M2, M3, M4 e M11 permanecem como o aluno preencheu. " + BKP },
+  capacidade: { serve: "Simular a capacidade produtiva e comparar com a da turma.", quando: "Para verificar se as metas de venda cabem na estrutura da empresa.", como: "Use o simulador e depois veja a capacidade da turma, apontando equipes fora da realidade." },
+  verComoAluno: { serve: "Ver a plataforma como o aluno vê, usar a empresa de teste e acompanhar o caminho do aluno.", quando: "Para orientar dúvidas ou testar sem tocar nos dados reais.", como: "Escolha a turma/equipe (ou a demonstração) e navegue; a empresa de teste é separada dos dados dos alunos." },
+  relatorios: { serve: "Gerar relatórios da turma e das empresas para consulta e impressão.", quando: "Em reuniões, conselhos de classe e fechamento.", como: "Escolha o relatório e a turma; use Imprimir ou salvar em PDF.", cuidado: "Material impresso da escola deve levar o cabeçalho oficial (Estado de SC + CEDUP)." },
+  historico: { serve: "Consultar anos letivos anteriores.", quando: "Para comparar turmas ou recuperar informações antigas.", como: "Escolha o ano letivo e a turma; a consulta é somente leitura." },
+  backup: { serve: "Fazer cópia de segurança dos dados e gerir o ano letivo.", quando: "Antes de qualquer ajuste em lote, publicação ou mudança grande, e ao virar o ano.", como: "Gere o Backup geral e guarde o arquivo; use a restauração só com muita atenção.", cuidado: "Restaurar substitui dados atuais pelos do backup." },
+  acessos: { serve: "Gerenciar os acessos de usuários (professores e alunos).", quando: "Para liberar, bloquear ou conferir acessos.", como: "Localize o usuário e ajuste o acesso.", cuidado: "Mudanças afetam quem consegue entrar. " + BKP },
+  aprovacoes: { serve: "Aprovar cadastros de professores pendentes.", quando: "Quando houver novo professor solicitando acesso.", como: "Analise a solicitação e aprove ou recuse." },
+  lixeira: { serve: "Recuperar itens excluídos.", quando: "Se algo foi excluído por engano.", como: "Localize o item e restaure." },
+  guiaPedagogico: { serve: "Apoio pedagógico: guia, slides e planos (semestral, anual e sequência didática).", quando: "No planejamento do período e das aulas.", como: "Escolha a aba e a turma, edite o plano e imprima com o cabeçalho oficial." },
+  tutoriais: { serve: "Vídeos curtos de como operar cada parte da plataforma.", quando: "Sempre que esquecer como se faz algo.", como: "Escolha o vídeo e assista." },
+  novidades: { serve: "Lista das mudanças feitas na plataforma.", quando: "Para saber o que mudou desde o último acesso.", como: "Leia as entradas, da mais recente para a mais antiga." },
+  suporte: { serve: "Pedir ajuda e reportar problemas.", quando: "Se algo não funcionar ou restar dúvida.", como: "Descreva o problema e envie; acompanhe a resposta aqui." },
+};
+
+function CabecalhoItemProf({ id }) {
+  const c = CABECALHOS_PROF[id];
+  const chave = `ppf_cab_prof_${id}`;
+  const [aberto, setAberto] = useState(() => { try { return localStorage.getItem(chave) !== "fechado"; } catch (e) { return true; } });
+  const [video, setVideo] = useState(null);
+  if (!c) return null;
+  const mudar = (v) => { setAberto(v); try { localStorage.setItem(chave, v ? "aberto" : "fechado"); } catch (e) { /* sem armazenamento */ } };
+  if (!aberto) {
+    return (
+      <div className="mb-4">
+        <button onClick={() => mudar(true)} title="Sobre esta tela" aria-label="Mostrar: sobre esta tela" className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-500 border border-slate-700 rounded-full px-2.5 py-1 hover:bg-slate-800">? Sobre esta tela</button>
+      </div>
+    );
+  }
+  const Linha = ({ r, t, cor }) => (
+    <div className="flex gap-3 text-sm py-1"><div className={`w-28 shrink-0 font-bold ${cor || "text-slate-200"}`}>{r}</div><div className="text-slate-300">{t}</div></div>
+  );
+  const vids = (c.videos || []).map((v) => TUTORIAIS.find((x) => x.id === v)).filter((t) => t && t.arquivo);
+  return (
+    <div className="mb-5 rounded-lg border border-slate-800 border-l-4 border-l-amber-500 bg-slate-800/60 p-4">
+      <div className="flex items-center mb-2">
+        <div className="text-xs font-bold tracking-widest text-amber-500">SOBRE ESTA TELA</div>
+        <button onClick={() => mudar(false)} className="ml-auto text-xs text-slate-400 hover:text-slate-200">ocultar ▴</button>
+      </div>
+      <Linha r="Para que serve" t={c.serve} />
+      <Linha r="Quando usar" t={c.quando} />
+      <Linha r="Como operar" t={c.como} />
+      {c.cuidado && <Linha r="Cuidado" t={c.cuidado} cor="text-amber-400" />}
+      {vids.length > 0 && (
+        <div className="mt-3">
+          <div className="flex flex-wrap gap-2">
+            {vids.map((t) => (
+              <button key={t.id} onClick={() => setVideo(video === t.id ? null : t.id)} className="inline-flex items-center gap-1.5 text-xs font-semibold border border-amber-500/60 text-amber-400 rounded-md px-3 py-1.5 hover:bg-slate-800">
+                <Play size={13} /> {video === t.id ? "Fechar vídeo" : `Assistir tutorial: ${t.titulo}`}
+              </button>
+            ))}
+          </div>
+          {video && <div className="mt-3 max-w-2xl"><TutorialCard t={vids.find((t) => t.id === video)} /></div>}
+        </div>
+      )}
     </div>
   );
 }
@@ -19887,7 +19962,7 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
 }
 
 // Tela com abas internas: reaproveita as telas que já existiam, sem mudar a lógica de nenhuma.
-function TelaEmAbas({ abas }) {
+function TelaEmAbas({ abas, cab }) {
   const [a, setA] = useState(abas[0].id);
   const atual = abas.find((x) => x.id === a) || abas[0];
   return (
@@ -19897,6 +19972,7 @@ function TelaEmAbas({ abas }) {
           <button key={x.id} role="tab" aria-selected={x.id === atual.id} onClick={() => setA(x.id)} className={`text-sm font-semibold rounded-md px-3.5 py-1.5 border transition ${x.id === atual.id ? "bg-amber-500 text-slate-900 border-amber-500" : "border-slate-600 text-slate-300 hover:border-amber-500"}`}>{x.label}</button>
         ))}
       </div>
+      {cab && <CabecalhoItemProf id={cab} />}
       {atual.render(setA)}
     </div>
   );
@@ -20350,6 +20426,7 @@ function useTurmaSelecionada(turmas) {
   const id = (turmas || []).some((t) => t.id === salvo) ? salvo : ((turmas || [])[0]?.id || "");
   return [id, (v) => definirTurmaMantida(v || "")];
 }
+const TELAS_EM_ABAS_PROF = ["ajusteGeral", "alunosEmpresas", "capacidade", "cronograma", "historicoProjeto", "hojeCorrecoes", "parametros", "verComoAluno"];
 const TELAS_COM_TURMA = ["cronograma", "parecer", "ajusteGeral", "liberarAjustes", "relatorioAjustes", "realismoTurma", "encerrar", "notasAuto", "historicoProjeto", "caminho", "diretriz", "mensagens", "lixeira", "verComoAluno"];
 function BarraTurmaMantida({ turmas }) {
   const [id, setId] = useTurmaMantida(turmas, "");
@@ -21063,6 +21140,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
   const renderAbaProf = (aba) => (
     <>
         {TELAS_COM_TURMA.includes(aba) && <BarraTurmaMantida turmas={turmas} />}
+        {!TELAS_EM_ABAS_PROF.includes(aba) && !(aba === "turmas" && turmaAtiva) && <CabecalhoItemProf id={aba} />}
         {aba === "inicio" && <ProfessorInicio user={user} turmas={turmas} onIrPara={irPara} />}
         {aba === "turmas" && (
           turmaAtiva
@@ -21070,21 +21148,21 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
             ? <TurmaDetail turma={turmaAtiva} professorNome={user.nome} onVoltar={() => { setTurmaAtivaId(null); setAlvoCorrecao(null); }} alvoCorrecao={alvoCorrecao} />
             : <GestaoTurmasView turmas={turmas} onCriar={criarTurma} onAbrir={setTurmaAtivaId} onExcluir={removerTurmaDaLista} mestre={user.mestre} />
         )}
-        {aba === "hojeCorrecoes" && <TelaEmAbas abas={[{ id: "corrigir", label: `Para corrigir (${(pendentesCorrecao || []).filter((p) => !p.teste).length})`, render: () => <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} /> }, { id: "prazos", label: "Prazos e devoluções (Hoje do professor)", render: () => <HojeProfessorView turmas={turmas} onAbrirCorrecao={abrirCorrecao} /> }]} />}
-        {aba === "cronograma" && <TelaEmAbas abas={[{ id: "cron", label: "Cronograma", render: () => <GestaoCronogramaView turmas={turmas} /> }, { id: "diretriz", label: "Diretriz da semana", render: () => <DiretrizSemanaView turmas={turmas} /> }]} />}
-        {aba === "parametros" && <TelaEmAbas abas={[{ id: "itens", label: "Itens esperados", render: () => <GestaoItensSegmentoView user={user} /> }, { id: "refs", label: "Referências", render: () => <GestaoReferenciasSegmentoView user={user} turmas={turmas} /> }]} />}
+        {aba === "hojeCorrecoes" && <TelaEmAbas cab={aba} abas={[{ id: "corrigir", label: `Para corrigir (${(pendentesCorrecao || []).filter((p) => !p.teste).length})`, render: () => <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} /> }, { id: "prazos", label: "Prazos e devoluções (Hoje do professor)", render: () => <HojeProfessorView turmas={turmas} onAbrirCorrecao={abrirCorrecao} /> }]} />}
+        {aba === "cronograma" && <TelaEmAbas cab={aba} abas={[{ id: "cron", label: "Cronograma", render: () => <GestaoCronogramaView turmas={turmas} /> }, { id: "diretriz", label: "Diretriz da semana", render: () => <DiretrizSemanaView turmas={turmas} /> }]} />}
+        {aba === "parametros" && <TelaEmAbas cab={aba} abas={[{ id: "itens", label: "Itens esperados", render: () => <GestaoItensSegmentoView user={user} /> }, { id: "refs", label: "Referências", render: () => <GestaoReferenciasSegmentoView user={user} turmas={turmas} /> }]} />}
         {aba === "parecer" && <GestaoParecerView turmas={turmas} professorNome={user.nome} />}
-        {aba === "ajusteGeral" && <TelaEmAbas abas={[{ id: "ajuste", label: "Ajuste geral", render: () => <GestaoAjusteGeralView turmas={turmas} professorNome={user.nome} /> }, { id: "realismo", label: "Realismo da turma (por onde começar)", render: () => <GestaoRealismoTurmaView user={user} turmas={turmas} /> }, { id: "relajustes", label: "Relatório de ajustes", render: () => <GestaoRelatorioAjustesView turmas={turmas} /> }]} />}
+        {aba === "ajusteGeral" && <TelaEmAbas cab={aba} abas={[{ id: "ajuste", label: "Ajuste geral", render: () => <GestaoAjusteGeralView turmas={turmas} professorNome={user.nome} /> }, { id: "realismo", label: "Realismo da turma (por onde começar)", render: () => <GestaoRealismoTurmaView user={user} turmas={turmas} /> }, { id: "relajustes", label: "Relatório de ajustes", render: () => <GestaoRelatorioAjustesView turmas={turmas} /> }]} />}
         {aba === "liberarAjustes" && <GestaoLiberarAjustesView turmas={turmas} professorNome={user.nome} />}
-        {aba === "alunosEmpresas" && <TelaEmAbas abas={[{ id: "integrantes", label: "Integrantes por empresa", render: () => <GestaoIntegrantesView turmas={turmas} user={user} /> }, { id: "usuarios", label: "Usuários", render: () => <GestaoUsuariosView turmas={turmas} /> }]} />}
+        {aba === "alunosEmpresas" && <TelaEmAbas cab={aba} abas={[{ id: "integrantes", label: "Integrantes por empresa", render: () => <GestaoIntegrantesView turmas={turmas} user={user} /> }, { id: "usuarios", label: "Usuários", render: () => <GestaoUsuariosView turmas={turmas} /> }]} />}
         {aba === "acessos" && <GestaoAcessosView turmas={turmas} user={user} />}
         {aba === "relatorios" && <GestaoRelatoriosView turmas={turmas} />}
-        {aba === "verComoAluno" && <TelaEmAbas abas={[
+        {aba === "verComoAluno" && <TelaEmAbas cab={aba} abas={[
           { id: "ver", label: "Ver como aluno / demonstração", render: () => <GestaoVerComoAlunoView turmas={turmas} onEntrar={(t, eq, n) => setVerAluno({ turma: t, equipe: eq, nomeAluno: n })}  user={user} onDemo={(d) => setTesteAtivo(d)} /> },
           { id: "teste", label: "Empresa de teste", render: () => <GestaoEmpresaTesteView turmas={turmas} onEntrar={(t, eq) => setTesteAtivo({ turmaId: t.id, equipeId: eq.id, turmaNome: t.nome })} onAbrirCorrecao={abrirCorrecao} /> },
           { id: "caminho", label: "Caminho do aluno", render: () => <CaminhoProfessorView turmas={turmas} /> },
         ]} />}
-        {aba === "capacidade" && <TelaEmAbas abas={[{ id: "sim", label: "Simulador de capacidade", render: () => <GestaoCapacidadeView user={user} turmas={turmas} /> }, { id: "turma", label: "Capacidade da turma", render: (ir) => <GestaoCapacidadeTurmaView user={user} turmas={turmas} onAbrir={() => ir("sim")} /> }]} />}
+        {aba === "capacidade" && <TelaEmAbas cab={aba} abas={[{ id: "sim", label: "Simulador de capacidade", render: () => <GestaoCapacidadeView user={user} turmas={turmas} /> }, { id: "turma", label: "Capacidade da turma", render: (ir) => <GestaoCapacidadeTurmaView user={user} turmas={turmas} onAbrir={() => ir("sim")} /> }]} />}
         {aba === "encerrar" && <GestaoEncerrarProjetoView turmas={turmas} professorNome={user.nome} onIrPara={irPara} />}
         {aba === "notasAuto" && <GestaoNotasAutoView turmas={turmas} professorNome={user.nome} />}
         {aba === "backup" && <GestaoBackupView turmas={turmas} onExcluir={removerTurmaDaLista} user={user} />}
@@ -21100,7 +21178,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
         )}
         {aba === "novidades" && <NovidadesView />}
         {aba === "tutoriais" && <TutoriaisView categoria="professor" />}
-        {aba === "historicoProjeto" && <TelaEmAbas abas={[{ id: "registro", label: "Por empresa (Registro do processo)", render: () => <RegistroProcessoView turmas={turmas} /> }, { id: "auditoria", label: "Por turma (Auditoria)", render: () => <GestaoAuditoriaView turmas={turmas} /> }]} />}
+        {aba === "historicoProjeto" && <TelaEmAbas cab={aba} abas={[{ id: "registro", label: "Por empresa (Registro do processo)", render: () => <RegistroProcessoView turmas={turmas} /> }, { id: "auditoria", label: "Por turma (Auditoria)", render: () => <GestaoAuditoriaView turmas={turmas} /> }]} />}
         {aba === "mensagens" && <MensagensClassroomView turmas={turmas} />}
         {aba === "lixeira" && <LixeiraProfessorView turmas={turmas} />}
     </>

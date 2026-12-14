@@ -1,4 +1,4 @@
-// build: 20261215_02h00 Menu do professor fase 2d: Hoje e correções em abas
+// build: 20261215_03h00 Guia Pedagógico no formato do CTC (etapa 1): Guia do professor, Slides e Plano Semestral
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -815,32 +815,206 @@ const GUIA_PEDAGOGICO_ITENS = [
   { id: "slide8", label: "8. Indicadores de Viabilidade (Módulos 12 e 13)", arquivo: "slide-8-indicadores-de-viabilidade.pdf", editavel: "slide-8-indicadores-de-viabilidade.pptx" },
 ];
 
-function GuiaPedagogicoView() {
+// Guia Pedagógico no formato do CTC (14/12/2026): abas Guia do professor, Slides e
+// Plano Semestral (etapa 1). Tutoriais e Manuais ficam fora do Guia, cada um no seu menu.
+function BarraAbas({ abas, atual, onChange, pequeno }) {
+  return (
+    <div className={`flex flex-wrap gap-2 ${pequeno ? "mb-4" : "mb-5 border-b border-slate-800 pb-3"}`} role="tablist">
+      {abas.map((x) => (
+        <button key={x.id} role="tab" aria-selected={x.id === atual} onClick={() => onChange(x.id)} className={`${pequeno ? "text-xs px-3 py-1" : "text-sm px-3.5 py-1.5"} font-semibold rounded-md border transition ${x.id === atual ? "bg-amber-500 text-slate-900 border-amber-500" : "border-slate-600 text-slate-300 hover:border-amber-500"}`}>{x.label}</button>
+      ))}
+    </div>
+  );
+}
+
+// destino "@slides" = aba Slides do próprio Guia; os demais são ids do menu do professor.
+const GUIA_ROTEIRO_DIA = [
+  { destino: "hojeCorrecoes", titulo: "Hoje e correções", texto: "o que as equipes enviaram e quem está com prazo vencido" },
+  { destino: "historicoProjeto", titulo: "Histórico do projeto", texto: "o que cada empresa fez e quando" },
+  { destino: "mensagens", titulo: "Mensagens Classroom", texto: "texto pronto com o prazo do cronograma" },
+  { destino: "suporte", titulo: "Suporte", texto: "responder os chamados" },
+];
+const GUIA_FASES = [
+  { id: "preparar", n: 1, titulo: "Preparar a turma", quando: "uma vez, no início do semestre", marcavel: true, itens: [
+    { destino: "turmas", nome: "Turmas", texto: "Criar a turma, importar a lista oficial de alunos e passar o código aos alunos." },
+    { destino: "alunosEmpresas", nome: "Alunos e empresas", texto: "Conferir os integrantes de cada empresa." },
+    { destino: "cronograma", nome: "Cronograma", texto: "Definir as datas de entrega; a Diretriz da semana segue o cronograma." },
+    { destino: "parametros", nome: "Parâmetros por segmento", texto: "Opcional: itens esperados e referências por segmento." },
+    { destino: "verComoAluno", nome: "Ver como aluno / testar", texto: "Percorrer o fluxo do aluno antes da primeira aula (ou usar a demonstração, sem turma)." },
+  ] },
+  { id: "acompanhar", n: 2, titulo: "Acompanhar o que as equipes fazem", quando: "todo dia de aula", itens: [
+    { destino: "@slides", nome: "Slides da sessão", texto: "Projetar a sessão do dia (Slides 1 a 8)." },
+    { destino: "hojeCorrecoes", nome: "Hoje e correções", texto: "Aba Para corrigir (todas as turmas) e aba Prazos e devoluções." },
+    { destino: "mensagens", nome: "Mensagens Classroom", texto: "Gerar o texto pronto para postar, sem gravar nada." },
+  ] },
+  { id: "corrigir", n: 3, titulo: "Corrigir e ajustar", quando: "toda semana", itens: [
+    { destino: "hojeCorrecoes", nome: "Para corrigir", texto: "Abrir o módulo enviado, devolver com feedback ou aprovar." },
+    { destino: "liberarAjustes", nome: "Liberar análise e ajustes", texto: "Quando a equipe conclui o Módulo 11, liberar a análise (M12 e M13) e os ajustes indicados." },
+    { destino: "ajusteGeral", nome: "Ajuste geral", texto: "Ver o Realismo da turma, ajustar com a equipe bloqueada e conferir o Relatório de ajustes (cada ajuste tem Desfazer).", aviso: "Mexe nos lançamentos da empresa" },
+    { destino: "parecer", nome: "Parecer do projeto", texto: "Projeto finalizado ou inconsistências (onde e o que fazer)." },
+  ] },
+  { id: "fechar", n: 4, titulo: "Fechar e dar a nota", quando: "fim do semestre", marcavel: true, itens: [
+    { destino: "notasAuto", nome: "Notas automáticas", texto: "Conferir a prévia das notas dos módulos 1 a 11 antes de ativar." },
+    { destino: "encerrar", nome: "Encerrar projeto", texto: "Libera às equipes o Word e a apresentação finais." },
+    { destino: "relatorios", nome: "Relatórios", texto: "Relatório de Notas, Relatório do Professor e Descrições para a escola." },
+    { destino: "backup", nome: "Backup e ano letivo", texto: "Baixar o Backup geral e, só então, encerrar o ano letivo." },
+  ] },
+];
+const GUIA_SITUACOES = [
+  { t: "O aluno entrou na turma ou na empresa errada", v: "Alunos e empresas → aba Usuários: corrigir a turma/empresa do aluno.", destino: "alunosEmpresas" },
+  { t: "A equipe concluiu o Módulo 11", v: "Liberar análise e ajustes: libera a análise (M12 e M13) e os ajustes indicados no relatório.", destino: "liberarAjustes" },
+  { t: "O plano da empresa dá prejuízo ou não se paga em 10 anos", v: "Ajuste geral → aba Realismo da turma mostra por onde começar; depois ajuste com a equipe bloqueada.", destino: "ajusteGeral", aviso: true },
+  { t: "A equipe está editando enquanto eu ajusto", v: "No Ajuste geral, bloqueie a equipe para avaliação: ela só visualiza até você liberar.", destino: "ajusteGeral" },
+  { t: "A equipe pediu para reabrir um módulo já aprovado", v: "Hoje e correções → Para corrigir (situação Pedido / alteração): veja a alteração e decida.", destino: "hojeCorrecoes" },
+  { t: "Fiz um ajuste e quero voltar atrás", v: "Ajuste geral → aba Relatório de ajustes: cada ajuste tem o antes → depois e o botão Desfazer.", destino: "ajusteGeral" },
+  { t: "Preciso postar o aviso no Classroom", v: "Mensagens Classroom: escolha empresa, módulo e tipo; o texto sai pronto, com o prazo.", destino: "mensagens" },
+  { t: "Preciso preencher a Nova Avaliação do sistema da escola", v: "Relatórios → Descrições p/ Escola: textos prontos para colar, com as datas do cronograma.", destino: "relatorios" },
+  { t: "Quero ver como o aluno vê", v: "Ver como aluno / testar: visualização só leitura, empresa de teste ou demonstração sem turma.", destino: "verComoAluno" },
+  { t: "Vou virar o ano letivo", v: "Backup e ano letivo: baixe o Backup geral, guarde o histórico e só então zere a turma.", destino: "backup", aviso: true },
+  { t: "Algo na plataforma não funciona", v: "Abra um chamado no Suporte com um print da tela.", destino: "suporte" },
+];
+const GUIA_CUIDADOS = [
+  { t: "Backup geral antes de mexer em dados", v: "Baixe o Backup geral antes de aplicar ajustes em várias empresas, publicar atualizações grandes, excluir turma ou encerrar o ano letivo.", tom: "erro" },
+  { t: "O sistema não muda dado de aluno sozinho", v: "Quem aplica é você, pelos cartões do Ajuste geral; cada ajuste fica registrado com antes → depois e pode ser desfeito.", tom: "atencao" },
+  { t: "Encerrar projeto", v: "Libera o Word e a apresentação finais às equipes; os módulos ficam abertos até você encerrar.", tom: "atencao" },
+  { t: "Nota ponderada", v: "Só é calculada quando todas as partes existem (módulos, final, cenários/fluxo e apresentação). A Capacidade (Módulo 12) tem envio e aprovação, mas não tem nota.", tom: "" },
+  { t: "Ver como aluno e demonstração", v: "Não aparecem para os alunos, nos relatórios, no backup nem nas contagens. Encerre antes de corrigir alunos reais.", tom: "" },
+  { t: "Material impresso para a escola", v: "Leve o cabeçalho oficial (Estado de SC e CEDUP) ao menos na primeira página.", tom: "" },
+];
+const GUIA_FEITOS_PREFIXO = "ppf-guia-feito-";
+const lerFeitosGuia = (chave) => { try { return JSON.parse(localStorage.getItem(chave) || "{}") || {}; } catch { return {}; } };
+
+function GuiaRoteiroProfessor({ turmas, onAbrir }) {
+  const [turmaId, setTurmaId] = useTurmaSelecionada(turmas);
+  const turma = turmas.find((t) => t.id === turmaId) || null;
+  const chave = `${GUIA_FEITOS_PREFIXO}${turma?.id || "sem-turma"}`;
+  const [feitos, setFeitos] = useState(() => lerFeitosGuia(chave));
+  useEffect(() => { setFeitos(lerFeitosGuia(chave)); }, [chave]);
+  const marcar = (id) => { const n = { ...feitos, [id]: !feitos[id] }; setFeitos(n); try { localStorage.setItem(chave, JSON.stringify(n)); } catch {} };
+  const [sub, setSub] = useState("fluxo");
+  const Abrir = ({ destino }) => (destino ? <button type="button" onClick={() => onAbrir(destino)} className="self-start text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">Abrir</button> : null);
   return (
     <div>
-      <SectionTitle icon={GraduationCap} sub="Metodologia de aplicação em sala de aula e slides de apoio para cada sessão — acesso exclusivo do professor, com impressão e download liberados.">Guia Pedagógico</SectionTitle>
-      <div className="space-y-2.5">
-        {GUIA_PEDAGOGICO_ITENS.map((it) => (
-          <div key={it.id} className="flex items-stretch gap-2">
-            <a
-              href={`${import.meta.env.BASE_URL}${it.arquivo}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`flex-1 flex items-center justify-between gap-3 p-4 rounded-lg border transition ${it.destaque ? "bg-amber-950/20 border-amber-500/40 hover:border-amber-400" : "bg-slate-800 border-slate-700 hover:border-slate-500"}`}
-            >
-              <span className={`flex items-center gap-2.5 text-sm font-semibold ${it.destaque ? "text-amber-300" : "text-slate-200"}`}>
-                {it.destaque ? <BookOpen size={16} /> : <Monitor size={16} />} {it.label}
-              </span>
-              <Printer size={15} className="text-slate-500 shrink-0" />
-            </a>
-            {it.editavel && (
-              <a href={`${import.meta.env.BASE_URL}${it.editavel}`} download title="Baixar o PowerPoint editável (.pptx)" className="flex items-center gap-1.5 px-3 rounded-lg border bg-slate-800 border-slate-700 hover:border-slate-500 text-xs font-semibold text-sky-300 shrink-0">
-                <FileDown size={14} /> .pptx
-              </a>
-            )}
-          </div>
-        ))}
+      <p className="text-sm text-slate-400 max-w-3xl mb-4">O mapa do PPF para o dia a dia: o que fazer, em que ordem e onde. Clique em "Abrir" para ir direto à tela. Só leitura e navegação: nada é gravado nos dados (o "marcar como feito" fica só neste navegador).</p>
+      {turmas.length > 1 && (
+        <label className="flex items-center gap-2 text-xs text-slate-400 mb-4">Turma (para o "marcar como feito"):
+          <select value={turmaId} onChange={(e) => setTurmaId(e.target.value)} className="bg-slate-900 border border-slate-600 rounded-md px-2 py-1 text-slate-100 max-w-[18rem]">{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
+        </label>
+      )}
+      <BarraAbas pequeno atual={sub} onChange={setSub} abas={[{ id: "fluxo", label: "Fluxo da turma" }, { id: "resolver", label: "Preciso resolver…" }, { id: "cuidados", label: "Boas práticas e cuidados" }]} />
+      {sub === "fluxo" && (
+        <div className="space-y-4">
+          <Card className="p-4">
+            <div className="font-bold text-slate-100 mb-3">Roteiro do dia de aula</div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {GUIA_ROTEIRO_DIA.map((r, i) => (
+                <div key={r.titulo} className="bg-slate-900 border border-slate-700 rounded-lg p-3 flex flex-col gap-1.5 text-xs">
+                  <strong className="text-slate-100 text-[13px]">{i + 1}. {r.titulo}</strong><span className="text-slate-400">{r.texto}</span><Abrir destino={r.destino} />
+                </div>
+              ))}
+            </div>
+          </Card>
+          {GUIA_FASES.map((f) => (
+            <Card key={f.id} className="p-4">
+              <div className="flex flex-wrap items-center gap-3 mb-3">
+                <span className="w-7 h-7 rounded-full bg-amber-500 text-slate-900 font-bold text-sm flex items-center justify-center">{f.n}</span>
+                <div className="font-bold text-slate-100 flex-1">{f.titulo}</div>
+                <span className="text-xs text-slate-500">{f.quando}</span>
+                {f.marcavel && (
+                  <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input type="checkbox" checked={!!feitos[f.id]} onChange={() => marcar(f.id)} /> {feitos[f.id] ? "✓ feito nesta turma" : "marcar como feito"}</label>
+                )}
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                {f.itens.map((it) => (
+                  <div key={it.nome} className="bg-slate-900 border border-slate-700 rounded-lg p-3 flex flex-col gap-1.5 text-xs">
+                    <strong className="text-slate-100 text-[13px]">{it.nome}</strong><span className="text-slate-300">{it.texto}</span>
+                    {it.aviso && <span className="text-amber-400">⚠ {it.aviso}</span>}
+                    <Abrir destino={it.destino} />
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+      {sub === "resolver" && (
+        <Card className="p-0 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-[11px] uppercase text-slate-500 border-b border-slate-700"><th className="py-2 px-3">Situação</th><th className="py-2 px-3">O que fazer</th><th className="py-2 px-3" /></tr></thead>
+            <tbody>
+              {GUIA_SITUACOES.map((x) => (
+                <tr key={x.t} className="border-b border-slate-800 last:border-0 align-top">
+                  <td className="py-2.5 px-3 font-semibold text-slate-200 min-w-[220px]">{x.t}</td>
+                  <td className="py-2.5 px-3 text-xs text-slate-300">{x.v}{x.aviso && <span className="block text-amber-400 mt-0.5">⚠ Mexe nos dados da empresa — faça o Backup geral antes.</span>}</td>
+                  <td className="py-2.5 px-3 text-right"><Abrir destino={x.destino} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+      {sub === "cuidados" && (
+        <div className="space-y-2.5">
+          {GUIA_CUIDADOS.map((c) => (
+            <div key={c.t} className={`rounded-lg border p-3 text-sm ${c.tom === "erro" ? "bg-rose-950/30 border-rose-500/40 text-rose-100" : c.tom === "atencao" ? "bg-amber-950/20 border-amber-500/40 text-amber-100" : "bg-slate-800 border-slate-700 text-slate-200"}`}><strong>{c.t}.</strong> {c.v}</div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GuiaSlidesPPF() {
+  return (
+    <Card className="p-0 overflow-x-auto">
+      <div className="px-4 py-3 border-b border-slate-700 flex flex-wrap items-center gap-2">
+        <div className="font-bold text-slate-100">Slides de apoio às sessões</div>
+        <span className="text-xs text-slate-500">Abrem em PDF, com impressão e download liberados.</span>
       </div>
+      <table className="w-full text-sm">
+        <thead><tr className="text-left text-[11px] uppercase text-slate-500 border-b border-slate-700"><th className="py-2 px-3 w-12">#</th><th className="py-2 px-3">Sessão</th><th className="py-2 px-3" /></tr></thead>
+        <tbody>
+          {GUIA_PEDAGOGICO_ITENS.map((it, i) => (
+            <tr key={it.id} className="border-b border-slate-800 last:border-0">
+              <td className="py-2.5 px-3 font-mono text-slate-500">{it.destaque ? "—" : i}</td>
+              <td className={`py-2.5 px-3 ${it.destaque ? "font-bold text-amber-300" : "text-slate-200"}`}>{it.label.replace(/^\d+\.\s*/, "")}</td>
+              <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                <a href={`${import.meta.env.BASE_URL}${it.arquivo}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500"><Printer size={13} /> Abrir PDF</a>
+                {it.editavel && <a href={`${import.meta.env.BASE_URL}${it.editavel}`} download title="Baixar o PowerPoint editável (.pptx)" className="inline-flex items-center gap-1.5 text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500 ml-2"><FileDown size={13} /> .pptx</a>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+function GuiaPlanoSemestralPPF({ turmas }) {
+  const [turmaId, setTurmaId] = useTurmaSelecionada(turmas);
+  const turma = turmas.find((t) => t.id === turmaId) || null;
+  if (turmas.length === 0) return <Card className="p-8 text-center text-slate-500">Crie uma turma em Turmas para fazer o Plano Semestral.</Card>;
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center gap-3"><SeletorTurma turmas={turmas} value={turmaId} onChange={setTurmaId} /></div>
+      {turma && <RelatorioPlanoSemestral key={turma.id} turma={turma} />}
+    </div>
+  );
+}
+
+function GuiaPedagogicoView({ turmas = [], onIrPara }) {
+  const [aba, setAba] = useState("guia");
+  const abrir = (destino) => { if (destino === "@slides") setAba("slides"); else if (onIrPara) onIrPara(destino); };
+  return (
+    <div>
+      <div className="mb-5">
+        <h1 className="text-3xl font-bold text-slate-50 mb-2">Guia Pedagógico</h1>
+        <p className="text-slate-400 max-w-3xl text-sm">O mapa do PPF para o dia a dia e o material de apoio às aulas: o roteiro de trabalho, os slides das sessões e os planos exigidos pela SED/SC, preenchidos a partir da ementa e do cronograma da turma. Os Tutoriais e os Manuais ficam nos seus próprios menus.</p>
+      </div>
+      <BarraAbas atual={aba} onChange={setAba} abas={[{ id: "guia", label: "🧭 Guia do professor" }, { id: "slides", label: "Slides" }, { id: "semestral", label: "Plano Semestral" }]} />
+      {aba === "guia" && <GuiaRoteiroProfessor turmas={turmas} onAbrir={abrir} />}
+      {aba === "slides" && <GuiaSlidesPPF />}
+      {aba === "semestral" && <GuiaPlanoSemestralPPF turmas={turmas} />}
     </div>
   );
 }
@@ -1429,6 +1603,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Guia Pedagógico › novo formato, inspirado no do CTC (etapa 1): abas \"Guia do professor\" (roteiro em 4 fases com botão Abrir, \"Preciso resolver…\" e \"Boas práticas e cuidados\"), \"Slides\" (a Metodologia e as 8 sessões, em tabela, com PDF e .pptx) e \"Plano Semestral\" (que saiu de Relatórios e veio para cá, com os mesmos dados e a mesma impressão). Tutoriais e Manuais continuam nos seus próprios menus. Plano Anual e Sequência Didática virão na etapa 2.",
     "Menu do professor › \"Hoje do professor\" e \"Correções pendentes\" agora formam uma tela só, \"Hoje e correções\", com as abas \"Para corrigir\" (todas as turmas, com filtros; o número de correções aparece na aba e no menu) e \"Prazos e devoluções\" (a lista do dia por turma). Nenhuma função foi removida.",
     "Menu do professor › mais duas telas em abas: \"Histórico do projeto\" (Registro do processo por empresa + Auditoria por turma, agora no grupo 2) e \"Capacidade\" (Simulador de capacidade + Capacidade da turma, no grupo 3). Nada foi removido; o grupo 5 (Administração) ficou com Backup e ano letivo, Acessos, Aprovações e Lixeira.",
     "Menu do professor › mais telas unificadas em abas: \"Ver como aluno / testar\" (Ver como aluno / demonstração, Empresa de teste e Caminho do aluno); \"Ajuste geral\" (Ajuste geral, Realismo da turma e Relatório de ajustes); \"Cronograma\" (Cronograma e Diretriz da semana). Nenhuma função foi removida; só ficaram juntas, com menos itens no menu.",
@@ -18745,7 +18920,6 @@ const ABAS_RELATORIO = [
   { id: "capcalc", label: "Cálculo da capacidade", icon: Factory },
   { id: "relprof", label: "Relatório do Professor", icon: FileBarChart },
   { id: "descricoes", label: "Descrições p/ Escola", icon: Copy },
-  { id: "plano", label: "Plano Semestral", icon: FileText },
 ];
 
 function GestaoRelatoriosView({ turmas, abaInicial, semAbas, abasPermitidas }) {
@@ -18811,7 +18985,6 @@ function GestaoRelatoriosView({ turmas, abaInicial, semAbas, abasPermitidas }) {
           {aba === "capcalc" && <RelatorioCapacidadeCalc turma={turma} dadosEquipes={dadosEquipes} />}
           {aba === "relprof" && <RelatorioProfessor turma={turma} dadosEquipes={dadosEquipes} />}
           {aba === "descricoes" && <RelatorioDescricoesEscola turma={turma} />}
-          {aba === "plano" && <RelatorioPlanoSemestral turma={turma} />}
         </div>
       )}
     </div>
@@ -20551,7 +20724,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
         {aba === "manualAlunoRef" && <ManualAlunoView contexto="professor" />}
         {aba === "manualOperacional" && user.mestre && <ManualOperacionalView />}
         {aba === "checklistStatus" && user.mestre && <ChecklistStatusView />}
-        {aba === "guiaPedagogico" && <GuiaPedagogicoView />}
+        {aba === "guiaPedagogico" && <GuiaPedagogicoView turmas={turmas} onIrPara={irPara} />}
         {aba === "suporte" && (
           <SuporteView ctx={{ uid: user.uid, nome: user.nome, papel: "professor", mestre: !!user.mestre }} />
         )}

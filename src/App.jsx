@@ -1,4 +1,4 @@
-// build: 20261214_18h00 Capacidade (Módulo 12) com envio, devolutiva e aprovação, sem nota (fase 3)
+// build: 20261214_19h00 Ver como aluno: ambiente de demonstração sem turma (usuário teste)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -746,7 +746,7 @@ const GESTAO_ITENS = [
   { id: "usuarios", label: "Usuários", icon: Users },
   { id: "acessos", label: "Acessos de usuários", icon: LogIn },
   { id: "relatorios", label: "Relatórios", icon: FileBarChart },
-  { id: "verComoAluno", label: "Ver como aluno (só leitura)", icon: Eye },
+  { id: "verComoAluno", label: "Ver como aluno / demonstração", icon: Eye },
   { id: "capacidade", label: "Simulador de capacidade", icon: Factory },
   { id: "capacidadeTurma", label: "Capacidade da turma", icon: FileBarChart },
   { id: "empresaTeste", label: "Empresa Teste", icon: FlaskConical },
@@ -1435,6 +1435,7 @@ const VERSOES = [
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
     "Menu do professor reorganizado em 6 grupos recolhíveis, na ordem natural de trabalho: 1 Configuração inicial (Turmas, Integrantes, Usuários, Cronograma, Itens e Referências por segmento); 2 Acompanhamento e avaliação (Correções pendentes com contador, Hoje do professor, Liberar análise e ajustes, Parecer, Notas automáticas, Realismo, Encerrar projeto, Registro, Caminho do aluno, Diretriz da semana, Mensagens); 3 Ajustes e capacidade; 4 Relatórios (inclui o Histórico de anos letivos); 5 Administração (Backup e ano letivo, Acessos, Auditoria); 6 Materiais e ajuda (Manuais, Guia Pedagógico, Tutoriais, Novidades, Suporte, Lixeira). O grupo da tela aberta abre sozinho e o contador de correções aparece no grupo fechado. Nenhuma função foi removida.",
     "Capacidade (Módulo 12) agora tem envio para correção, devolutiva e aprovação, como os demais módulos, mas sem nota (a nota ponderada e as notas já lançadas não mudam) e sem bloquear nenhum outro módulo. Aluno: botão \"Enviar para correção\" na tela da Capacidade (libera quando há recursos informados), aviso de devolutiva, prazo e leitura apenas enquanto aguarda ou depois de aprovada. Professor: a Capacidade aparece na revisão de cada equipe (painel de prazo, devolver com feedback, aprovar e reabrir) e as enviadas entram em Correções pendentes. O prazo segue o bloco 4 do cronograma (ou data manual por equipe). Dados e notas das equipes não mudaram.",
+    "Gestão › Ver como aluno / demonstração: novo cartão \"Ambiente de demonstração (sem turma)\". Abre o ambiente do aluno com uma empresa fictícia só do professor, sem precisar de turma, alunos ou empresas cadastradas; dá para preencher, enviar e testar tudo, e há o botão \"Zerar demonstração\". Nada vai para turmas, relatórios, backups ou Correções pendentes.",
     "Ajuste geral › nova etapa \"Reequilíbrio de viabilidade: equipe e volume\": para planos que dão prejuízo (ou não se pagam em 10 anos) por causa de um \"Reforço de equipe\" acima do salário mínimo, propõe o reforço como Auxiliar de atendimento de 1 salário mínimo (nunca menos, mesmo em meio período), as quantidades do Módulo 5 que a capacidade comporta (preços inalterados, retorno de até 6 anos) e os vendedores da Capacidade (utilização de até 80%). Mostra hoje × depois (resultado, retorno, mão de obra, utilização, margem de segurança). Não mexe nos Módulos 1, 2, 3, 4 e 11 nem no pró-labore; só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada). Depois de aplicar, o cartão de Calibragem passa a propor a curva de 24 passos.",
     "Calibragem e Fluxo de caixa › caixa negativo no 1º ano inteiro e recuperação gradual a partir do 2º ano: a curva de arranque passa a ter 24 passos (1º ano abaixo do ponto de equilíbrio, já considerando a sazonalidade; 2º ano subindo até 100%). A tela de Pendências aceita o 1º ano negativo quando o 2º ano recupera, e o Ajuste geral mostra \"Meses negativos no 1º ano\". Ao aplicar, o sistema marca os Módulos 1, 2, 3, 4 e 11 como preservados: nenhum ajuste automático ou por pontos consegue alterá-los (só a edição manual do professor).",
     "Ajuste geral › nova etapa \"Calibragem pela meta de retorno (5 a 10 anos)\": mostra, antes e depois, o resultado mensal, o prazo de retorno, o mês em que o caixa fica positivo e quantos dos 6 primeiros meses ficam negativos. Se o retorno estiver fora de 5 a 10 anos, propõe o preço do produto principal (Módulo 5); sempre propõe a curva de arranque em 24 passos (os 12 meses do 1º ano com caixa negativo e recuperação gradual no 2º ano, até 100% no mês 24) e a sazonalidade suave. Não mexe nos Módulos 1, 2, 3, 4 e 11 e só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada).",
@@ -20350,7 +20351,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
         {aba === "integrantes" && <GestaoIntegrantesView turmas={turmas} user={user} />}
         {aba === "acessos" && <GestaoAcessosView turmas={turmas} user={user} />}
         {aba === "relatorios" && <GestaoRelatoriosView turmas={turmas} />}
-        {aba === "verComoAluno" && <GestaoVerComoAlunoView turmas={turmas} onEntrar={(t, eq, n) => setVerAluno({ turma: t, equipe: eq, nomeAluno: n })} />}
+        {aba === "verComoAluno" && <GestaoVerComoAlunoView turmas={turmas} onEntrar={(t, eq, n) => setVerAluno({ turma: t, equipe: eq, nomeAluno: n })}  user={user} onDemo={(d) => setTesteAtivo(d)} />}
         {aba === "capacidade" && <GestaoCapacidadeView user={user} turmas={turmas} />}
         {aba === "relatorioAjustes" && <GestaoRelatorioAjustesView turmas={turmas} />}
         {aba === "refsSegmento" && <GestaoReferenciasSegmentoView user={user} turmas={turmas} />}
@@ -20649,7 +20650,44 @@ const ABAS_COORD = [
 // Lista as empresas das turmas liberadas e abre a área da empresa SOMENTE LEITURA.
 // Gestão → "Ver como aluno (só leitura)": o professor entra na área do aluno de uma empresa e navega por TODO o menu,
 // exatamente como o aluno vê. Nada pode ser alterado (mesmo mecanismo `somenteLeitura` da Coordenação: toda gravação é descartada).
-function GestaoVerComoAlunoView({ turmas, onEntrar }) {
+// Demonstração do ambiente do aluno SEM turma, aluno ou empresa reais: uma "turma" interna (demo_{uid}) que não entra no índice de turmas,
+// então não aparece em relatórios, backups, Correções pendentes nem para os alunos. O professor pode usar e gravar à vontade (modo de teste).
+function CartaoDemonstracaoAluno({ user, onDemo }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState(null);
+  const turmaDemoId = `demo_${user.uid}`; const equipeDemoId = `demo_eq_${user.uid}`;
+  const abrir = async () => {
+    setOcupado(true); setAviso(null);
+    try {
+      await atualizarEquipesTurma(turmaDemoId, (lista) => (lista.some((e) => e.id === equipeDemoId) ? lista : [...lista, { id: equipeDemoId, turmaId: turmaDemoId, nomeNegocio: "Empresa de demonstração", integrantes: [], teste: true }]));
+      onDemo({ turmaId: turmaDemoId, equipeId: equipeDemoId, turmaNome: "Demonstração (sem turma)" });
+    } catch { setAviso("Não foi possível abrir agora. Verifique a conexão e tente de novo."); }
+    setOcupado(false);
+  };
+  const zerar = async () => {
+    if (!window.confirm("Zerar a empresa de demonstração? Apaga os lançamentos, notas, feedbacks e envios feitos nela e volta ao início. Não afeta nenhuma turma, aluno ou empresa real.")) return;
+    setOcupado(true); setAviso(null);
+    try {
+      try { await window.storage.delete(`dados_equipe_${equipeDemoId}`, true); } catch {}
+      await atualizarEquipesTurma(turmaDemoId, () => [{ id: equipeDemoId, turmaId: turmaDemoId, nomeNegocio: "Empresa de demonstração", integrantes: [], teste: true }]);
+      setAviso("Demonstração zerada.");
+    } catch { setAviso("Não foi possível zerar agora. Tente de novo."); }
+    setOcupado(false);
+  };
+  return (
+    <Card className="p-5 mb-5 border-dashed border-violet-500/60">
+      <div className="flex items-center gap-2 mb-1"><span className="font-bold text-slate-100">Ambiente de demonstração (sem turma)</span><span className="text-[10px] font-bold text-violet-300 bg-violet-950/40 border border-violet-500/40 rounded-full px-2 py-0.5">usuário teste</span></div>
+      <p className="text-sm text-slate-400 mb-3">Abre o ambiente do aluno com uma empresa fictícia sua, sem precisar de turma, alunos ou empresas cadastradas. Você pode preencher, enviar para correção e testar tudo; nada vai para turmas, relatórios ou backups. Serve para acompanhar as melhorias do sistema.</p>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={abrir} disabled={ocupado} className="flex items-center gap-2 bg-amber-500 text-slate-900 font-bold text-sm px-4 py-2 rounded-md hover:bg-amber-400 disabled:opacity-40"><Play size={14} /> Abrir como aluno (demonstração)</button>
+        <button onClick={zerar} disabled={ocupado} className="border border-slate-600 text-slate-200 text-sm font-semibold px-3 py-2 rounded-md hover:bg-slate-800 disabled:opacity-40">Zerar demonstração</button>
+      </div>
+      {aviso && <div className="text-xs text-amber-400 mt-2">{aviso}</div>}
+    </Card>
+  );
+}
+
+function GestaoVerComoAlunoView({ turmas, onEntrar, user, onDemo }) {
   const [turmaId, setTurmaId] = useState(turmas.length === 1 ? turmas[0].id : "");
   const [equipes] = useSharedList(turmaId ? `equipes_${turmaId}` : null);
   const turma = turmas.find((t) => t.id === turmaId);
@@ -20657,7 +20695,8 @@ function GestaoVerComoAlunoView({ turmas, onEntrar }) {
   const nomes = (e) => (e.integrantes || []).map((i) => (typeof i === "string" ? i : i.nome)).filter(Boolean);
   return (
     <div>
-      <SectionTitle icon={Eye} sub="Veja a tela do aluno e navegue por todo o menu dele, só para consultar: nada do que você abrir ou clicar é gravado.">Ver como aluno (só leitura)</SectionTitle>
+      <SectionTitle icon={Eye} sub="Turma real: veja a tela do aluno só para consultar (nada é gravado). Sem turma: use o ambiente de demonstração com a sua empresa fictícia.">Ver como aluno</SectionTitle>
+      {user && onDemo && <CartaoDemonstracaoAluno user={user} onDemo={onDemo} />}
       <div className="mb-4"><SeletorTurma turmas={turmas} value={turmaId} onChange={setTurmaId} /></div>
       {!turmaId && <Card className="p-8 text-center text-slate-500">Selecione uma turma.</Card>}
       {turmaId && equipes === null && <LoadingScreen />}

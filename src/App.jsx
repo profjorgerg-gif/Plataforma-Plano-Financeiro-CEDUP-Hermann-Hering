@@ -1,4 +1,4 @@
-// build: 20261214_23h00 Menu do professor fase 2a: Parâmetros por segmento e Alunos e empresas (abas)
+// build: 20261214_24h00 Menu do professor fase 2b: Ver como aluno / testar, Ajuste geral e Cronograma em abas
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -735,8 +735,6 @@ const GESTAO_ITENS = [
   { id: "liberarAjustes", label: "Liberar análise e ajustes", icon: RotateCcw },
   { id: "parecer", label: "Parecer do projeto", icon: ScrollText },
   { id: "ajusteGeral", label: "Ajuste geral", icon: Wrench },
-  { id: "relatorioAjustes", label: "Relatório de ajustes", icon: FileBarChart },
-  { id: "realismoTurma", label: "Realismo da turma", icon: Gauge },
   { id: "notasAuto", label: "Notas automáticas", icon: Target },
   { id: "encerrar", label: "Encerrar projeto", icon: Lock },
   { id: "parametros", label: "Parâmetros por segmento", icon: ClipboardList },
@@ -744,10 +742,9 @@ const GESTAO_ITENS = [
   { id: "alunosEmpresas", label: "Alunos e empresas", icon: Users2 },
   { id: "acessos", label: "Acessos de usuários", icon: LogIn },
   { id: "relatorios", label: "Relatórios", icon: FileBarChart },
-  { id: "verComoAluno", label: "Ver como aluno / demonstração", icon: Eye },
+  { id: "verComoAluno", label: "Ver como aluno / testar", icon: Eye },
   { id: "capacidade", label: "Simulador de capacidade", icon: Factory },
   { id: "capacidadeTurma", label: "Capacidade da turma", icon: FileBarChart },
-  { id: "empresaTeste", label: "Empresa Teste", icon: FlaskConical },
   { id: "backup", label: "Backup e ano letivo", icon: Save },
   { id: "historico", label: "Histórico de anos letivos", icon: History },
   { id: "auditoria", label: "Auditoria", icon: History },
@@ -760,12 +757,12 @@ const ITEM_APROVACOES = { id: "aprovacoes", label: "Aprovações", icon: Crown }
 // Menu do professor em grupos recolhíveis (v4.16): segue a ordem natural de trabalho. Nenhuma função some; só muda onde o item aparece.
 // "manuais" = os itens de Manuais (PDF); itens com `x` ficam fora do GESTAO_ITENS e têm rótulo/ícone aqui.
 // Ids antigos continuam funcionando (atalhos): apontam para a tela nova.
-const ALIAS_ABA_PROF = { itensSegmento: "parametros", refsSegmento: "parametros", integrantes: "alunosEmpresas", usuarios: "alunosEmpresas" };
+const ALIAS_ABA_PROF = { itensSegmento: "parametros", refsSegmento: "parametros", integrantes: "alunosEmpresas", usuarios: "alunosEmpresas", empresaTeste: "verComoAluno", caminho: "verComoAluno", realismoTurma: "ajusteGeral", relatorioAjustes: "ajusteGeral", diretriz: "cronograma" };
 const GRUPOS_MENU_PROF = [
   { id: "config", label: "1 · Configuração inicial", ids: ["turmas", "alunosEmpresas", "cronograma", "parametros"] },
-  { id: "acomp", label: "2 · Acompanhamento e avaliação", ids: ["correcoes", "hoje", "liberarAjustes", "parecer", "notasAuto", "realismoTurma", "encerrar", "registro", "caminho", "diretriz", "mensagens"] },
-  { id: "ajustes", label: "3 · Ajustes e capacidade", ids: ["ajusteGeral", "capacidade", "empresaTeste", "verComoAluno"] },
-  { id: "relat", label: "4 · Relatórios", ids: ["relatorios", "capacidadeTurma", "relatorioAjustes", "historico"] },
+  { id: "acomp", label: "2 · Acompanhamento e avaliação", ids: ["correcoes", "hoje", "liberarAjustes", "parecer", "notasAuto", "encerrar", "registro", "mensagens"] },
+  { id: "ajustes", label: "3 · Ajustes e capacidade", ids: ["ajusteGeral", "capacidade", "verComoAluno"] },
+  { id: "relat", label: "4 · Relatórios", ids: ["relatorios", "capacidadeTurma", "historico"] },
   { id: "admin", label: "5 · Administração", ids: ["backup", "acessos", "auditoria", "aprovacoes", "lixeira"] },
   { id: "ajuda", label: "6 · Materiais e ajuda", ids: ["__manuais", "guiaPedagogico", "tutoriais", "novidades", "suporte"] },
 ];
@@ -1433,6 +1430,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Menu do professor › mais telas unificadas em abas: \"Ver como aluno / testar\" (Ver como aluno / demonstração, Empresa de teste e Caminho do aluno); \"Ajuste geral\" (Ajuste geral, Realismo da turma e Relatório de ajustes); \"Cronograma\" (Cronograma e Diretriz da semana). Nenhuma função foi removida; só ficaram juntas, com menos itens no menu.",
     "Menu do professor › duas telas unificadas em abas (2ª etapa da otimização): \"Parâmetros por segmento\" (abas Itens esperados e Referências) e \"Alunos e empresas\" (abas Integrantes por empresa e Usuários). As telas e funções são as mesmas de antes; só ficaram juntas, com menos itens no menu. A turma escolhida (barra \"Turma\") continua valendo.",
     "Menu do professor › itens no grupo certo (1ª etapa da otimização): Aprovações (usuário Mestre) e Lixeira de segurança passaram para 5 · Administração; Capacidade da turma e Relatório de ajustes passaram para 4 · Relatórios. Só mudou o lugar no menu; nenhuma tela ou dado foi alterado.",
     "Menu do professor reorganizado em 6 grupos recolhíveis, na ordem natural de trabalho: 1 Configuração inicial (Turmas, Integrantes, Usuários, Cronograma, Itens e Referências por segmento); 2 Acompanhamento e avaliação (Correções pendentes com contador, Hoje do professor, Liberar análise e ajustes, Parecer, Notas automáticas, Realismo, Encerrar projeto, Registro, Caminho do aluno, Diretriz da semana, Mensagens); 3 Ajustes e capacidade; 4 Relatórios (inclui o Histórico de anos letivos); 5 Administração (Backup e ano letivo, Acessos, Auditoria); 6 Materiais e ajuda (Manuais, Guia Pedagógico, Tutoriais, Novidades, Suporte, Lixeira). O grupo da tela aberta abre sozinho e o contador de correções aparece no grupo fechado. Nenhuma função foi removida.",
@@ -20529,22 +20527,23 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
             : <GestaoTurmasView turmas={turmas} onCriar={criarTurma} onAbrir={setTurmaAtivaId} onExcluir={removerTurmaDaLista} mestre={user.mestre} />
         )}
         {aba === "correcoes" && <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} />}
-        {aba === "cronograma" && <GestaoCronogramaView turmas={turmas} />}
+        {aba === "cronograma" && <TelaEmAbas abas={[{ id: "cron", label: "Cronograma", render: () => <GestaoCronogramaView turmas={turmas} /> }, { id: "diretriz", label: "Diretriz da semana", render: () => <DiretrizSemanaView turmas={turmas} /> }]} />}
         {aba === "parametros" && <TelaEmAbas abas={[{ id: "itens", label: "Itens esperados", render: () => <GestaoItensSegmentoView user={user} /> }, { id: "refs", label: "Referências", render: () => <GestaoReferenciasSegmentoView user={user} turmas={turmas} /> }]} />}
         {aba === "parecer" && <GestaoParecerView turmas={turmas} professorNome={user.nome} />}
-        {aba === "ajusteGeral" && <GestaoAjusteGeralView turmas={turmas} professorNome={user.nome} />}
+        {aba === "ajusteGeral" && <TelaEmAbas abas={[{ id: "ajuste", label: "Ajuste geral", render: () => <GestaoAjusteGeralView turmas={turmas} professorNome={user.nome} /> }, { id: "realismo", label: "Realismo da turma (por onde começar)", render: () => <GestaoRealismoTurmaView user={user} turmas={turmas} /> }, { id: "relajustes", label: "Relatório de ajustes", render: () => <GestaoRelatorioAjustesView turmas={turmas} /> }]} />}
         {aba === "liberarAjustes" && <GestaoLiberarAjustesView turmas={turmas} professorNome={user.nome} />}
         {aba === "alunosEmpresas" && <TelaEmAbas abas={[{ id: "integrantes", label: "Integrantes por empresa", render: () => <GestaoIntegrantesView turmas={turmas} user={user} /> }, { id: "usuarios", label: "Usuários", render: () => <GestaoUsuariosView turmas={turmas} /> }]} />}
         {aba === "acessos" && <GestaoAcessosView turmas={turmas} user={user} />}
         {aba === "relatorios" && <GestaoRelatoriosView turmas={turmas} />}
-        {aba === "verComoAluno" && <GestaoVerComoAlunoView turmas={turmas} onEntrar={(t, eq, n) => setVerAluno({ turma: t, equipe: eq, nomeAluno: n })}  user={user} onDemo={(d) => setTesteAtivo(d)} />}
+        {aba === "verComoAluno" && <TelaEmAbas abas={[
+          { id: "ver", label: "Ver como aluno / demonstração", render: () => <GestaoVerComoAlunoView turmas={turmas} onEntrar={(t, eq, n) => setVerAluno({ turma: t, equipe: eq, nomeAluno: n })}  user={user} onDemo={(d) => setTesteAtivo(d)} /> },
+          { id: "teste", label: "Empresa de teste", render: () => <GestaoEmpresaTesteView turmas={turmas} onEntrar={(t, eq) => setTesteAtivo({ turmaId: t.id, equipeId: eq.id, turmaNome: t.nome })} onAbrirCorrecao={abrirCorrecao} /> },
+          { id: "caminho", label: "Caminho do aluno", render: () => <CaminhoProfessorView turmas={turmas} /> },
+        ]} />}
         {aba === "capacidade" && <GestaoCapacidadeView user={user} turmas={turmas} />}
-        {aba === "relatorioAjustes" && <GestaoRelatorioAjustesView turmas={turmas} />}
-        {aba === "realismoTurma" && <GestaoRealismoTurmaView user={user} turmas={turmas} />}
         {aba === "capacidadeTurma" && <GestaoCapacidadeTurmaView user={user} turmas={turmas} onAbrir={() => irPara("capacidade")} />}
         {aba === "encerrar" && <GestaoEncerrarProjetoView turmas={turmas} professorNome={user.nome} onIrPara={irPara} />}
         {aba === "notasAuto" && <GestaoNotasAutoView turmas={turmas} professorNome={user.nome} />}
-        {aba === "empresaTeste" && <GestaoEmpresaTesteView turmas={turmas} onEntrar={(t, eq) => setTesteAtivo({ turmaId: t.id, equipeId: eq.id, turmaNome: t.nome })} onAbrirCorrecao={abrirCorrecao} />}
         {aba === "backup" && <GestaoBackupView turmas={turmas} onExcluir={removerTurmaDaLista} user={user} />}
         {aba === "historico" && <GestaoHistoricoView user={user} />}
         {aba === "auditoria" && <GestaoAuditoriaView turmas={turmas} />}
@@ -20561,8 +20560,6 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
         {aba === "tutoriais" && <TutoriaisView categoria="professor" />}
         {aba === "hoje" && <HojeProfessorView turmas={turmas} onAbrirCorrecao={abrirCorrecao} />}
         {aba === "registro" && <RegistroProcessoView turmas={turmas} />}
-        {aba === "caminho" && <CaminhoProfessorView turmas={turmas} />}
-        {aba === "diretriz" && <DiretrizSemanaView turmas={turmas} />}
         {aba === "mensagens" && <MensagensClassroomView turmas={turmas} />}
         {aba === "lixeira" && <LixeiraProfessorView turmas={turmas} />}
     </>

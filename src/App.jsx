@@ -1,4 +1,4 @@
-// build: 20261203_20h30 Apresentação: slide 4 mostra todos os cenários lançados (até 6)
+// build: 20261214_14h00 Backup e ano letivo (3 cartões) + Histórico de anos letivos
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -740,7 +740,8 @@ const GESTAO_ITENS = [
   { id: "capacidade", label: "Simulador de capacidade", icon: Factory },
   { id: "capacidadeTurma", label: "Capacidade da turma", icon: FileBarChart },
   { id: "empresaTeste", label: "Empresa Teste", icon: FlaskConical },
-  { id: "backup", label: "Backup", icon: Save },
+  { id: "backup", label: "Backup e ano letivo", icon: Save },
+  { id: "historico", label: "Histórico de anos letivos", icon: History },
   { id: "auditoria", label: "Auditoria", icon: History },
 ];
 
@@ -1401,6 +1402,7 @@ const VERSOES = [
     "Ajuste geral › nova etapa \"Compensação do imposto pelo volume (Módulo 5)\": quando a correção do imposto (Módulo 7) tira da faixa de 5 a 10 anos um plano que hoje se paga em até 10 anos, propõe o menor aumento das quantidades do Módulo 5 (preços inalterados) que leva o retorno a até 6 anos, com a alíquota do Simples já recalculada para o novo faturamento e utilização da capacidade de até 80%. Aplique junto com o cartão de Impostos. Não mexe nos Módulos 1, 2, 3, 4 e 11.",
     "Análise de Cenários › agora até 6 cenários por equipe (antes 3). O Word traz todos; o slide 4 do PowerPoint e das imagens mostra 3 (o pior, o mais próximo do plano e o melhor resultado) e as notas do orador listam todos. Cenários já lançados não mudam.",
     "Apresentação (PowerPoint e imagens) › o slide 4 agora mostra todos os cenários lançados (até 6), em tabela compacta, e não mais só 3. Cenários e dados das equipes não mudam.",
+    "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão, todas as empresas encerradas e o nome da turma digitado; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado e o nome da turma. Os dados das equipes não mudam.",
     "Ajuste geral › nova etapa \"Reequilíbrio de viabilidade: equipe e volume\": para planos que dão prejuízo (ou não se pagam em 10 anos) por causa de um \"Reforço de equipe\" acima do salário mínimo, propõe o reforço como Auxiliar de atendimento de 1 salário mínimo (nunca menos, mesmo em meio período), as quantidades do Módulo 5 que a capacidade comporta (preços inalterados, retorno de até 6 anos) e os vendedores da Capacidade (utilização de até 80%). Mostra hoje × depois (resultado, retorno, mão de obra, utilização, margem de segurança). Não mexe nos Módulos 1, 2, 3, 4 e 11 nem no pró-labore; só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada). Depois de aplicar, o cartão de Calibragem passa a propor a curva de 24 passos.",
     "Calibragem e Fluxo de caixa › caixa negativo no 1º ano inteiro e recuperação gradual a partir do 2º ano: a curva de arranque passa a ter 24 passos (1º ano abaixo do ponto de equilíbrio, já considerando a sazonalidade; 2º ano subindo até 100%). A tela de Pendências aceita o 1º ano negativo quando o 2º ano recupera, e o Ajuste geral mostra \"Meses negativos no 1º ano\". Ao aplicar, o sistema marca os Módulos 1, 2, 3, 4 e 11 como preservados: nenhum ajuste automático ou por pontos consegue alterá-los (só a edição manual do professor).",
     "Ajuste geral › nova etapa \"Calibragem pela meta de retorno (5 a 10 anos)\": mostra, antes e depois, o resultado mensal, o prazo de retorno, o mês em que o caixa fica positivo e quantos dos 6 primeiros meses ficam negativos. Se o retorno estiver fora de 5 a 10 anos, propõe o preço do produto principal (Módulo 5); sempre propõe a curva de arranque em 24 passos (os 12 meses do 1º ano com caixa negativo e recuperação gradual no 2º ano, até 100% no mês 24) e a sazonalidade suave. Não mexe nos Módulos 1, 2, 3, 4 e 11 e só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada).",
@@ -15134,10 +15136,12 @@ function GestaoTurmasView({ turmas, onCriar, onAbrir, onExcluir, mestre }) {
   const criar = () => { if (novoNome.trim()) { onCriar(novoNome.trim()); setNovoNome(""); } };
 
   const excluir = async (t) => {
-    const ok = window.confirm(
-      `Excluir a turma "${t.nome}"?\n\nIsso vai apagar permanentemente todas as empresas, lançamentos, a lista oficial de alunos e as contas dos alunos vinculados a ela. Essa ação não pode ser desfeita.\n\nDica: se quiser guardar uma cópia antes, cancele e use Gestão → Backup → Exportar.`
-    );
-    if (!ok) return;
+    if (!BACKUPS_NESTA_SESSAO.has(t.id)) {
+      window.alert(`Antes de excluir "${t.nome}", baixe o backup: Gestão → Backup e ano letivo → Baixar o backup completo (ou o Backup Geral). Para guardar também o resumo do ano, use "Encerrar o ano letivo" nessa mesma tela.`);
+      return;
+    }
+    const digitado = window.prompt(`Excluir a turma "${t.nome}"?\n\nIsso apaga permanentemente todas as empresas, lançamentos, a lista oficial de alunos e as contas dos alunos vinculados a ela. Essa ação não pode ser desfeita.\n\nPara confirmar, digite o nome da turma:`);
+    if (digitado === null || digitado.trim().toLowerCase() !== t.nome.trim().toLowerCase()) { if (digitado !== null) window.alert("O nome digitado não confere. Nada foi excluído."); return; }
     setExcluindoId(t.id);
     await excluirTurmaCompleta(t);
     await onExcluir(t);
@@ -18656,81 +18660,140 @@ async function buscarEquipesComDados(turmaId) {
   } catch { return []; }
 }
 
-function GestaoBackupView({ turmas, onExcluir }) {
+// ================= Backup e ano letivo (v4.14) =================
+// Guarda quais turmas tiveram backup baixado NESTA sessão do navegador (trava de segurança do encerramento/exclusão).
+const BACKUPS_NESTA_SESSAO = new Set();
+const chaveHistoricoAnos = (uid) => `historico_anos_${uid}`;
+async function lerHistoricoAnos(uid) { try { const x = await window.storage.get(chaveHistoricoAnos(uid), true); const l = x ? JSON.parse(x.value) : []; return Array.isArray(l) ? l : []; } catch { return []; } }
+// Resumo do ano de uma turma (só leitura): uma linha por empresa, calculada com as mesmas regras do Relatório do Professor.
+function montarResumoAnoLetivo(turma, dadosEquipes, enc, refsCfg, taxaRef, por) {
+  const empresas = dadosEquipes.map((it) => {
+    const R = dadosRelatorioProfessor(it, refsCfg, taxaRef);
+    return {
+      nome: R.equipe.nomeNegocio || R.equipe.nome || "Empresa", segmento: R.equipe.segmento || "", integrantes: (R.equipe.integrantes || []).length,
+      encerrada: !!enc.equipes?.[R.equipe.id]?.ativo,
+      faturamento: R.calc.faturamento, resultado: R.calc.resultadoOperacional, investimento: R.calc.investimentoTotal,
+      mes: R.mes, vpl: R.vpl, tirA: R.tirA, ms: R.ms ? R.ms.pct : null, giroPct: R.giroPct, parecer: R.parecer,
+      media: R.notas.media, ponderada: R.notas.ponderada, sem: Object.fromEntries(Object.entries(R.sem).map(([k, v]) => [k, v[0]])),
+    };
+  });
+  const pond = empresas.map((e) => e.ponderada).filter((v) => v != null && Number.isFinite(v));
+  return { id: `${turma.id}_${Date.now()}`, turmaId: turma.id, turmaNome: turma.nome, encerradoEm: Date.now(), por: por || "", empresas, mediaTurma: pond.length ? pond.reduce((a, b) => a + b, 0) / pond.length : null, nPonderadas: pond.length };
+}
+const HIST_CSS = ".rp-pg{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Arial,Helvetica,sans-serif;color:#1d2330;font-size:10.5px;background:#fff}.rp-cab{position:relative;min-height:72px;text-align:center;font-size:9.5px;line-height:1.3;padding:0 90px}.rp-cab img.fl{position:absolute;left:0;top:0;height:68px}.rp-cab img.lg{position:absolute;right:0;top:0;height:68px}.rp-t{width:100%;border-collapse:collapse;margin-bottom:6px}.rp-t th,.rp-t td{border-bottom:1px solid #e2e8f0;padding:4px 6px;text-align:left;vertical-align:top}.rp-t th{background:#f1f5f9;color:#667085;font-size:9px}";
+function TabelaResumoAno({ h, claro }) {
+  const nt = (v) => (v == null || !Number.isFinite(v) ? "—" : nC(v, 1));
+  return (
+    <table className={claro ? "rp-t" : "w-full text-xs"}>
+      <thead><tr className={claro ? "" : "text-slate-400 text-left"}>{["Empresa", "Segmento", "Resultado mensal", "Payback", "Parecer do sistema", "Média módulos", "Nota ponderada"].map((c) => <th key={c} className="py-1 pr-2">{c}</th>)}</tr></thead>
+      <tbody>{h.empresas.map((e, i) => (
+        <tr key={i} className={claro ? "" : "border-t border-slate-800 text-slate-200"}>
+          <td className="py-1 pr-2"><b>{e.nome}</b></td><td className="pr-2">{e.segmento || "—"}</td><td className="pr-2">{fmtBRL(e.resultado)}</td>
+          <td className="pr-2">{e.mes != null ? `mês ${e.mes} (${nC(e.mes / 12, 1)} anos)` : "sem retorno em 10 anos"}</td><td className="pr-2">{e.parecer}</td><td className="pr-2">{nt(e.media)}</td><td className="pr-2">{nt(e.ponderada)}</td>
+        </tr>))}</tbody>
+    </table>
+  );
+}
+function GestaoHistoricoView({ user }) {
+  const [lista, setLista] = useState(null);
+  const [aberto, setAberto] = useState(null);
+  const [imp, setImp] = useState(null);
+  useEffect(() => { let vivo = true; lerHistoricoAnos(user.uid).then((l) => { if (vivo) setLista(l); }); return () => { vivo = false; }; }, [user.uid]);
+  useEffect(() => {
+    if (!imp) return undefined;
+    const estilo = document.createElement("style");
+    estilo.textContent = "@media screen { #hist-print-root-wrap { display: none !important; } } @media print { @page { size: A4 landscape; margin: 10mm; } body > *:not(#hist-print-root-wrap) { display: none !important; } #hist-print-root-wrap { display: block !important; } }";
+    document.head.appendChild(estilo);
+    const original = document.title;
+    const t = setTimeout(() => { document.title = `Historico-ano-letivo - ${imp.turmaNome} - ${sufixoDataHoraArquivo()}`; window.print(); document.title = original; if (estilo.parentNode) estilo.parentNode.removeChild(estilo); setImp(null); }, 200);
+    return () => { clearTimeout(t); if (estilo.parentNode) estilo.parentNode.removeChild(estilo); };
+  }, [imp]);
+  if (lista === null) return <LoadingScreen />;
+  const quando = (ms) => new Date(ms).toLocaleDateString("pt-BR");
+  const portal = imp ? createPortal(
+    <div id="hist-print-root-wrap"><style>{HIST_CSS}</style>
+      <section className="rp-pg">
+        <div className="rp-cab"><img className="fl" src={PLANO_IMG_BRASAO} alt="" /><img className="lg" src={PLANO_IMG_CEDUP} alt="" /><b>ESTADO DE SANTA CATARINA</b><br /><b>SECRETARIA DE ESTADO DA EDUCAÇÃO</b><br /><b>CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING</b><br />Plataforma do Plano Financeiro</div>
+        <div style={{ fontSize: 8.5, letterSpacing: 2, color: "#64748b", marginTop: 8 }}>HISTÓRICO DO ANO LETIVO</div>
+        <div style={{ fontSize: 16, margin: "2px 0 4px" }}>{imp.turmaNome}</div>
+        <div style={{ fontSize: 10, color: "#475569", marginBottom: 8 }}>Encerrado em {quando(imp.encerradoEm)}{imp.por ? ` por ${imp.por}` : ""} · {imp.empresas.length} empresa(s) · média das notas ponderadas: {imp.mediaTurma != null ? nC(imp.mediaTurma, 1) : "—"}</div>
+        <TabelaResumoAno h={imp} claro />
+      </section>
+    </div>, document.body) : null;
+  return (
+    <div>
+      {portal}
+      <SectionTitle icon={History} sub="Resumo de cada ano letivo encerrado (Gestão → Backup e ano letivo → Encerrar o ano letivo). Os dados completos ficam no arquivo de backup.">Histórico de anos letivos</SectionTitle>
+      {lista.length === 0 && <Card className="p-8 text-center text-slate-500">Nenhum ano letivo encerrado ainda.</Card>}
+      {[...lista].sort((a, b) => b.encerradoEm - a.encerradoEm).map((h) => (
+        <Card key={h.id} className="p-4 mb-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex-1 min-w-[220px]">
+              <div className="text-sm font-bold text-slate-100">{h.turmaNome}</div>
+              <div className="text-xs text-slate-400">Encerrado em {quando(h.encerradoEm)}{h.por ? ` por ${h.por}` : ""} · {h.empresas.length} empresa(s) · média das notas ponderadas: <b className="text-slate-200">{h.mediaTurma != null ? nC(h.mediaTurma, 1) : "—"}</b></div>
+            </div>
+            <button onClick={() => setAberto(aberto === h.id ? null : h.id)} className="border border-slate-600 text-slate-200 font-semibold px-3 py-1.5 rounded-md hover:bg-slate-800 text-xs">{aberto === h.id ? "Fechar" : "Ver resumo"}</button>
+            <button onClick={() => setImp(h)} className="border border-slate-600 text-slate-200 font-semibold px-3 py-1.5 rounded-md hover:bg-slate-800 text-xs">PDF</button>
+          </div>
+          {aberto === h.id && <div className="mt-3 overflow-x-auto"><TabelaResumoAno h={h} /></div>}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function GestaoBackupView({ turmas, onExcluir, user }) {
   const [turmaId, setTurmaId] = useState("");
   const turma = turmas.find((t) => t.id === turmaId);
   const dadosEquipes = useEquipesComDados(turmaId);
   const [status, setStatus] = useState("");
-  const [excluindo, setExcluindo] = useState(false);
-  const [ultimoBackupTurmaId, setUltimoBackupTurmaId] = useState(null);
+  const [encerrando, setEncerrando] = useState(false);
+  const [baixouTurmaId, setBaixouTurmaId] = useState(null);
   const [gerandoSemestre, setGerandoSemestre] = useState(false);
+  const [confirmaBackup, setConfirmaBackup] = useState(false);
+  const [nomeDigitado, setNomeDigitado] = useState("");
+  const [enc, setEnc] = useState(null);
+  useEffect(() => { setConfirmaBackup(false); setNomeDigitado(""); setEnc(null); if (!turmaId) return undefined; let vivo = true; lerEncerramento(turmaId).then((e) => { if (vivo) setEnc(e); }).catch(() => { if (vivo) setEnc({ equipes: {} }); }); return () => { vivo = false; }; }, [turmaId]);
 
-  // Só para mostrar, antes de gerar, quantas turmas/empresas/alunos o
-  // Backup Geral vai realmente abranger — nenhuma escrita, só leitura.
+  // Só para mostrar, antes de gerar, quantas turmas/empresas/alunos o Backup Geral vai abranger — nenhuma escrita, só leitura.
   const porTurma = useEquipesPorTurmas(turmas, 0);
   const porTurmaResumo = porTurma && {
     totalEmpresas: Object.values(porTurma).reduce((s, l) => s + l.length, 0),
     totalIntegrantes: Object.values(porTurma).reduce((s, l) => s + l.reduce((s2, e) => s2 + (e.integrantes || []).length, 0), 0),
   };
-
-  // Apaga permanentemente uma turma: empresas/equipes, lançamentos de cada uma,
-  // a lista oficial de alunos importada e as contas dos alunos que estavam
-  // vinculados a ela. Usado ao final do ano/semestre letivo, depois de já ter
-  // sido feito o backup, para abrir espaço para as turmas do próximo período.
-  const excluirTurma = async () => {
-    if (!turma) return;
-    if (ultimoBackupTurmaId !== turma.id) {
-      const semBackup = window.confirm(
-        `Você ainda não exportou um backup desta turma agora nesta sessão.\n\nRecomendamos clicar em "Exportar backup" antes de continuar. Tem certeza que quer excluir "${turma.nome}" sem baixar o backup agora?`
-      );
-      if (!semBackup) return;
-    }
-    const ok = window.confirm(
-      `Tem certeza que deseja excluir a turma "${turma.nome}"?\n\nIsso vai apagar permanentemente todas as empresas, lançamentos, a lista oficial de alunos e as contas dos alunos vinculados a ela. Essa ação não pode ser desfeita.`
-    );
-    if (!ok) return;
-
-    setExcluindo(true);
-    setStatus("Excluindo turma…");
-    try {
-      await excluirTurmaCompleta(turma);
-      await onExcluir(turma);
-      setTurmaId("");
-      setStatus(`Turma "${turma.nome}" excluída com sucesso.`);
-    } catch {
-      setStatus("Não foi possível concluir a exclusão. Tente novamente.");
-    }
-    setExcluindo(false);
-  };
+  const nEmp = dadosEquipes ? dadosEquipes.length : 0;
+  const nAlunos = dadosEquipes ? dadosEquipes.reduce((s, it) => s + (it.equipe.integrantes || []).length, 0) : 0;
+  const faltamEnc = dadosEquipes && enc ? dadosEquipes.filter((it) => !enc.equipes?.[it.equipe.id]?.ativo) : null;
+  const backupOk = !!turma && (baixouTurmaId === turma.id || BACKUPS_NESTA_SESSAO.has(turma.id));
+  const nomeOk = !!turma && nomeDigitado.trim().toLowerCase() === turma.nome.trim().toLowerCase();
+  const podeEncerrar = !!turma && !!dadosEquipes && !!faltamEnc && faltamEnc.length === 0 && backupOk && confirmaBackup && nomeOk && !encerrando;
 
   const exportarBackup = async () => {
     if (!turma || !dadosEquipes) return;
     const agora = new Date();
     const pacote = { versaoBackup: 1, geradoEm: agora.toISOString(), turma, equipes: dadosEquipes.map(({ equipe, dados }) => ({ equipe, dados })), mercado: await lerMercadoTurma(turma.id), capcalc: await lerCapCalcTurma(turma.id) };
     baixarArquivo(`backup_${turma.nome.replace(/\s+/g, "_")}_${sufixoDataHoraArquivo(agora)}.json`, JSON.stringify(pacote, null, 2));
-    setUltimoBackupTurmaId(turma.id);
-    setStatus("Backup exportado com sucesso.");
+    BACKUPS_NESTA_SESSAO.add(turma.id);
+    setBaixouTurmaId(turma.id);
+    setStatus("Backup exportado com sucesso. Confira se o arquivo apareceu na pasta de downloads.");
   };
 
-  // Backup Geral: reúne TODAS as turmas do professor (ou, para o Usuário
-  // Mestre, todas as turmas da plataforma) num único arquivo — inclui o
-  // estado atual de cada empresa, buscado na hora do clique, então cobre
-  // tudo que já foi feito até aquele momento, mesmo que ninguém tenha
-  // exportado nada por conta própria.
+  // Backup Geral: reúne TODAS as turmas do professor (ou, para o Usuário Mestre, todas as turmas da plataforma) num único arquivo.
   const exportarBackupSemestre = async () => {
     if (!turmas.length) return;
     setGerandoSemestre(true);
     setStatus("Reunindo os dados de todas as turmas…");
     try {
-      const porTurma = await Promise.all(turmas.map(async (t) => ({
+      const porTurmaDados = await Promise.all(turmas.map(async (t) => ({
         turma: t,
         equipes: await buscarEquipesComDados(t.id),
         mercado: await lerMercadoTurma(t.id),
         capcalc: await lerCapCalcTurma(t.id),
       })));
       const agora = new Date();
-      const pacote = { versaoBackup: 1, tipo: "geral", geradoEm: agora.toISOString(), turmas: porTurma };
+      const pacote = { versaoBackup: 1, tipo: "geral", geradoEm: agora.toISOString(), turmas: porTurmaDados };
       baixarArquivo(`Backup-Geral_${sufixoDataHoraArquivo(agora)}.json`, JSON.stringify(pacote, null, 2));
+      turmas.forEach((t) => BACKUPS_NESTA_SESSAO.add(t.id));
       setStatus(`Backup Geral gerado com ${turmas.length} turma(s).`);
     } catch {
       setStatus("Não foi possível gerar o Backup Geral. Tente novamente.");
@@ -18740,15 +18803,21 @@ function GestaoBackupView({ turmas, onExcluir }) {
 
   const importarBackup = async (file) => {
     if (!turma) return;
-    const ok = window.confirm(
-      `Importar este backup vai SUBSTITUIR todos os dados atuais da turma "${turma.nome}" (empresas e lançamentos). Essa ação não pode ser desfeita. Deseja continuar?`
-    );
-    if (!ok) return;
-    setStatus("Importando…");
+    setStatus("Lendo o arquivo…");
+    let pacote;
     try {
-      const texto = await file.text();
-      const pacote = JSON.parse(texto);
+      pacote = JSON.parse(await file.text());
       if (!pacote.equipes) throw new Error("Arquivo inválido");
+    } catch {
+      setStatus("Não foi possível ler este arquivo. Confira se é um backup de turma gerado por esta plataforma.");
+      return;
+    }
+    const quando = pacote.geradoEm ? new Date(pacote.geradoEm).toLocaleString("pt-BR") : "data desconhecida";
+    const nomeArq = pacote.turma && pacote.turma.nome ? pacote.turma.nome : "turma não identificada";
+    const ok = window.confirm(`O arquivo contém: turma "${nomeArq}", ${pacote.equipes.length} empresa(s), gerado em ${quando}.\n\nRestaurar vai SUBSTITUIR todos os dados atuais da turma "${turma.nome}" (empresas e lançamentos). Essa ação não pode ser desfeita. Deseja continuar?`);
+    if (!ok) { setStatus("Restauração cancelada. Nada foi alterado."); return; }
+    setStatus("Restaurando…");
+    try {
       const listaEquipes = pacote.equipes.map((e) => e.equipe);
       // Preserva a empresa de teste da turma (o backup nunca a inclui).
       try {
@@ -18762,72 +18831,100 @@ function GestaoBackupView({ turmas, onExcluir }) {
       }
       if (pacote.mercado && Object.keys(pacote.mercado).length) { try { await gravarMercadoTurma(turma.id, pacote.mercado); } catch {} }
       if (pacote.capcalc && Object.keys(pacote.capcalc).length) { try { await gravarCapCalcTurma(turma.id, pacote.capcalc); } catch {} }
-      setStatus("Backup importado com sucesso. Troque de aba e volte para ver os dados restaurados.");
+      setStatus("Backup restaurado com sucesso. Troque de aba e volte para ver os dados restaurados.");
     } catch (e) {
-      setStatus("Não foi possível importar este arquivo. Confira se é um backup válido, gerado por esta plataforma.");
+      setStatus("Não foi possível restaurar este arquivo. Confira se é um backup válido, gerado por esta plataforma.");
     }
   };
 
+  // Encerrar o ano letivo: 1) lê tudo e monta o resumo; 2) grava no Histórico e confere a gravação; 3) só então apaga a turma.
+  const encerrarAno = async () => {
+    if (!podeEncerrar) return;
+    const ok = window.confirm(`ÚLTIMA CONFIRMAÇÃO\n\nO resumo do ano de "${turma.nome}" será gravado no Histórico e, em seguida, serão apagados permanentemente: ${nEmp} empresa(s), todos os lançamentos, a lista oficial de alunos e as contas dos ${nAlunos} aluno(s) vinculado(s). Essa ação não pode ser desfeita (só restaurando o backup).\n\nContinuar?`);
+    if (!ok) return;
+    setEncerrando(true);
+    setStatus("Gravando o resumo no Histórico…");
+    try {
+      const encAtual = await lerEncerramento(turma.id);
+      if (dadosEquipes.some((it) => !encAtual.equipes?.[it.equipe.id]?.ativo)) throw new Error("Há empresa não encerrada.");
+      const refsCfg = await window.storage.get(`refs_segmento_${turma.professorUid}`, true).then((x) => (x ? JSON.parse(x.value) : null)).catch(() => null);
+      const obs = await lerObsProfessor(turma.id);
+      const entrada = montarResumoAnoLetivo(turma, dadosEquipes, encAtual, refsCfg, obs.__taxaRef ? obs.__taxaRef.valor : "", user && user.nome);
+      const uidHist = turma.professorUid || (user && user.uid);
+      const atual = await lerHistoricoAnos(uidHist);
+      await window.storage.set(chaveHistoricoAnos(uidHist), JSON.stringify([...atual, entrada]), true);
+      const conf = await lerHistoricoAnos(uidHist);
+      if (!conf.some((h) => h.id === entrada.id)) throw new Error("A gravação do Histórico não foi confirmada.");
+    } catch (e) {
+      setStatus("Nada foi apagado: não foi possível gravar o resumo no Histórico. Tente novamente.");
+      setEncerrando(false);
+      return;
+    }
+    setStatus("Resumo gravado. Apagando os dados da turma…");
+    try {
+      await excluirTurmaCompleta(turma);
+      await onExcluir(turma);
+      setTurmaId("");
+      setStatus(`Ano letivo de "${turma.nome}" encerrado. O resumo está em Gestão → Histórico de anos letivos.`);
+    } catch {
+      setStatus("O resumo foi gravado no Histórico, mas não foi possível concluir a exclusão. Tente de novo (o resumo não será duplicado se você conferir o Histórico).");
+    }
+    setEncerrando(false);
+  };
+
+  const btnS = "border border-slate-600 text-slate-200 font-semibold px-4 py-2 rounded-md hover:bg-slate-800 text-sm disabled:opacity-40";
   return (
     <div>
-      <SectionTitle icon={Save} sub="Gere um Backup Geral com todas as turmas de uma vez, ou exporte/restaure uma turma específica.">Backup</SectionTitle>
+      <SectionTitle icon={Save} sub="Gere o Backup Geral de todas as turmas ou, para uma turma, baixe o backup, encerre o ano letivo ou restaure um arquivo.">Backup e ano letivo</SectionTitle>
 
       <Card className="p-5 mb-5 border-amber-800/50">
-        <h3 className="font-bold text-slate-100 mb-1 flex items-center gap-2"><History size={16} className="text-amber-500" /> Backup Geral</h3>
+        <h3 className="font-bold text-slate-100 mb-1 flex items-center gap-2"><History size={16} className="text-amber-500" /> Backup Geral (todas as turmas)</h3>
         <p className="text-sm text-slate-400 mb-1">
           Reúne, num único arquivo, o estado atual de <b>todas as suas turmas</b> — todas as empresas, todos os lançamentos, notas, feedback e histórico de correção de cada uma, exatamente como estão no momento em que você clicar em gerar.
         </p>
-        <p className="text-xs text-slate-500 mb-3">
-          Útil para não depender de os alunos lembrarem de exportar por conta própria — este backup já pega tudo o que cada equipe já fez até agora, mesmo que ninguém tenha clicado em nada.
-        </p>
         {porTurmaResumo && (
-          <div className="flex flex-wrap gap-4 text-xs text-slate-400 mb-3">
+          <div className="flex flex-wrap gap-4 text-xs text-slate-400 my-3">
             <span><b className="text-slate-200">{turmas.length}</b> turma(s)</span>
             <span><b className="text-slate-200">{porTurmaResumo.totalEmpresas}</b> empresa(s)</span>
             <span><b className="text-slate-200">{porTurmaResumo.totalIntegrantes}</b> aluno(s) vinculado(s)</span>
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
-          <button onClick={exportarBackupSemestre} disabled={gerandoSemestre || !turmas.length} className="bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-md hover:bg-amber-400 disabled:opacity-40 text-sm whitespace-nowrap">
-            {gerandoSemestre ? "Gerando…" : "Gerar Backup Geral"}
-          </button>
-        </div>
-        <p className="text-[11px] text-slate-500 mt-2">O arquivo já sai nomeado automaticamente com a data e a hora exatas da geração — nenhum campo para preencher.</p>
+        <button onClick={exportarBackupSemestre} disabled={gerandoSemestre || !turmas.length} className="bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-md hover:bg-amber-400 disabled:opacity-40 text-sm whitespace-nowrap">
+          {gerandoSemestre ? "Gerando…" : "Gerar Backup Geral"}
+        </button>
+        <p className="text-[11px] text-slate-500 mt-2">O arquivo já sai nomeado com a data e a hora da geração. O Backup Geral também libera o encerramento das turmas incluídas, nesta sessão.</p>
       </Card>
 
       <SeletorTurma turmas={turmas} value={turmaId} onChange={setTurmaId} />
-      {!turmaId && <Card className="p-8 text-center text-slate-500 mt-4">Selecione uma turma para exportar ou importar um backup.</Card>}
-      {turmaId && (
-        <div className="grid sm:grid-cols-2 gap-4 mt-4">
+      {!turmaId && <Card className="p-8 text-center text-slate-500 mt-4">Selecione uma turma para baixar o backup, encerrar o ano letivo ou restaurar um backup.</Card>}
+      {turmaId && turma && (
+        <div className="grid lg:grid-cols-3 gap-4 mt-4">
           <Card className="p-5">
-            <h3 className="font-bold text-slate-100 mb-2">Exportar</h3>
-            <p className="text-sm text-slate-400 mb-3">Gera um arquivo .json com a turma, as equipes e todos os lançamentos, histórico e comentários.</p>
-            <button onClick={exportarBackup} disabled={!dadosEquipes} className="bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-md hover:bg-amber-400 disabled:opacity-40 text-sm">Exportar backup (.json)</button>
+            <h3 className="font-bold text-slate-100 mb-2">1. Baixar o backup completo</h3>
+            <p className="text-sm text-slate-400 mb-3">Arquivo (.json) com todos os dados da turma: <b className="text-slate-200">{dadosEquipes ? nEmp : "…"} empresa(s)</b>, <b className="text-slate-200">{dadosEquipes ? nAlunos : "…"} aluno(s)</b> vinculado(s), lançamentos, notas, feedback, histórico de ajustes, Adequação ao mercado e Capacidade. Guarde em local seguro (Google Drive, pen drive).</p>
+            <button onClick={exportarBackup} disabled={!dadosEquipes} className="bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-md hover:bg-amber-400 disabled:opacity-40 text-sm">Baixar backup (.json)</button>
+            <p className="text-xs text-slate-500 mt-3">Recomendado também: gerar o <b>Relatório do Professor</b> (PDF) em Relatórios antes de encerrar, para o arquivo da escola.</p>
+            {backupOk && <p className="text-xs text-emerald-400 mt-2">✔ Backup desta turma baixado nesta sessão.</p>}
+          </Card>
+          <Card className="p-5 border-rose-900/60 bg-rose-950/10">
+            <h3 className="font-bold text-rose-300 mb-2">2. Encerrar o ano letivo</h3>
+            <p className="text-sm text-slate-400 mb-3">Apaga as empresas, os lançamentos, a lista oficial de alunos e as contas dos alunos desta turma, deixando a plataforma pronta para o próximo ano. O <b className="text-slate-200">resumo do ano</b> (nota ponderada, payback, resultado e parecer por empresa) vai para <b className="text-slate-200">Histórico de anos letivos</b>. Professores e materiais são mantidos.</p>
+            <div className="text-xs space-y-1 mb-2">
+              <div className={backupOk ? "text-emerald-400" : "text-amber-400"}>{backupOk ? "✔" : "•"} Backup da turma baixado nesta sessão</div>
+              <div className={faltamEnc && faltamEnc.length === 0 ? "text-emerald-400" : "text-amber-400"}>{faltamEnc === null ? "• Verificando as empresas…" : faltamEnc.length === 0 ? "✔ Todas as empresas encerradas" : `• Faltam encerrar (Gestão → Encerrar projeto): ${faltamEnc.map((it) => it.equipe.nomeNegocio || it.equipe.nome).join(", ")}`}</div>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-200 mb-2"><input type="checkbox" checked={confirmaBackup} onChange={(e) => setConfirmaBackup(e.target.checked)} /> Já baixei e guardei o backup deste ano</label>
+            <input value={nomeDigitado} onChange={(e) => setNomeDigitado(e.target.value)} placeholder={`Digite: ${turma.nome}`} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-100 mb-3" />
+            <button onClick={encerrarAno} disabled={!podeEncerrar} className="bg-rose-600 text-white font-bold px-4 py-2 rounded-md hover:bg-rose-500 disabled:opacity-40 text-sm">{encerrando ? "Encerrando…" : "Encerrar ano letivo e zerar"}</button>
           </Card>
           <Card className="p-5">
-            <h3 className="font-bold text-slate-100 mb-2">Importar</h3>
-            <p className="text-sm text-slate-400 mb-3">Restaura equipes e lançamentos a partir de um backup gerado por esta plataforma. Os dados atuais da turma serão substituídos.</p>
-            <input type="file" accept="application/json" onChange={(e) => e.target.files[0] && importarBackup(e.target.files[0])} className="text-sm text-slate-300" />
+            <h3 className="font-bold text-slate-100 mb-2">3. Restaurar um backup</h3>
+            <p className="text-sm text-slate-400 mb-3">Recoloca na plataforma as empresas e os lançamentos de um arquivo de backup (.json), por exemplo para consultar um ano anterior ou desfazer um encerramento. Antes de substituir, o sistema mostra o que o arquivo contém. <b className="text-slate-200">Os dados atuais da turma são substituídos.</b></p>
+            <input type="file" accept="application/json" onChange={(e) => { const f = e.target.files[0]; e.target.value = ""; if (f) importarBackup(f); }} className="text-sm text-slate-300" />
           </Card>
         </div>
       )}
       {status && <p className="text-sm text-amber-400 mt-3">{status}</p>}
-
-      {turmaId && (
-        <Card className="p-5 mt-4 border-rose-900/60 bg-rose-950/10">
-          <h3 className="font-bold text-rose-400 mb-2 flex items-center gap-2"><Trash2 size={16} /> Excluir turma (fim de ano/semestre letivo)</h3>
-          <p className="text-sm text-slate-400 mb-3">
-            Apaga permanentemente as empresas, os lançamentos, a lista oficial de alunos e as contas dos alunos vinculados a esta turma — use depois de já ter exportado o backup acima, para liberar espaço para as turmas do próximo período.
-          </p>
-          <button
-            onClick={excluirTurma}
-            disabled={excluindo || !dadosEquipes}
-            className="bg-rose-600 text-white font-bold px-4 py-2 rounded-md hover:bg-rose-500 disabled:opacity-40 text-sm flex items-center gap-2"
-          >
-            <Trash2 size={15} /> {excluindo ? "Excluindo…" : "Excluir turma"}
-          </button>
-        </Card>
-      )}
     </div>
   );
 }
@@ -20128,7 +20225,8 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
         {aba === "encerrar" && <GestaoEncerrarProjetoView turmas={turmas} professorNome={user.nome} onIrPara={irPara} />}
         {aba === "notasAuto" && <GestaoNotasAutoView turmas={turmas} professorNome={user.nome} />}
         {aba === "empresaTeste" && <GestaoEmpresaTesteView turmas={turmas} onEntrar={(t, eq) => setTesteAtivo({ turmaId: t.id, equipeId: eq.id, turmaNome: t.nome })} onAbrirCorrecao={abrirCorrecao} />}
-        {aba === "backup" && <GestaoBackupView turmas={turmas} onExcluir={removerTurmaDaLista} />}
+        {aba === "backup" && <GestaoBackupView turmas={turmas} onExcluir={removerTurmaDaLista} user={user} />}
+        {aba === "historico" && <GestaoHistoricoView user={user} />}
         {aba === "auditoria" && <GestaoAuditoriaView turmas={turmas} />}
         {aba === "aprovacoes" && user.mestre && <GestaoAprovacoesView usuarioAtualUid={user.uid} />}
         {aba === "manualProfessor" && <ManualProfessorView />}

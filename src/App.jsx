@@ -1,4 +1,4 @@
-// build: 20261215_03h00 Guia Pedagógico no formato do CTC (etapa 1): Guia do professor, Slides e Plano Semestral
+// build: 20261215_04h00 Guia Pedagógico (etapa 2): Plano Anual e Sequência Didática
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -990,14 +990,14 @@ function GuiaSlidesPPF() {
   );
 }
 
-function GuiaPlanoSemestralPPF({ turmas }) {
+function GuiaPlanoPorTurma({ turmas, nome, children }) {
   const [turmaId, setTurmaId] = useTurmaSelecionada(turmas);
   const turma = turmas.find((t) => t.id === turmaId) || null;
-  if (turmas.length === 0) return <Card className="p-8 text-center text-slate-500">Crie uma turma em Turmas para fazer o Plano Semestral.</Card>;
+  if (turmas.length === 0) return <Card className="p-8 text-center text-slate-500">Crie uma turma em Turmas para fazer o {nome}.</Card>;
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3"><SeletorTurma turmas={turmas} value={turmaId} onChange={setTurmaId} /></div>
-      {turma && <RelatorioPlanoSemestral key={turma.id} turma={turma} />}
+      {turma && <div key={turma.id}>{children(turma)}</div>}
     </div>
   );
 }
@@ -1011,10 +1011,12 @@ function GuiaPedagogicoView({ turmas = [], onIrPara }) {
         <h1 className="text-3xl font-bold text-slate-50 mb-2">Guia Pedagógico</h1>
         <p className="text-slate-400 max-w-3xl text-sm">O mapa do PPF para o dia a dia e o material de apoio às aulas: o roteiro de trabalho, os slides das sessões e os planos exigidos pela SED/SC, preenchidos a partir da ementa e do cronograma da turma. Os Tutoriais e os Manuais ficam nos seus próprios menus.</p>
       </div>
-      <BarraAbas atual={aba} onChange={setAba} abas={[{ id: "guia", label: "🧭 Guia do professor" }, { id: "slides", label: "Slides" }, { id: "semestral", label: "Plano Semestral" }]} />
+      <BarraAbas atual={aba} onChange={setAba} abas={[{ id: "guia", label: "🧭 Guia do professor" }, { id: "slides", label: "Slides" }, { id: "semestral", label: "Plano Semestral" }, { id: "anual", label: "Plano Anual" }, { id: "sequencia", label: "Sequência Didática (Plano de Aula)" }]} />
       {aba === "guia" && <GuiaRoteiroProfessor turmas={turmas} onAbrir={abrir} />}
       {aba === "slides" && <GuiaSlidesPPF />}
-      {aba === "semestral" && <GuiaPlanoSemestralPPF turmas={turmas} />}
+      {aba === "semestral" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano Semestral">{(t) => <RelatorioPlanoSemestral turma={t} />}</GuiaPlanoPorTurma>}
+      {aba === "anual" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano Anual">{(t) => <PlanoAnualPPF turma={t} />}</GuiaPlanoPorTurma>}
+      {aba === "sequencia" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano de Aula">{(t) => <SequenciaDidaticaPPF turma={t} />}</GuiaPlanoPorTurma>}
     </div>
   );
 }
@@ -1603,6 +1605,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Guia Pedagógico › etapa 2: novas abas \"Plano Anual\" (planejamento anual no modelo do CEDUP, com 7 blocos pelas etapas do Projeto distribuídos nos 3 trimestres, todos editáveis) e \"Sequência Didática (Plano de Aula)\" (um plano por mês, que herda do Plano Semestral e das datas do cronograma da turma). Os dois imprimem em A4 paisagem com o cabeçalho oficial (Estado de SC + CEDUP) e gravam só em chaves próprias da turma; o Plano Semestral e os dados dos alunos não são alterados. As referências bibliográficas ficam para o professor preencher.",
     "Guia Pedagógico › novo formato, inspirado no do CTC (etapa 1): abas \"Guia do professor\" (roteiro em 4 fases com botão Abrir, \"Preciso resolver…\" e \"Boas práticas e cuidados\"), \"Slides\" (a Metodologia e as 8 sessões, em tabela, com PDF e .pptx) e \"Plano Semestral\" (que saiu de Relatórios e veio para cá, com os mesmos dados e a mesma impressão). Tutoriais e Manuais continuam nos seus próprios menus. Plano Anual e Sequência Didática virão na etapa 2.",
     "Menu do professor › \"Hoje do professor\" e \"Correções pendentes\" agora formam uma tela só, \"Hoje e correções\", com as abas \"Para corrigir\" (todas as turmas, com filtros; o número de correções aparece na aba e no menu) e \"Prazos e devoluções\" (a lista do dia por turma). Nenhuma função foi removida.",
     "Menu do professor › mais duas telas em abas: \"Histórico do projeto\" (Registro do processo por empresa + Auditoria por turma, agora no grupo 2) e \"Capacidade\" (Simulador de capacidade + Capacidade da turma, no grupo 3). Nada foi removido; o grupo 5 (Administração) ficou com Backup e ano letivo, Acessos, Aprovações e Lixeira.",
@@ -17621,6 +17624,367 @@ function RelatorioPlanoSemestral({ turma }) {
       </Card>
       <div className="plano-wrap"><PlanoFolha hdr={hdr} ano={ano} local={local} rows={rows} datas={datas} /></div>
       {portal}
+    </div>
+  );
+}
+
+// ============================================================================
+// Plano Anual e Sequência Didática (Guia Pedagógico, etapa 2) — no modelo do CEDUP, no formato
+// do Guia do CTC. Gravam só em chaves próprias por turma (planos_anual_{turmaId} e
+// planos_sd_{turmaId}); o Plano Semestral (planos_{turmaId}) e os dados dos alunos não são tocados.
+// Nos textos, **trecho** sai em negrito; cada linha vira um parágrafo.
+// ============================================================================
+const PLANO2_TEXTOS = {
+  competenciasBncc: "**Valorizar e utilizar conhecimentos** historicamente construídos sobre o mundo do trabalho e a legislação vigente, para compreender e intervir de forma consciente e responsável nos contextos organizacionais.\n**Exercitar o pensamento crítico, lógico e analítico**, analisando situações-problema da área e tomando decisões fundamentadas.\n**Compreender e aplicar tecnologias digitais**, sistemas e ferramentas utilizadas na área, de forma ética, responsável e produtiva.\n**Comunicar-se de forma clara e adequada**, utilizando linguagem técnica própria da área, tanto em registros formais quanto em interações profissionais.\n**Atuar com responsabilidade, ética e cidadania**, respeitando direitos, deveres e a legislação, e os princípios da justiça social.\n**Trabalhar de forma colaborativa**, demonstrando organização, responsabilidade, iniciativa e respeito às normas e aos processos institucionais.",
+  avaliacaoAnual: "Possíveis instrumentos de avaliação que poderão ser utilizados ao longo do ano letivo, sendo a escolha definida pelo professor conforme o desenvolvimento e a evolução da turma.\n**1. Provas escritas:** Objetivas (múltipla escolha, verdadeiro/falso); Discursivas (questões abertas interpretativas); Interdisciplinares.\n**2. Trabalhos em grupo:** Pesquisas temáticas; Criação de maquetes, mapas mentais ou infográficos; Apresentações orais.\n**3. Portfólios:** Reunião de produções do aluno ao longo de um período (textos, relatórios, reflexões); Avaliação processual.\n**4. Auto-avaliação:** Fichas reflexivas sobre o próprio desempenho; Roda de conversa sobre aprendizados e dificuldades; Alunos avaliam colegas com base em critérios claros (apresentações, trabalhos, debates).\n**5. Seminários:** Apresentações com ou sem uso de slides; Avaliação de conteúdo, oratória, postura e trabalho em equipe.\n**6. Debates:** Temas polêmicos ou atuais; Avaliação de argumentação, escuta e respeito à opinião alheia.\n**7. Estudos de caso:** Resolução de problemas reais ou fictícios; Pode envolver escrita, discussão e proposição de soluções.\n**8. Produções textuais:** Redações (narrativas, dissertativas, resenhas, cartas, artigos); Criação de roteiros, peças teatrais ou diários de bordo.\n**9. Projetos interdisciplinares:** Envolvendo duas ou mais disciplinas; Produto final pode ser uma feira, uma exposição, um documentário etc.\n**10. Simulados:** Preparação para ENEM, vestibulares ou avaliações externas; Diagnóstico de aprendizagem.\n**11. Linha do tempo de aprendizagem:** Aluno registra o que aprendeu em cada etapa; Ferramenta visual para refletir sobre a trajetória de aprendizado.\n**12. Jogos e gamificação:** Quiz, Kahoot, jogos de tabuleiro ou desafios digitais; Avaliação lúdica de conteúdos.\n**13. Diários reflexivos:** Registros periódicos sobre o que foi aprendido e vivenciado; Incentiva metacognição.\n**14. Criação de conteúdo:** Podcasts, vídeos, blogs, posts de redes sociais educativos; Avaliação da criatividade, domínio do conteúdo e linguagem.\n**15. Prova Oral:** Instrumento avaliativo baseado na exposição verbal do aluno sobre conteúdos trabalhados em sala de aula, podendo ocorrer de forma individual ou em grupo. Avalia a compreensão conceitual, a clareza na comunicação, a capacidade de argumentação, o domínio do tema, a organização das ideias e a postura diante do público.",
+  articulacao: "O componente curricular {disciplina} será desenvolvido de forma articulada com os demais componentes da área de Gestão e Negócios, promovendo a integração de conhecimentos teóricos e práticos. Sempre que possível, serão planejadas atividades conjuntas, estudos de caso e situações-problema que favoreçam a interdisciplinaridade e a contextualização dos conteúdos, em diálogo com os segundos professores e com a equipe pedagógica. As adaptações e adequações curriculares serão realizadas conforme as necessidades educacionais dos estudantes, respeitando os princípios da educação inclusiva, com flexibilização de estratégias metodológicas, instrumentos de avaliação diferenciados, uso de recursos tecnológicos, apoio pedagógico e adequação de prazos, garantindo o acesso, a permanência e a aprendizagem significativa de todos os alunos, sem prejuízo do desenvolvimento das competências previstas para o componente. Tudo em conjunto com o segundo professor e regente de turma quando necessário.",
+  adaptacoes: "As adaptações e adequações curriculares serão realizadas conforme as necessidades educacionais dos estudantes, respeitando os princípios da educação inclusiva, com flexibilização de estratégias metodológicas, instrumentos de avaliação diferenciados, uso de recursos tecnológicos, apoio pedagógico e adequação de prazos, garantindo o acesso, a permanência e a aprendizagem significativa de todos os alunos, sem prejuízo do desenvolvimento das competências previstas para o componente. Tudo em conjunto com o segundo professor e regente de turma quando necessário.",
+  recuperacao: "**Art. 6º Portaria Nº 874 de 01/04/2025.** Entende-se por recuperação paralela a oferta de novas oportunidades de aprendizagens sucedidas de avaliação quando verificado que o nível de aprendizagem e desenvolvimento das habilidades forem insuficientes.\n**§ 1º.** A oferta de novas oportunidades de aprendizagem deverá ocorrer por meio da retomada pedagógica de conceitos, objetos de conhecimento, habilidades e competências não apropriados e/ ou desenvolvidos pelo estudante em determinado período letivo, sendo de responsabilidade da escola e dos professores o seu devido registro no diário de classe.\n**§ 2º.** É direito do estudante, fazer a recuperação paralela, mesmo aquele com resultado de avaliação igual ou acima da média, e é dever do professor ofertá-la a todos os estudantes, independente do rendimento obtido.\n**§ 3º.** Para a oferta de novas oportunidades de aprendizagem, o professor deverá aplicar instrumento diversificado de avaliação durante as aulas, antes do fechamento do trimestre/semestre, realizando o devido lançamento dos resultados no diário de classe.\n**§ 4º.** As atividades de recuperação paralela devem possuir o mesmo peso e grau de complexidade da que originou a necessidade de oferta de nova oportunidade de aprendizagem, prevalecendo o resultado maior obtido.\n**§ 6º.** Para cada avaliação realizada, independente do instrumento utilizado, deverá constar no professor on-line o registro da respectiva recuperação paralela.\n**Art. 7º.§10-** Os professores devem registrar no sistema Professor On-line o resultado das avaliações e recuperações em até 15 dias úteis após a sua aplicação.",
+  competenciaGeral: "Desenvolver conhecimentos e habilidades, destacando-se em Compreender a estrutura e o funcionamento das empresas e organizações, atuando nas rotinas dos vários departamentos, de modo a permitir o alcance dos objetivos organizacionais e empreendedores, de forma que se consiga acompanhar as estratégias mercadológicas e diagnosticar o retorno através do planejamento sistemático. E por fim, elaborar e interpretar relatórios, utilizando tecnologias apropriadas de informação e comunicação, compreendendo a dinâmica dos mercados, contribuindo para o crescimento empresarial sustentável agir com ética, responsabilidade e comprometimento.",
+  observacaoMetodologica: "A sequência dos conteúdos foi reorganizada pedagogicamente pelo professor, considerando a ementa do Curso Técnico em Administração do CEDUP Hermann Hering e a progressão lógica dos conhecimentos, em torno do Plano Financeiro de um negócio simulado.",
+  rodapeSequencia: "Art. 7º. Portaria Nº 874 de 01/04/2025 §4º- A periodicidade da postagem do plano de aula será de no máximo 30 dias, podendo, neste período, ser incluído mais de um planejamento a ser desenvolvido, de forma seqüencial, desde que um não sobreponha o outro.",
+};
+const PLANO2_CSS = `
+.plano-folha td.ct{text-align:center;vertical-align:middle;font-weight:700}
+.plano-folha tr{page-break-inside:avoid}
+.plano-folha .plano-rod{font-size:9pt;margin-top:8px}
+.plano2-ed label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#94a3b8}
+.plano2-ed input[type=text],.plano2-ed input[type=month],.plano2-ed textarea{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;width:100%;box-sizing:border-box;border-radius:6px}
+.plano2-ed textarea{min-height:90px;font-size:13px;line-height:1.4}
+`;
+const planoBaseTexto = (re) => { const r = PLANO_ADM_BASE.rows.find((x) => re.test(x.label)); return r ? r.texto : ""; };
+const brDeIso = (iso) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+const ultimoDiaDoMes = (aaaamm) => { const [a, m] = aaaamm.split("-").map(Number); return `${aaaamm}-${String(new Date(a, m, 0).getDate()).padStart(2, "0")}`; };
+const NOMES_MESES_PLANO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const nomeMesPlano = (aaaamm) => { const [a, m] = String(aaaamm || "").split("-"); return m ? `${NOMES_MESES_PLANO[Number(m) - 1]} de ${a}` : ""; };
+
+// lê/grava um documento do plano (por turma), sem mexer em nenhuma outra chave
+function useDocPlano(chave) {
+  const [salvo, setSalvo] = useState(undefined); // undefined = carregando; null = nada salvo
+  useEffect(() => {
+    let vivo = true;
+    setSalvo(undefined);
+    (async () => {
+      try { const r = await window.storage.get(chave, true); if (vivo) setSalvo(r ? JSON.parse(r.value) : null); }
+      catch { if (vivo) setSalvo(null); }
+    })();
+    return () => { vivo = false; };
+  }, [chave]);
+  const gravar = async (obj) => { await window.storage.set(chave, JSON.stringify(obj), true); setSalvo(obj); };
+  return [salvo, gravar];
+}
+
+// impressão A4 paisagem (mesma técnica do Plano Semestral): a folha vai para um portal no <body>
+function usePlanoImpressao(tituloDoc) {
+  const [imprimindo, setImprimindo] = useState(false);
+  useEffect(() => {
+    if (!imprimindo) return undefined;
+    const estilo = document.createElement("style");
+    estilo.textContent = "@media screen { #plano-print-root-wrap { display: none !important; } } @media print { @page { size: A4 landscape; margin: 10mm; } body > *:not(#plano-print-root-wrap) { display: none !important; } #plano-print-root-wrap { display: block !important; } }";
+    document.head.appendChild(estilo);
+    const original = document.title;
+    const t = setTimeout(() => {
+      document.title = `${tituloDoc} - ${sufixoDataHoraArquivo()}`;
+      window.print();
+      document.title = original;
+      if (estilo.parentNode) estilo.parentNode.removeChild(estilo);
+      setImprimindo(false);
+    }, 150);
+    return () => { clearTimeout(t); if (estilo.parentNode) estilo.parentNode.removeChild(estilo); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imprimindo]);
+  return [imprimindo, () => setImprimindo(true)];
+}
+
+function PlanoCabecalho() {
+  return (
+    <div className="plano-cab">
+      <img className="fl" src={PLANO_IMG_BRASAO} alt="" /><img className="lg" src={PLANO_IMG_CEDUP} alt="" />
+      <div>
+        <b>ESTADO DE SANTA CATARINA</b><br /><b>SECRETARIA DE ESTADO DA EDUCAÇÃO</b><br /><b>CRE – COORDENADORIA REGIONAL DE EDUCAÇÃO</b><br />
+        <b>CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING</b><br />Rua Benjamin Constant, 857, Escola Agrícola, CEP 89037-501.<br />
+        Email: <u style={{ color: "#0563c1" }}>ceduphh@sed.sc.gov.br</u> &nbsp;Fone: 473378-8610
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Plano Anual ----------------
+const BLOCOS_ANUAIS_PADRAO = [
+  { conceitos: "**Apresentação da plataforma e formação dos grupos**\nApresentação do projeto, da plataforma e do cronograma; formação das equipes e escolha do negócio.", habilidades: "Compreender o objetivo do planejamento financeiro; organizar-se em equipe e planejar as etapas do trabalho.", objeto: "Planejamento financeiro de um negócio; funções da Administração Financeira; organização do projeto.", t: 1 },
+  { conceitos: "**Bloco 1 — Investimento Inicial**\nMódulos 1 a 4: Investimentos Fixos; Capital de Giro; Investimentos Pré-Operacionais; Investimento Total.", habilidades: "Identificar e dimensionar os recursos necessários para iniciar um negócio; utilizar planilhas e sistemas para organizar as informações financeiras.", objeto: "Investimento inicial: investimentos fixos, capital de giro, gastos pré-operacionais e investimento total.", t: 1 },
+  { conceitos: "**Bloco 2 — Receitas e Custos**\nMódulos 5 a 9: Faturamento Mensal; Custo Unitário de Matéria-Prima; Custos de Comercialização; CMD/CMV; Mão de Obra.", habilidades: "Estimar receitas e custos variáveis de produtos e serviços; calcular preço, margem e custo da mão de obra.", objeto: "Faturamento, custos variáveis, custo da mercadoria/produto vendido (CMV/CMD), impostos e encargos sobre a mão de obra.", t: 1 },
+  { conceitos: "**Bloco 3 — Custos Fixos**\nMódulos 10 e 11: Depreciação; Custos Fixos Mensais.", habilidades: "Calcular a depreciação dos bens; levantar e classificar os custos e despesas fixas do negócio.", objeto: "Depreciação, custos e despesas fixas, ponto de equilíbrio.", t: 2 },
+  { conceitos: "**Bloco 4 — Resultado e Viabilidade**\nCapacidade de produção/atendimento; Análise da DRE; Análise de Indicadores.", habilidades: "Elaborar e interpretar a DRE e os indicadores de viabilidade (resultado, margem, prazo de retorno do investimento); avaliar a capacidade de produção ou atendimento.", objeto: "Demonstração do Resultado, indicadores de viabilidade, retorno do investimento e capacidade.", t: 2 },
+  { conceitos: "**Cenários e Fluxo de Caixa**\nAnálise de cenários (e se…) e fluxo de caixa projetado.", habilidades: "Simular cenários e avaliar seus efeitos no resultado e no caixa; interpretar o fluxo de caixa.", objeto: "Análise de cenários, fluxo de caixa e tomada de decisão.", t: 2 },
+  { conceitos: "**Apresentações finais**\nApresentação do plano financeiro de cada equipe.", habilidades: "Comunicar resultados de forma clara, com linguagem técnica; argumentar e receber avaliação dos colegas.", objeto: "Apresentação e defesa do plano financeiro; autoavaliação e avaliação entre pares.", t: 3 },
+];
+function planoAnualPadrao(turma) {
+  const hdr = { ...PLANO_ADM_BASE.hdr, turma: turma.nome || PLANO_ADM_BASE.hdr.turma, professor: turma.professor || PLANO_ADM_BASE.hdr.professor };
+  const habilidades = planoBaseTexto(/HABILIDADES/);
+  return {
+    periodo: String(new Date().getFullYear()), curso: hdr.curso, professor: hdr.professor, area: "GESTÃO & NEGÓCIO", turma: hdr.turma,
+    aulas: hdr.aulas ? `${hdr.aulas} aulas semanais` : "", componente: hdr.disciplina,
+    objetivoGeral: "Desenvolver nos estudantes competências técnicas, operacionais e comportamentais relacionadas à Administração Financeira, por meio do planejamento financeiro de um negócio simulado (Plano Financeiro), integrando teoria e prática, com atitudes éticas e responsáveis.",
+    competenciasBncc: PLANO2_TEXTOS.competenciasBncc,
+    competenciasArea: habilidades,
+    blocos: BLOCOS_ANUAIS_PADRAO.map((b) => ({ conceitos: b.conceitos, habilidades: b.habilidades, objeto: b.objeto, t1: b.t === 1, t2: b.t === 2, t3: b.t === 3 })),
+    articulacao: PLANO2_TEXTOS.articulacao.replace("{disciplina}", "Administração Financeira"),
+    projetos: "Projeto interdisciplinar: Plano Financeiro de um negócio simulado, desenvolvido pelas equipes ao longo do período.",
+    metodologia: planoBaseTexto(/METODOLOGIA/), observacoes: "",
+    avaliacao: PLANO2_TEXTOS.avaliacaoAnual, referencias: "",
+    local: `Blumenau, ${new Date().toLocaleDateString("pt-BR")}.`,
+  };
+}
+function PlanoAnualFolha({ d }) {
+  const L = (rot, conteudo) => <tr><td className="lb">{rot}</td><td colSpan={6} className="j">{conteudo}</td></tr>;
+  const F = (rot, texto) => (<><tr><td className="lb ct" colSpan={7}>{rot}</td></tr><tr><td colSpan={7} className="j"><PlanoParas texto={texto} /></td></tr></>);
+  const X = (v) => <td className="ct">{v ? "X" : ""}</td>;
+  return (
+    <div className="plano-folha">
+      <PlanoCabecalho />
+      <div className="plano-tit">PLANEJAMENTO ANUAL – {d.periodo}<br />CURSO: {d.curso}</div>
+      <table>
+        <colgroup><col style={{ width: "17%" }} /><col style={{ width: "13%" }} /><col style={{ width: "27%" }} /><col style={{ width: "28%" }} /><col style={{ width: "5%" }} /><col style={{ width: "5%" }} /><col style={{ width: "5%" }} /></colgroup>
+        <tbody>
+          {L("Professor(a):", <b>{d.professor}</b>)}
+          {L("Área(s) do Conhecimento:", <b>{d.area}</b>)}
+          {L("Turma(s):", <b>{d.turma}</b>)}
+          {L("Nº aulas semanais:", <b>{d.aulas}</b>)}
+          {L("COMPONENTE CURRICULAR", <b>{d.componente}</b>)}
+          {L("OBJETIVO GERAL DO COMPONENTE", <PlanoParas texto={d.objetivoGeral} />)}
+          {L("COMPETÊNCIAS GERAIS DA BNCC", <PlanoParas texto={d.competenciasBncc} />)}
+          {L("COMPETÊNCIAS ESPECÍFICAS DA ÁREA", <PlanoParas texto={d.competenciasArea} />)}
+          <tr><td className="lb ct" colSpan={2} rowSpan={2}>CONCEITOS ESTRUTURANTES DA ÁREA</td><td className="lb ct" rowSpan={2}>HABILIDADES</td><td className="lb ct" rowSpan={2}>OBJETO DE CONHECIMENTO</td><td className="lb ct" colSpan={3}>TRIMESTRE</td></tr>
+          <tr><td className="lb ct">1º</td><td className="lb ct">2º</td><td className="lb ct">3º</td></tr>
+          {(d.blocos || []).filter((b) => b.conceitos || b.habilidades || b.objeto).map((b, i) => (
+            <tr key={i}><td colSpan={2} className="j"><PlanoParas texto={b.conceitos} /></td><td className="j"><PlanoParas texto={b.habilidades} /></td><td className="j"><PlanoParas texto={b.objeto} /></td>{X(b.t1)}{X(b.t2)}{X(b.t3)}</tr>
+          ))}
+          {F("PLANO DE ARTICULAÇÃO COM SEGUNDOS PROFESSORES, ADAPTAÇÕES/ADEQUAÇÕES CURRICULARES", d.articulacao)}
+          {d.projetos && d.projetos.trim() && F("PROJETOS INTEGRADORES", d.projetos)}
+          {F("METODOLOGIA", d.metodologia)}
+          {d.observacoes && d.observacoes.trim() && F("OBSERVAÇÕES GERAIS", d.observacoes)}
+          {F("AVALIAÇÃO", d.avaliacao)}
+          {F("REFERÊNCIAS BIBLIOGRÁFICAS", d.referencias)}
+        </tbody>
+      </table>
+      <p className="plano-loc">{d.local}</p>
+    </div>
+  );
+}
+function CampoTxt({ rot, valor, onChange, linhas }) {
+  return <label>{rot}<textarea value={valor || ""} onChange={(e) => onChange(e.target.value)} style={linhas ? { minHeight: linhas * 22 } : undefined} /></label>;
+}
+function PlanoAnualEditor({ turma, salvo, gravar }) {
+  const [d, setD] = useState(() => ({ ...planoAnualPadrao(turma), ...(salvo || {}) }));
+  const [msg, setMsg] = useState("");
+  const set = (k, v) => setD((o) => ({ ...o, [k]: v }));
+  const setBloco = (i, k, v) => setD((o) => ({ ...o, blocos: o.blocos.map((b, j) => (j === i ? { ...b, [k]: v } : b)) }));
+  const [imprimindo, imprimir] = usePlanoImpressao(`Plano Anual ${d.periodo} - ${d.componente} - ${d.turma}`);
+  const btn = "text-xs font-semibold border border-slate-600 text-slate-200 px-3 py-2 rounded-md hover:bg-slate-800";
+  const salvar = async () => { try { await gravar({ ...d, atualizadoEm: new Date().toISOString() }); setMsg("Salvo nesta turma."); } catch { setMsg("Não foi possível salvar agora. Tente de novo."); } };
+  const voltarBase = () => { if (!window.confirm("Voltar ao texto-base? As edições serão perdidas na tela até você salvar de novo.")) return; setD(planoAnualPadrao(turma)); setMsg("Texto-base restaurado. Salve para gravar."); };
+  const portal = imprimindo ? createPortal(<div id="plano-print-root-wrap"><PlanoAnualFolha d={d} /></div>, document.body) : null;
+  return (
+    <div className="plano2-ed">
+      <style>{PLANO_CSS}{PLANO2_CSS}</style>
+      {!salvo && <div className="text-xs text-sky-300 bg-sky-950/30 border border-sky-500/30 rounded-md p-2.5 mb-3">Plano ainda não salvo: os campos vieram do seu Plano Semestral-base e das etapas do Projeto (sessões dos slides). Revise, ajuste os trimestres e salve.</div>}
+      <p className="text-sm text-slate-400 mb-3">Planejamento Anual no modelo do CEDUP. Os blocos seguem as etapas do Projeto e podem ser editados, acrescentados ou removidos. Cada linha vira um parágrafo; <b>**texto**</b> vira negrito.</p>
+      <Card className="p-4 mb-3">
+        <div className="plano-campos">
+          <label>Período (ano)<input type="text" value={d.periodo} onChange={(e) => set("periodo", e.target.value)} /></label>
+          <label>Curso<input type="text" value={d.curso} onChange={(e) => set("curso", e.target.value)} /></label>
+          <label>Turma(s)<input type="text" value={d.turma} onChange={(e) => set("turma", e.target.value)} /></label>
+          <label>Nº aulas semanais<input type="text" value={d.aulas} onChange={(e) => set("aulas", e.target.value)} /></label>
+          <label>Professor(a)<input type="text" value={d.professor} onChange={(e) => set("professor", e.target.value)} /></label>
+          <label>Componente<input type="text" value={d.componente} onChange={(e) => set("componente", e.target.value)} /></label>
+          <label>Local e data<input type="text" value={d.local} onChange={(e) => set("local", e.target.value)} /></label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={voltarBase} className={btn}>Voltar ao texto-base</button>
+          <button onClick={salvar} className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-md">Salvar nesta turma</button>
+          <button onClick={imprimir} className="text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-md flex items-center gap-1.5"><Printer size={13} /> Imprimir / Salvar PDF</button>
+          {msg && <span className="text-xs text-emerald-400" role="status">{msg}</span>}
+        </div>
+        <details className="mt-3">
+          <summary className="cursor-pointer font-bold text-sm text-slate-200">Editar os textos e os blocos</summary>
+          <div className="space-y-3 mt-3">
+            <CampoTxt rot="Objetivo geral do componente" valor={d.objetivoGeral} onChange={(v) => set("objetivoGeral", v)} />
+            <CampoTxt rot="Competências gerais da BNCC" valor={d.competenciasBncc} onChange={(v) => set("competenciasBncc", v)} linhas={6} />
+            <CampoTxt rot="Competências específicas da área" valor={d.competenciasArea} onChange={(v) => set("competenciasArea", v)} />
+            <div className="font-bold text-sm text-slate-200 pt-2">Blocos de conteúdo (etapas do Projeto)</div>
+            {d.blocos.map((b, i) => (
+              <div key={i} className="border border-slate-700 rounded-lg p-3 space-y-2">
+                <div className="flex items-center gap-3 text-xs text-slate-300">
+                  <b>Bloco {i + 1}</b>
+                  {["t1", "t2", "t3"].map((k, n) => <label key={k} className="!flex-row items-center gap-1 !text-xs !text-slate-300"><input type="checkbox" checked={!!b[k]} onChange={(e) => setBloco(i, k, e.target.checked)} /> {n + 1}º trimestre</label>)}
+                  <button onClick={() => setD((o) => ({ ...o, blocos: o.blocos.filter((_, j) => j !== i) }))} className="ml-auto text-rose-300 hover:text-rose-200">remover bloco</button>
+                </div>
+                <CampoTxt rot="Conceitos estruturantes" valor={b.conceitos} onChange={(v) => setBloco(i, "conceitos", v)} />
+                <CampoTxt rot="Habilidades" valor={b.habilidades} onChange={(v) => setBloco(i, "habilidades", v)} />
+                <CampoTxt rot="Objeto de conhecimento" valor={b.objeto} onChange={(v) => setBloco(i, "objeto", v)} />
+              </div>
+            ))}
+            <button onClick={() => setD((o) => ({ ...o, blocos: [...o.blocos, { conceitos: "", habilidades: "", objeto: "", t1: false, t2: false, t3: false }] }))} className={btn}>+ Adicionar bloco</button>
+            <CampoTxt rot="Plano de articulação, adaptações e adequações curriculares" valor={d.articulacao} onChange={(v) => set("articulacao", v)} />
+            <CampoTxt rot="Projetos integradores (opcional)" valor={d.projetos} onChange={(v) => set("projetos", v)} />
+            <CampoTxt rot="Metodologia" valor={d.metodologia} onChange={(v) => set("metodologia", v)} />
+            <CampoTxt rot="Observações gerais (opcional)" valor={d.observacoes} onChange={(v) => set("observacoes", v)} />
+            <CampoTxt rot="Avaliação" valor={d.avaliacao} onChange={(v) => set("avaliacao", v)} linhas={6} />
+            <CampoTxt rot="Referências bibliográficas (preencha com as da sua ementa)" valor={d.referencias} onChange={(v) => set("referencias", v)} />
+          </div>
+        </details>
+      </Card>
+      <div className="plano-wrap"><PlanoAnualFolha d={d} /></div>
+      {portal}
+    </div>
+  );
+}
+function PlanoAnualPPF({ turma }) {
+  const [salvo, gravar] = useDocPlano(`planos_anual_${turma.id}`);
+  if (salvo === undefined) return <LoadingScreen />;
+  return <PlanoAnualEditor key={turma.id} turma={turma} salvo={salvo} gravar={gravar} />;
+}
+
+// ---------------- Sequência Didática (plano de aula mensal) ----------------
+function sequenciaPadrao(turma, mes, semestralSalvo, cronograma) {
+  const idx = (re) => PLANO_ADM_BASE.rows.findIndex((r) => re.test(r.label));
+  const sem = (re) => { const i = idx(re); return (semestralSalvo && Array.isArray(semestralSalvo.textos) && typeof semestralSalvo.textos[i] === "string") ? semestralSalvo.textos[i] : (PLANO_ADM_BASE.rows[i] ? PLANO_ADM_BASE.rows[i].texto : ""); };
+  const hdr = { ...PLANO_ADM_BASE.hdr, turma: turma.nome || PLANO_ADM_BASE.hdr.turma, professor: turma.professor || PLANO_ADM_BASE.hdr.professor, ...((semestralSalvo && semestralSalvo.hdr) || {}) };
+  const inicio = `${mes}-01`; const fim = ultimoDiaDoMes(mes);
+  const linhas = ((cronograma && cronograma.linhas) || []).filter((l) => l.dataEntrega && l.dataEntrega >= inicio && l.dataEntrega <= fim).sort((a, b) => a.dataEntrega.localeCompare(b.dataEntrega));
+  return {
+    id: mes, mes, inicio, fim, curso: hdr.curso, professor: hdr.professor, area: "GESTÃO & NEGÓCIO", turma: hdr.turma, aulas: hdr.aulas, componente: hdr.disciplina,
+    objetos: sem(/OBJETO/), habilidades: sem(/HABILIDADES/),
+    competenciaGeral: PLANO2_TEXTOS.competenciaGeral, observacaoMetodologica: PLANO2_TEXTOS.observacaoMetodologica,
+    objetivo: linhas.length ? linhas.map((l) => l.etapa).join("\n") : sem(/BASES/),
+    metodologia: sem(/METODOLOGIA/), recursos: sem(/RECURSOS/), instrumentos: sem(/INSTRUMENTOS/),
+    datasAvaliacao: linhas.map((l) => `${brDeIso(l.dataEntrega)} — ${l.etapa} (entrega)`).join("\n"),
+    recuperacao: PLANO2_TEXTOS.recuperacao, adaptacoes: PLANO2_TEXTOS.adaptacoes, referencias: "",
+    status: "Pendente",
+  };
+}
+function SequenciaFolha({ d }) {
+  const L = (rot, conteudo) => <tr><td className="lb">{rot}</td><td colSpan={3} className="j">{conteudo}</td></tr>;
+  const P = (t) => <PlanoParas texto={t} />;
+  return (
+    <div className="plano-folha">
+      <PlanoCabecalho />
+      <div className="plano-tit">SEQUÊNCIA DIDÁTICA PÓS-MÉDIO PERÍODO DE: {brDeIso(d.inicio)} A {brDeIso(d.fim)}. CURSO: {d.curso}</div>
+      <table>
+        <colgroup><col style={{ width: "20%" }} /><col style={{ width: "46%" }} /><col style={{ width: "12%" }} /><col style={{ width: "22%" }} /></colgroup>
+        <tbody>
+          {L("Professor (a):", d.professor)}{L("Área(s) do Conhecimento:", d.area)}{L("Turma(s):", d.turma)}{L("Nº aulas semanais:", d.aulas)}{L("COMPONENTE CURRICULAR", d.componente)}
+          {L("OBJETOS DE CONHECIMENTO", P(d.objetos))}{L("HABILIDADES", P(d.habilidades))}
+          {L("COMPETÊNCIA GERAL DA UNIDADE CURRICULAR", P(d.competenciaGeral))}{L("OBSERVAÇÃO METODOLÓGICA", P(d.observacaoMetodologica))}
+          {L("OBJETIVO DE APRENDIZAGEM", P(d.objetivo))}{L("METODOLOGIA DE ENSINO APRENDIZAGEM", P(d.metodologia))}{L("RECURSOS UTILIZADOS", P(d.recursos))}
+          <tr><td className="lb">INSTRUMENTOS DIVERSIFICADOS DE AVALIAÇÃO</td><td colSpan={2} className="j">{P(d.instrumentos)}</td><td><p><b>DATAS PREVISTAS DE AVALIAÇÕES e RECUPERAÇÕES:</b></p>{P(d.datasAvaliacao)}</td></tr>
+          {L("RECUPERAÇÃO PARALELA DE APRENDIZAGEM", P(d.recuperacao))}{L("ADAPTAÇÕES E OBSERVAÇÕES", P(d.adaptacoes))}{L("REFERÊNCIAS BIBLIOGRÁFICAS", P(d.referencias))}
+        </tbody>
+      </table>
+      <p className="plano-rod">{planoMd(PLANO2_TEXTOS.rodapeSequencia)}</p>
+    </div>
+  );
+}
+function SequenciaEditor({ d: inicial, aoSalvar, aoVoltar }) {
+  const [d, setD] = useState(inicial);
+  const [msg, setMsg] = useState("");
+  const set = (k, v) => setD((o) => ({ ...o, [k]: v }));
+  const [imprimindo, imprimir] = usePlanoImpressao(`SD - ${d.componente} - ${brDeIso(d.inicio)} a ${brDeIso(d.fim)}`);
+  const portal = imprimindo ? createPortal(<div id="plano-print-root-wrap"><SequenciaFolha d={d} /></div>, document.body) : null;
+  const salvar = async () => { try { await aoSalvar({ ...d, atualizadoEm: new Date().toISOString() }); setMsg("Sequência didática salva."); } catch { setMsg("Não foi possível salvar agora. Tente de novo."); } };
+  return (
+    <div className="plano2-ed">
+      <style>{PLANO_CSS}{PLANO2_CSS}</style>
+      <button onClick={aoVoltar} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-3"><ArrowLeft size={15} /> Voltar à lista</button>
+      <Card className="p-4 mb-3">
+        <div className="plano-campos">
+          <label>Início<input type="text" value={d.inicio} onChange={(e) => set("inicio", e.target.value)} /></label>
+          <label>Fim<input type="text" value={d.fim} onChange={(e) => set("fim", e.target.value)} /></label>
+          <label>Curso<input type="text" value={d.curso} onChange={(e) => set("curso", e.target.value)} /></label>
+          <label>Turma(s)<input type="text" value={d.turma} onChange={(e) => set("turma", e.target.value)} /></label>
+          <label>Nº aulas semanais<input type="text" value={d.aulas} onChange={(e) => set("aulas", e.target.value)} /></label>
+          <label>Professor(a)<input type="text" value={d.professor} onChange={(e) => set("professor", e.target.value)} /></label>
+          <label>Componente<input type="text" value={d.componente} onChange={(e) => set("componente", e.target.value)} /></label>
+          <label>Situação<input type="text" value={d.status} onChange={(e) => set("status", e.target.value)} /></label>
+        </div>
+        <div className="text-[11px] text-slate-500 mb-2">Datas no formato aaaa-mm-dd. O objetivo de aprendizagem e as datas vêm das etapas do cronograma da turma neste período.</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={salvar} className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-md">Salvar nesta turma</button>
+          <button onClick={imprimir} className="text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-md flex items-center gap-1.5"><Printer size={13} /> Imprimir / Salvar PDF</button>
+          {msg && <span className="text-xs text-emerald-400" role="status">{msg}</span>}
+        </div>
+        <details className="mt-3">
+          <summary className="cursor-pointer font-bold text-sm text-slate-200">Editar os textos dos campos</summary>
+          <div className="space-y-3 mt-3">
+            <CampoTxt rot="Objetos de conhecimento" valor={d.objetos} onChange={(v) => set("objetos", v)} />
+            <CampoTxt rot="Habilidades" valor={d.habilidades} onChange={(v) => set("habilidades", v)} />
+            <CampoTxt rot="Competência geral da unidade curricular" valor={d.competenciaGeral} onChange={(v) => set("competenciaGeral", v)} />
+            <CampoTxt rot="Observação metodológica" valor={d.observacaoMetodologica} onChange={(v) => set("observacaoMetodologica", v)} />
+            <CampoTxt rot="Objetivo de aprendizagem" valor={d.objetivo} onChange={(v) => set("objetivo", v)} />
+            <CampoTxt rot="Metodologia de ensino aprendizagem" valor={d.metodologia} onChange={(v) => set("metodologia", v)} />
+            <CampoTxt rot="Recursos utilizados" valor={d.recursos} onChange={(v) => set("recursos", v)} />
+            <CampoTxt rot="Instrumentos diversificados de avaliação" valor={d.instrumentos} onChange={(v) => set("instrumentos", v)} />
+            <CampoTxt rot="Datas previstas de avaliações e recuperações" valor={d.datasAvaliacao} onChange={(v) => set("datasAvaliacao", v)} />
+            <CampoTxt rot="Recuperação paralela de aprendizagem" valor={d.recuperacao} onChange={(v) => set("recuperacao", v)} linhas={6} />
+            <CampoTxt rot="Adaptações e observações" valor={d.adaptacoes} onChange={(v) => set("adaptacoes", v)} />
+            <CampoTxt rot="Referências bibliográficas (preencha com as da sua ementa)" valor={d.referencias} onChange={(v) => set("referencias", v)} />
+          </div>
+        </details>
+      </Card>
+      <div className="plano-wrap"><SequenciaFolha d={d} /></div>
+      {portal}
+    </div>
+  );
+}
+function SequenciaDidaticaPPF({ turma }) {
+  const [lista, gravarLista] = useDocPlano(`planos_sd_${turma.id}`);
+  const [semestral] = useDocPlano(`planos_${turma.id}`);
+  const [cronograma] = useSharedObject(`cronograma_${turma.id}`, null);
+  const [editando, setEditando] = useState(null);
+  const [novoMes, setNovoMes] = useState("");
+  const [msg, setMsg] = useState("");
+  if (lista === undefined || semestral === undefined || cronograma === undefined) return <LoadingScreen />;
+  const planos = (Array.isArray(lista) ? lista : []).slice().sort((a, b) => String(a.mes).localeCompare(String(b.mes)));
+  const salvarUm = async (p) => { const sem = planos.filter((x) => x.id !== p.id); await gravarLista([...sem, p]); };
+  if (editando) return <SequenciaEditor key={editando.id} d={editando} aoSalvar={salvarUm} aoVoltar={() => setEditando(null)} />;
+  const criar = () => {
+    if (!/^\d{4}-\d{2}$/.test(novoMes)) { setMsg("Escolha o mês."); return; }
+    if (planos.some((p) => p.mes === novoMes)) { setMsg(`Já existe a sequência de ${nomeMesPlano(novoMes)}.`); return; }
+    setMsg(""); setEditando(sequenciaPadrao(turma, novoMes, semestral, cronograma));
+  };
+  const excluir = async (p) => { if (!window.confirm(`Excluir a sequência didática de ${nomeMesPlano(p.mes)}?`)) return; await gravarLista(planos.filter((x) => x.id !== p.id)); };
+  return (
+    <div className="plano2-ed">
+      <style>{PLANO2_CSS}</style>
+      {!semestral && <div className="text-xs text-amber-300 bg-amber-950/20 border border-amber-500/30 rounded-md p-2.5 mb-3">Dica: salve primeiro o Plano Semestral desta turma — a sequência didática herda dele os campos comuns (objetos, habilidades, metodologia, instrumentos).</div>}
+      <Card className="p-0 overflow-x-auto">
+        <div className="px-4 py-3 border-b border-slate-700 flex flex-wrap items-center gap-2">
+          <div className="font-bold text-slate-100">Sequências didáticas (plano de aula)</div>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <input type="month" value={novoMes} onChange={(e) => setNovoMes(e.target.value)} aria-label="Mês da nova sequência" style={{ width: "auto" }} />
+            <button onClick={criar} className="text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900 px-3 py-2 rounded-md">Nova sequência didática</button>
+          </div>
+        </div>
+        {msg && <div className="px-4 py-2 text-xs text-amber-300">{msg}</div>}
+        <table className="w-full text-sm">
+          <thead><tr className="text-left text-[11px] uppercase text-slate-500 border-b border-slate-700"><th className="py-2 px-3">Mês</th><th className="py-2 px-3">Período</th><th className="py-2 px-3">Situação</th><th className="py-2 px-3" /></tr></thead>
+          <tbody>
+            {planos.length === 0 && <tr><td colSpan={4} className="py-4 px-3 text-slate-500">Nenhuma sequência didática ainda. Escolha o mês e clique em "Nova sequência didática".</td></tr>}
+            {planos.map((p) => (
+              <tr key={p.id} className="border-b border-slate-800 last:border-0">
+                <td className="py-2.5 px-3 text-slate-200 font-semibold">{nomeMesPlano(p.mes)}</td>
+                <td className="py-2.5 px-3 text-slate-400">{brDeIso(p.inicio)} a {brDeIso(p.fim)}</td>
+                <td className="py-2.5 px-3 text-slate-400">{p.status || "—"}</td>
+                <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                  <button onClick={() => setEditando(p)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">Abrir / imprimir</button>
+                  <button onClick={() => excluir(p)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-rose-300 hover:border-rose-500 ml-2">Excluir</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
     </div>
   );
 }

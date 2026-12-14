@@ -1,4 +1,4 @@
-// build: 20261215_10h00 Tutoriais do professor: Hoje e correções, Notas automáticas e Ajuste geral
+// build: 20261215_10h30 Cronograma: modalidade Pós-médio (semestral) ou EMIEP (anual) por trimestres
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -518,7 +518,39 @@ const addDiasISO = (isoDate, n) => {
   return d.toISOString().slice(0, 10);
 };
 
-function calcularCronograma(dataInicioS1, horaInicioS1) {
+// Modalidade da turma: "semestral" (Pós-médio — as 8 semanas seguidas, como sempre foi) ou
+// "anual" (EMIEP — as etapas se distribuem pelos 3 trimestres do Plano Anual: 1º = etapas 1 a 3,
+// 2º = etapas 4 a 6, 3º = etapa 7; cada trimestre começa na data informada pelo professor).
+const MODALIDADES_CRONOGRAMA = { semestral: "Pós-médio (semestral)", anual: "EMIEP (anual)" };
+const TRIMESTRE_DA_ETAPA = { 1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 6: 2, 7: 3 };
+// Sugestão automática (editável): cada trimestre ≈ 13 semanas depois do anterior.
+function trimestresSugeridos(dataInicioS1, horaInicioS1) {
+  if (!dataInicioS1) return { t2: { data: "", hora: HORARIO_CRONOGRAMA_PADRAO }, t3: { data: "", hora: HORARIO_CRONOGRAMA_PADRAO } };
+  return {
+    t2: { data: addDiasISO(dataInicioS1, 91), hora: horaInicioS1 || HORARIO_CRONOGRAMA_PADRAO },
+    t3: { data: addDiasISO(dataInicioS1, 182), hora: horaInicioS1 || HORARIO_CRONOGRAMA_PADRAO },
+  };
+}
+function calcularCronograma(dataInicioS1, horaInicioS1, modalidade = "semestral", trimestres = null) {
+  if (modalidade === "anual") {
+    const tri = trimestres || trimestresSugeridos(dataInicioS1, horaInicioS1);
+    const inicioTri = { 1: { data: dataInicioS1, hora: horaInicioS1 }, 2: tri.t2, 3: tri.t3 };
+    const semNoTri = { 1: 0, 2: 0, 3: 0 };
+    let cursor = dataInicioS1;
+    return ETAPAS_CRONOGRAMA_BASE.map((et) => {
+      const t = TRIMESTRE_DA_ETAPA[et.ordem];
+      const primeira = semNoTri[t] === 0;
+      const inicio = primeira ? (inicioTri[t].data || cursor) : cursor;
+      const horaIni = primeira ? (inicioTri[t].hora || HORARIO_CRONOGRAMA_PADRAO) : HORARIO_CRONOGRAMA_PADRAO;
+      const entrega = addDiasISO(inicio, et.dias);
+      cursor = entrega;
+      semNoTri[t] += 1;
+      return {
+        ordem: et.ordem, semana: `${t}º trim. · ${et.semana}`,
+        etapa: et.etapa, dataInicio: inicio, horaInicio: horaIni, dataEntrega: entrega, horaEntrega: HORARIO_CRONOGRAMA_PADRAO, manual: false,
+      };
+    });
+  }
   let cursor = dataInicioS1;
   return ETAPAS_CRONOGRAMA_BASE.map((et, i) => {
     const inicio = i === 0 ? dataInicioS1 : cursor;
@@ -1605,6 +1637,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Cronograma › nova escolha de Modalidade da turma: Pós-médio (semestral) ou EMIEP (anual). No semestral nada muda. No anual, você informa o início de cada trimestre (o 2º e o 3º já vêm sugeridos, com 13 semanas de intervalo, e podem ser editados) e as etapas se distribuem como no Plano Anual: 1º trimestre = Apresentação, Bloco 1 e Bloco 2; 2º = Bloco 3, Bloco 4 e Cenários e Fluxo de Caixa; 3º = Apresentações finais. Trocar a modalidade não altera nada até você clicar em Recalcular tudo. Cronogramas já existentes continuam semestrais.",
     "Tutoriais do professor: 3 vídeos novos, com a voz Alex e dados fictícios — Hoje e correções, Notas automáticas e Ajuste geral. Aparecem em Tutoriais e no botão \"Assistir tutorial\" do cabeçalho de cada tela.",
     "Início › o cabeçalho \"Sobre esta tela\" foi retirado da tela Início (os vídeos continuam em cada passo da Configuração inicial).",
     "Manuais do Professor e do Aluno › cabeçalho oficial ajustado em todas as páginas: brasão do Estado à esquerda, texto centralizado e logotipo do CEDUP à direita (PDF publicado e versão Word).",
@@ -2048,7 +2081,7 @@ const BKP = "Antes de aplicar, faça o Backup geral.";
 const CABECALHOS_PROF = {
   turmas: { serve: "Criar turmas, importar a lista oficial de alunos (PDF do Professor Online) e abrir a turma para acompanhar as equipes.", quando: "No início do ano/semestre e sempre que entrar ou sair aluno.", como: "Crie a turma → abra o card → \"Lista oficial de alunos\" → \"Importar lista (PDF)\" → confira a prévia e confirme a importação.", cuidado: "Excluir turma envia para a Lixeira; mesmo assim faça o Backup geral antes de mexer em turmas.", videos: ["prof-config-1-criar-turma", "prof-config-2-importar-lista"] },
   alunosEmpresas: { serve: "Conferir quem está em cada empresa (equipe) e gerenciar os usuários da turma.", quando: "Depois de importar a lista e sempre que houver troca de integrantes.", como: "Em \"Integrantes por empresa\" confira alunos e gestor; em \"Usuários\" escolha a turma e veja os acessos.", cuidado: "Alterações de integrantes mudam quem acessa a empresa. " + BKP, videos: ["prof-config-3-conferir-integrantes"] },
-  cronograma: { serve: "Definir as datas e os prazos das 7 etapas e a diretriz de cada semana.", quando: "Antes de liberar a turma e quando houver mudança de calendário.", como: "Informe data e horário de início da Semana 1 → \"Calcular cronograma\". Para refazer tudo use \"Recalcular tudo\". Em \"Diretriz da semana\" registre o foco semanal.", cuidado: "Recalcular altera os prazos que os alunos veem. " + BKP, videos: ["prof-config-4-cronograma"] },
+  cronograma: { serve: "Definir as datas e os prazos das 7 etapas e a diretriz de cada semana, conforme a modalidade da turma (Pós-médio semestral ou EMIEP anual).", quando: "Antes de liberar a turma e quando houver mudança de calendário.", como: "Escolha a modalidade. No semestral, informe data e horário de início da Semana 1; no anual, informe o início de cada trimestre (o 2º e o 3º vêm sugeridos). Depois use \"Calcular cronograma\" ou \"Recalcular tudo\". Em \"Diretriz da semana\" registre o foco semanal.", cuidado: "Mudar a modalidade ou as datas só altera os prazos quando você recalcula. " + BKP, videos: ["prof-config-4-cronograma"] },
   parametros: { serve: "Revisar itens esperados e referências de mercado de cada segmento (ex.: Padaria / confeitaria), inclusive o prazo de referência da viabilidade (anos).", quando: "Antes de iniciar a turma e quando surgir novo segmento ou valores desatualizados.", como: "Escolha o segmento; em \"Itens esperados\" ajuste a lista; em \"Referências\" revise os valores e o prazo de viabilidade (faixa de 5 a 10 anos).", cuidado: "Mudanças valem para as análises das equipes daquele segmento. " + BKP, videos: ["prof-config-5-itens-referencias"] },
   hojeCorrecoes: { serve: "Mostrar o que precisa de ação hoje: entregas para corrigir e pendências das equipes.", quando: "No começo de cada aula ou dia de correção.", como: "Abra a pendência para ir direto à correção do módulo da equipe, dê o retorno e devolva ou aprove.", videos: ["prof-hoje-correcoes"] },
   liberarAjustes: { serve: "Liberar análise e ajustes: permitir que a equipe revise dados após o fechamento.", quando: "Quando uma equipe precisa corrigir algo depois de entregue/analisado.", como: "Escolha turma e equipe, selecione o que liberar e confirme; o sistema registra a liberação.", cuidado: "A liberação altera o que o aluno pode editar. Os módulos M1, M2, M3, M4 e M11 só devem ser alterados com sua autorização expressa." },
@@ -8997,6 +9030,9 @@ function CronogramaTurmaCard({ turmaId, turmaNome, professor }) {
   const [cronograma, setCronograma] = useSharedObject(`cronograma_${turmaId}`, null);
   const [dataInicioS1, setDataInicioS1] = useState("");
   const [horaInicioS1, setHoraInicioS1] = useState(HORARIO_CRONOGRAMA_PADRAO);
+  const [modalidade, setModalidade] = useState("semestral");
+  const [tri, setTri] = useState(() => trimestresSugeridos("", HORARIO_CRONOGRAMA_PADRAO));
+  const [triEditado, setTriEditado] = useState(false);
   const [pendenteRecalculo, setPendenteRecalculo] = useState(false);
   const [prazosManuaisCount, setPrazosManuaisCount] = useState(0);
   const [propagando, setPropagando] = useState(false);
@@ -9006,8 +9042,13 @@ function CronogramaTurmaCard({ turmaId, turmaNome, professor }) {
     if (cronograma) {
       setDataInicioS1(cronograma.dataInicioS1);
       setHoraInicioS1(cronograma.horaInicioS1);
+      setModalidade(cronograma.modalidade || "semestral");
+      if (cronograma.trimestres) { setTri(cronograma.trimestres); setTriEditado(true); }
     }
-  }, [cronograma?.dataInicioS1, cronograma?.horaInicioS1]);
+  }, [cronograma?.dataInicioS1, cronograma?.horaInicioS1, cronograma?.modalidade, cronograma?.trimestres?.t2?.data, cronograma?.trimestres?.t3?.data]);
+
+  const trimestresAtuais = modalidade === "anual" ? tri : null;
+  const camposCron = (linhas) => ({ dataInicioS1, horaInicioS1, modalidade, trimestres: trimestresAtuais, linhas, atualizadoEm: Date.now() });
 
   useEffect(() => {
     if (!toast) return;
@@ -9039,28 +9080,40 @@ function CronogramaTurmaCard({ turmaId, turmaNome, professor }) {
 
   const calcularInicial = async () => {
     if (!dataInicioS1) return;
-    const linhas = calcularCronograma(dataInicioS1, horaInicioS1);
-    setCronograma({ dataInicioS1, horaInicioS1, linhas, atualizadoEm: Date.now() });
+    const linhas = calcularCronograma(dataInicioS1, horaInicioS1, modalidade, trimestresAtuais);
+    setCronograma(camposCron(linhas));
     await propagarEAvisar(linhas, "Cronograma calculado.");
   };
 
   const handleAlterarDataS1 = (novaData, novaHora) => {
     setDataInicioS1(novaData);
     setHoraInicioS1(novaHora);
+    if (!triEditado) setTri(trimestresSugeridos(novaData, novaHora));
+    setPendenteRecalculo(true);
+  };
+  const handleModalidade = (m) => {
+    if (m === modalidade) return;
+    setModalidade(m);
+    if (m === "anual" && !triEditado) setTri(trimestresSugeridos(dataInicioS1, horaInicioS1));
+    setPendenteRecalculo(true);
+  };
+  const handleTri = (chave, campo, valor) => {
+    setTri({ ...tri, [chave]: { ...tri[chave], [campo]: valor } });
+    setTriEditado(true);
     setPendenteRecalculo(true);
   };
 
   const recalcularTudo = async () => {
-    const linhas = calcularCronograma(dataInicioS1, horaInicioS1);
-    setCronograma({ dataInicioS1, horaInicioS1, linhas, atualizadoEm: Date.now() });
+    const linhas = calcularCronograma(dataInicioS1, horaInicioS1, modalidade, trimestresAtuais);
+    setCronograma(camposCron(linhas));
     setPendenteRecalculo(false);
-    await propagarEAvisar(linhas, "Cronograma recalculado a partir da nova data da Semana 1.");
+    await propagarEAvisar(linhas, "Cronograma recalculado com as datas e a modalidade informadas.");
   };
 
   const recalcularRespeitandoManuais = async () => {
-    const base = calcularCronograma(dataInicioS1, horaInicioS1);
+    const base = calcularCronograma(dataInicioS1, horaInicioS1, modalidade, trimestresAtuais);
     const novasLinhas = base.map((nova, i) => (cronograma.linhas[i]?.manual ? cronograma.linhas[i] : nova));
-    setCronograma({ dataInicioS1, horaInicioS1, linhas: novasLinhas, atualizadoEm: Date.now() });
+    setCronograma(camposCron(novasLinhas));
     setPendenteRecalculo(false);
     await propagarEAvisar(novasLinhas, "Semanas automáticas recalculadas. Os ajustes manuais do cronograma foram mantidos.");
   };
@@ -9077,7 +9130,7 @@ function CronogramaTurmaCard({ turmaId, turmaNome, professor }) {
   };
 
   const onRestaurar = (ordem) => {
-    const base = calcularCronograma(cronograma.dataInicioS1, cronograma.horaInicioS1);
+    const base = calcularCronograma(cronograma.dataInicioS1, cronograma.horaInicioS1, cronograma.modalidade || "semestral", cronograma.trimestres || null);
     const novasLinhas = cronograma.linhas.map((l, i) => (l.ordem === ordem ? { ...base[i], manual: false } : l));
     setCronograma({ ...cronograma, linhas: novasLinhas, atualizadoEm: Date.now() });
   };
@@ -9093,14 +9146,21 @@ function CronogramaTurmaCard({ turmaId, turmaNome, professor }) {
       <div className="bg-slate-800/60 border border-slate-700 rounded-lg p-4 mb-4">
         <div className="flex items-center gap-2 mb-1">
           <Pencil size={13} className="text-amber-500" />
-          <h3 className="text-sm font-bold text-slate-100">Início da Semana 1</h3>
+          <h3 className="text-sm font-bold text-slate-100">Modalidade e início</h3>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mb-3" role="radiogroup" aria-label="Modalidade da turma">
+          {Object.entries(MODALIDADES_CRONOGRAMA).map(([k, rot]) => (
+            <button key={k} role="radio" aria-checked={modalidade === k} onClick={() => handleModalidade(k)} className={`text-xs font-semibold rounded-md px-3 py-1.5 border transition ${modalidade === k ? "bg-amber-500 text-slate-900 border-amber-500" : "border-slate-600 text-slate-300 hover:border-amber-500"}`}>{rot}</button>
+          ))}
         </div>
         <p className="text-xs text-slate-400 mb-3">
-          Único campo de data livre — a partir dele, o sistema soma os dias previstos em cada etapa para preencher as semanas seguintes.
+          {modalidade === "anual"
+            ? "EMIEP (anual): informe o início de cada trimestre. As etapas do Plano Anual se distribuem assim: 1º trimestre = Apresentação, Bloco 1 e Bloco 2; 2º = Bloco 3, Bloco 4 e Cenários; 3º = Apresentações finais. As datas do 2º e do 3º trimestre já vêm sugeridas e podem ser editadas."
+            : "Pós-médio (semestral): informe o início da Semana 1 — a partir dele, o sistema soma os dias previstos em cada etapa para preencher as semanas seguintes."}
         </p>
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-[11px] text-slate-500 mb-1">Data de início</label>
+            <label className="block text-[11px] text-slate-500 mb-1">{modalidade === "anual" ? "Início do 1º trimestre (Semana 1)" : "Data de início"}</label>
             <input
               type="date"
               value={dataInicioS1}
@@ -9117,6 +9177,15 @@ function CronogramaTurmaCard({ turmaId, turmaNome, professor }) {
               className="bg-slate-950 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-100 focus:border-amber-500 focus:outline-none w-[110px]"
             />
           </div>
+          {modalidade === "anual" && [["t2", "Início do 2º trimestre"], ["t3", "Início do 3º trimestre"]].map(([ch, rot]) => (
+            <div key={ch} className="flex items-end gap-2">
+              <div>
+                <label className="block text-[11px] text-slate-500 mb-1">{rot}</label>
+                <input type="date" value={tri[ch].data} onChange={(e) => handleTri(ch, "data", e.target.value)} className="bg-slate-950 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-100 focus:border-amber-500 focus:outline-none" />
+              </div>
+              <input type="time" aria-label={`Horário — ${rot}`} value={tri[ch].hora} onChange={(e) => handleTri(ch, "hora", e.target.value)} className="bg-slate-950 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-100 focus:border-amber-500 focus:outline-none w-[110px]" />
+            </div>
+          ))}
           {!cronograma && (
             <button onClick={calcularInicial} disabled={!dataInicioS1} className="flex items-center gap-2 bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-md hover:bg-amber-400 text-sm disabled:opacity-40">
               <RefreshCw size={14} /> Calcular cronograma
@@ -9128,9 +9197,9 @@ function CronogramaTurmaCard({ turmaId, turmaNome, professor }) {
           <div className="mt-4 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3.5 flex items-start gap-3">
             <AlertTriangle size={16} className="text-amber-400 shrink-0 mt-0.5" />
             <div className="flex-1">
-              <p className="text-sm text-amber-200 font-semibold">A data de início da Semana 1 mudou.</p>
+              <p className="text-sm text-amber-200 font-semibold">A modalidade ou as datas de início mudaram.</p>
               <p className="text-xs text-amber-200/80 mt-0.5">
-                Deseja recalcular as semanas seguintes, mantendo os intervalos previstos no cronograma?
+                Nada foi alterado ainda. Deseja recalcular as etapas com a nova modalidade/datas, mantendo os intervalos previstos no cronograma?
                 {nManuais > 0 && ` Você tem ${nManuais} semana(s) com data ajustada manualmente.`}
               </p>
               {prazosManuaisCount > 0 && (

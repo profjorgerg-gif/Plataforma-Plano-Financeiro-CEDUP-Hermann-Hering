@@ -1,4 +1,4 @@
-// build: 20261214_16h00 Menu do aluno (fase 2): painel "Como fazer" dentro de cada módulo; item Tutoriais sai do menu do aluno
+// build: 20261214_17h00 Menu do professor em 6 grupos recolhíveis (fase 4)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -749,6 +749,24 @@ const GESTAO_ITENS = [
 // porque a visibilidade depende do usuário logado, não é fixa.
 const ITEM_APROVACOES = { id: "aprovacoes", label: "Aprovações", icon: Crown };
 
+// Menu do professor em grupos recolhíveis (v4.16): segue a ordem natural de trabalho. Nenhuma função some; só muda onde o item aparece.
+// "manuais" = os itens de Manuais (PDF); itens com `x` ficam fora do GESTAO_ITENS e têm rótulo/ícone aqui.
+const GRUPOS_MENU_PROF = [
+  { id: "config", label: "1 · Configuração inicial", ids: ["turmas", "integrantes", "usuarios", "cronograma", "itensSegmento", "refsSegmento", "aprovacoes"] },
+  { id: "acomp", label: "2 · Acompanhamento e avaliação", ids: ["correcoes", "hoje", "liberarAjustes", "parecer", "notasAuto", "realismoTurma", "encerrar", "registro", "caminho", "diretriz", "mensagens"] },
+  { id: "ajustes", label: "3 · Ajustes e capacidade", ids: ["ajusteGeral", "relatorioAjustes", "capacidade", "capacidadeTurma", "empresaTeste", "verComoAluno"] },
+  { id: "relat", label: "4 · Relatórios", ids: ["relatorios", "historico"] },
+  { id: "admin", label: "5 · Administração", ids: ["backup", "acessos", "auditoria"] },
+  { id: "ajuda", label: "6 · Materiais e ajuda", ids: ["__manuais", "guiaPedagogico", "tutoriais", "novidades", "suporte", "lixeira"] },
+];
+const ITENS_EXTRA_PROF = {
+  hoje: { label: "Hoje do professor", icon: Target, novo: true }, registro: { label: "Registro do processo", icon: ScrollText, novo: true },
+  caminho: { label: "Caminho do aluno", icon: Users2, novo: true }, diretriz: { label: "Diretriz da semana", icon: Calendar, novo: true },
+  mensagens: { label: "Mensagens Classroom", icon: Inbox, novo: true }, guiaPedagogico: { label: "Guia Pedagógico", icon: GraduationCap },
+  suporte: { label: "Suporte", icon: LifeBuoy }, novidades: { label: "Novidades", icon: Megaphone }, tutoriais: { label: "Tutoriais", icon: Video },
+  lixeira: { label: "Lixeira de segurança", icon: Trash2, novo: true },
+};
+
 // Itens da seção MANUAIS: todo professor vê o Manual do Professor e o do
 // Aluno; só o Usuário Mestre vê também o Manual de Operacionalização e o
 // Checklist de Status (conteúdo mais técnico, de bastidor do projeto).
@@ -1405,6 +1423,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Menu do professor reorganizado em 6 grupos recolhíveis, na ordem natural de trabalho: 1 Configuração inicial (Turmas, Integrantes, Usuários, Cronograma, Itens e Referências por segmento); 2 Acompanhamento e avaliação (Correções pendentes com contador, Hoje do professor, Liberar análise e ajustes, Parecer, Notas automáticas, Realismo, Encerrar projeto, Registro, Caminho do aluno, Diretriz da semana, Mensagens); 3 Ajustes e capacidade; 4 Relatórios (inclui o Histórico de anos letivos); 5 Administração (Backup e ano letivo, Acessos, Auditoria); 6 Materiais e ajuda (Manuais, Guia Pedagógico, Tutoriais, Novidades, Suporte, Lixeira). O grupo da tela aberta abre sozinho e o contador de correções aparece no grupo fechado. Nenhuma função foi removida.",
     "Ajuste geral › nova etapa \"Reequilíbrio de viabilidade: equipe e volume\": para planos que dão prejuízo (ou não se pagam em 10 anos) por causa de um \"Reforço de equipe\" acima do salário mínimo, propõe o reforço como Auxiliar de atendimento de 1 salário mínimo (nunca menos, mesmo em meio período), as quantidades do Módulo 5 que a capacidade comporta (preços inalterados, retorno de até 6 anos) e os vendedores da Capacidade (utilização de até 80%). Mostra hoje × depois (resultado, retorno, mão de obra, utilização, margem de segurança). Não mexe nos Módulos 1, 2, 3, 4 e 11 nem no pró-labore; só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada). Depois de aplicar, o cartão de Calibragem passa a propor a curva de 24 passos.",
     "Calibragem e Fluxo de caixa › caixa negativo no 1º ano inteiro e recuperação gradual a partir do 2º ano: a curva de arranque passa a ter 24 passos (1º ano abaixo do ponto de equilíbrio, já considerando a sazonalidade; 2º ano subindo até 100%). A tela de Pendências aceita o 1º ano negativo quando o 2º ano recupera, e o Ajuste geral mostra \"Meses negativos no 1º ano\". Ao aplicar, o sistema marca os Módulos 1, 2, 3, 4 e 11 como preservados: nenhum ajuste automático ou por pontos consegue alterá-los (só a edição manual do professor).",
     "Ajuste geral › nova etapa \"Calibragem pela meta de retorno (5 a 10 anos)\": mostra, antes e depois, o resultado mensal, o prazo de retorno, o mês em que o caixa fica positivo e quantos dos 6 primeiros meses ficam negativos. Se o retorno estiver fora de 5 a 10 anos, propõe o preço do produto principal (Módulo 5); sempre propõe a curva de arranque em 24 passos (os 12 meses do 1º ano com caixa negativo e recuperação gradual no 2º ano, até 100% no mês 24) e a sazonalidade suave. Não mexe nos Módulos 1, 2, 3, 4 e 11 e só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada).",
@@ -20098,6 +20117,9 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
   // professor comum só vê as próprias (mesmo comportamento de sempre).
   const turmas = user.mestre ? turmasGlobais : minhasTurmas;
   const [aba, setAba] = useState("inicio");
+  const grupoDoItem = (id) => { const g = GRUPOS_MENU_PROF.find((x) => x.ids.includes(id)); return g ? g.id : null; };
+  const [gruposAbertos, setGruposAbertos] = useState(() => ({ acomp: true, [grupoDoItem(aba) || "acomp"]: true }));
+  useEffect(() => { const g = grupoDoItem(aba); if (g) setGruposAbertos((o) => (o[g] ? o : { ...o, [g]: true })); }, [aba]);
   const [turmaAtivaId, setTurmaAtivaId] = useState(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const [pdfAberto, setPdfAberto] = useState(null);
@@ -20255,21 +20277,17 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
   const badgeCorr = (pendentesCorrecao || []).filter((p) => !p.teste).length;
   const menuMesaProf = [
     { direct: true, key: "inicio", label: "Início" },
-    { label: "Gestão", itens: itensMenu.filter((i) => i.id !== "relatorios").map((i) => ({ key: i.id, label: i.label, badge: i.id === "correcoes" ? badgeCorr : 0 })) },
-    { label: "Relatórios", itens: ABAS_RELATORIO.map((a) => ({ key: `rel:${a.id}`, label: a.label })) },
-    { label: "Acompanhar", itens: [
-      { key: "hoje", label: "Hoje do professor", novo: true },
-      { key: "registro", label: "Registro do processo", novo: true },
-      { key: "caminho", label: "Caminho do aluno", novo: true },
-      { key: "diretriz", label: "Diretriz da semana", novo: true },
-      { key: "mensagens", label: "Mensagens Classroom", novo: true },
-    ] },
-    { label: "Manuais", itens: itensManuais.map((i) => ({ key: i.id, label: i.label, acao: MANUAIS_PDF[i.id] ? () => window.open(MANUAIS_PDF[i.id], "_blank", "noopener") : undefined })) },
-    { label: "Pedagógico", itens: [{ key: "guiaPedagogico", label: "Guia Pedagógico" }] },
-    { label: "Outros", itens: [
-      { key: "suporte", label: "Suporte" }, { key: "novidades", label: "Novidades" }, { key: "tutoriais", label: "Tutoriais" },
-      { sep: true }, { key: "lixeira", label: "Lixeira de segurança", novo: true },
-    ] },
+    ...GRUPOS_MENU_PROF.map((g) => ({
+      label: g.label,
+      itens: g.ids.flatMap((id) => {
+        if (id === "__manuais") return [...itensManuais.map((i) => ({ key: i.id, label: i.label, acao: MANUAIS_PDF[i.id] ? () => window.open(MANUAIS_PDF[i.id], "_blank", "noopener") : undefined })), { sep: true }];
+        if (id === "relatorios") return ABAS_RELATORIO.map((a) => ({ key: `rel:${a.id}`, label: a.label }));
+        const it = itensMenu.find((i) => i.id === id); const ex = ITENS_EXTRA_PROF[id];
+        const rot = it ? it.label : ex ? ex.label : null;
+        if (!rot) return [];
+        return [{ key: id, label: rot, badge: id === "correcoes" ? badgeCorr : 0, novo: !!(ex && ex.novo) }];
+      }),
+    })),
   ];
   const tituloMesaProf = (k) => {
     if (k.startsWith("rel:")) return (ABAS_RELATORIO.find((a) => a.id === k.slice(4)) || {}).label || "Relatórios";
@@ -20347,76 +20365,48 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
           <button onClick={() => irPara("inicio")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "inicio" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
             <LayoutDashboard size={16} className="shrink-0" /> Início
           </button>
-          <div className="px-5 pt-5 pb-2 text-[10px] font-bold tracking-widest text-white/40">GESTÃO</div>
-          {itensMenu.map((it) => {
-            const Icon = it.icon;
-            const active = aba === it.id;
-            const contagem = it.id === "correcoes" ? ((pendentesCorrecao || []).filter((p) => !p.teste).length) : 0;
+          {GRUPOS_MENU_PROF.map((g) => {
+            const aberto = !!gruposAbertos[g.id];
+            const total = g.id === "acomp" ? ((pendentesCorrecao || []).filter((p) => !p.teste).length) : 0;
+            const clsBtn = (ativo) => `w-full flex items-center gap-2.5 pl-8 pr-5 py-2 text-sm text-left transition ${ativo ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`;
             return (
-              <button key={it.id} onClick={() => irPara(it.id)} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${active ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-                <Icon size={16} className="shrink-0" /> <span className="flex-1">{it.label}</span>
-                {contagem > 0 && (
-                  <span className="bg-amber-500 text-slate-900 text-[10px] font-bold rounded-full px-1.5 py-0.5 min-w-[18px] text-center shrink-0">{contagem}</span>
-                )}
-              </button>
+              <div key={g.id}>
+                <button onClick={() => setGruposAbertos((o) => ({ ...o, [g.id]: !o[g.id] }))} className="w-full flex items-center gap-2 px-5 pt-4 pb-2 text-[10px] font-bold tracking-widest text-white/40 hover:text-white/70 text-left uppercase">
+                  {aberto ? <ChevronDown size={12} /> : <ChevronRight size={12} />} <span className="flex-1">{g.label}</span>
+                  {!aberto && total > 0 && <span className="bg-amber-500 text-slate-900 text-[10px] font-bold rounded-full px-1.5 py-0.5 min-w-[18px] text-center normal-case">{total}</span>}
+                </button>
+                {aberto && g.ids.map((id) => {
+                  if (id === "__manuais") {
+                    return itensManuais.map((it) => {
+                      const Icon = it.icon; const pdfUrl = MANUAIS_PDF[it.id];
+                      // Manuais do Professor e do Aluno abrem sempre imprimíveis/baixáveis no perfil do professor (a visão do aluno continua restrita).
+                      if (pdfUrl) return (
+                        <a key={it.id} href={pdfUrl} target="_blank" rel="noopener noreferrer" onClick={() => setMenuAberto(false)} className={clsBtn(false)}>
+                          <Icon size={16} className="shrink-0" /> <span className="flex-1">{it.label}</span> <Printer size={13} className="shrink-0 text-slate-500" />
+                        </a>
+                      );
+                      return (
+                        <button key={it.id} onClick={() => irPara(it.id)} className={clsBtn(aba === it.id)}>
+                          <Icon size={16} className="shrink-0" /> {it.label}
+                        </button>
+                      );
+                    });
+                  }
+                  const it = itensMenu.find((i) => i.id === id); const ex = ITENS_EXTRA_PROF[id];
+                  const rot = it ? it.label : ex ? ex.label : null; const Icon = it ? it.icon : ex ? ex.icon : null;
+                  if (!rot) return null;
+                  const contagem = id === "correcoes" ? ((pendentesCorrecao || []).filter((p) => !p.teste).length) : 0;
+                  return (
+                    <button key={id} onClick={() => irPara(id)} className={clsBtn(aba === id)}>
+                      <Icon size={16} className="shrink-0" /> <span className="flex-1">{rot}</span>
+                      {ex && ex.novo && <span className="text-[9px] font-bold text-amber-400">NOVO</span>}
+                      {contagem > 0 && <span className="bg-amber-500 text-slate-900 text-[10px] font-bold rounded-full px-1.5 py-0.5 min-w-[18px] text-center shrink-0">{contagem}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
-          <div className="px-5 pt-5 pb-2 text-[10px] font-bold tracking-widest text-white/40">MANUAIS</div>
-          {itensManuais.map((it) => {
-            const Icon = it.icon;
-            const active = aba === it.id;
-            const pdfUrl = MANUAIS_PDF[it.id];
-            if (pdfUrl) {
-              // Manual do Professor e Manual do Aluno, aqui no perfil do
-              // professor, abrem sempre imprimíveis/baixáveis — diferente da
-              // visão do aluno (mais abaixo, componente PainelAluno), que
-              // continua restrita, para não circular impresso fora do
-              // controle do professor.
-              return (
-                <a key={it.id} href={pdfUrl} target="_blank" rel="noopener noreferrer" onClick={() => setMenuAberto(false)} className="w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition text-white/60 hover:bg-white/5 border-l-4 border-transparent">
-                  <Icon size={16} className="shrink-0" /> <span className="flex-1">{it.label}</span> <Printer size={13} className="shrink-0 text-slate-500" />
-                </a>
-              );
-            }
-            return (
-              <button key={it.id} onClick={() => irPara(it.id)} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${active ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-                <Icon size={16} className="shrink-0" /> {it.label}
-              </button>
-            );
-          })}
-          <div className="px-5 pt-5 pb-2 text-[10px] font-bold tracking-widest text-white/40">PEDAGÓGICO</div>
-          <button onClick={() => irPara("guiaPedagogico")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "guiaPedagogico" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <GraduationCap size={16} className="shrink-0" /> Guia Pedagógico
-          </button>
-          <div className="px-5 pt-5 pb-2 text-[10px] font-bold tracking-widest text-white/40">ACOMPANHAR</div>
-          <button onClick={() => irPara("hoje")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "hoje" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <span className="flex-1">Hoje do professor</span> <span className="text-[9px] font-bold text-amber-400">NOVO</span>
-          </button>
-          <button onClick={() => irPara("registro")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "registro" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <span className="flex-1">Registro do processo</span> <span className="text-[9px] font-bold text-amber-400">NOVO</span>
-          </button>
-          <button onClick={() => irPara("caminho")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "caminho" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <span className="flex-1">Caminho do aluno</span> <span className="text-[9px] font-bold text-amber-400">NOVO</span>
-          </button>
-          <button onClick={() => irPara("diretriz")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "diretriz" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <span className="flex-1">Diretriz da semana</span> <span className="text-[9px] font-bold text-amber-400">NOVO</span>
-          </button>
-          <button onClick={() => irPara("mensagens")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "mensagens" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <span className="flex-1">Mensagens Classroom</span> <span className="text-[9px] font-bold text-amber-400">NOVO</span>
-          </button>
-          <div className="px-5 pt-5 pb-2 text-[10px] font-bold tracking-widest text-white/40">OUTROS</div>
-          <button onClick={() => irPara("suporte")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "suporte" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <LifeBuoy size={16} className="shrink-0" /> Suporte
-          </button>
-          <button onClick={() => irPara("novidades")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "novidades" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <Megaphone size={16} className="shrink-0" /> Novidades
-          </button>
-          <button onClick={() => irPara("tutoriais")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "tutoriais" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <Video size={16} className="shrink-0" /> Tutoriais
-          </button>
-          <button onClick={() => irPara("lixeira")} className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-sm text-left transition ${aba === "lixeira" ? "bg-white/10 text-white font-semibold border-l-4 border-amber-500" : "text-white/60 hover:bg-white/5 border-l-4 border-transparent"}`}>
-            <span className="flex-1">Lixeira de segurança</span> <span className="text-[9px] font-bold text-amber-400">NOVO</span>
-          </button>
         </nav>
         <div className="p-4 border-t border-white/10">
           {larga && <button onClick={() => setModoMesa(true)} className="flex items-center gap-2 text-sm text-amber-400 hover:text-amber-300 mb-3" title="Mostra as mesmas telas em janelas flutuantes, lado a lado">▦ Abrir Mesa de janelas</button>}

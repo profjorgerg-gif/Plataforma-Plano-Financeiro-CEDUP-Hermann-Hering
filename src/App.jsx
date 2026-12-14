@@ -1,4 +1,4 @@
-// build: 20261214_15h00 Menu do aluno simplificado (fase 1): Capacidade vira Módulo 12; saem Guia da semana, Novidades, Minha trajetória, Ajustes do professor e Adequação ao mercado
+// build: 20261214_16h00 Menu do aluno (fase 2): painel "Como fazer" dentro de cada módulo; item Tutoriais sai do menu do aluno
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1404,6 +1404,7 @@ const VERSOES = [
     "Apresentação (PowerPoint e imagens) › o slide 4 agora mostra todos os cenários lançados (até 6), em tabela compacta, e não mais só 3. Cenários e dados das equipes não mudam.",
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
+    "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
     "Ajuste geral › nova etapa \"Reequilíbrio de viabilidade: equipe e volume\": para planos que dão prejuízo (ou não se pagam em 10 anos) por causa de um \"Reforço de equipe\" acima do salário mínimo, propõe o reforço como Auxiliar de atendimento de 1 salário mínimo (nunca menos, mesmo em meio período), as quantidades do Módulo 5 que a capacidade comporta (preços inalterados, retorno de até 6 anos) e os vendedores da Capacidade (utilização de até 80%). Mostra hoje × depois (resultado, retorno, mão de obra, utilização, margem de segurança). Não mexe nos Módulos 1, 2, 3, 4 e 11 nem no pró-labore; só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada). Depois de aplicar, o cartão de Calibragem passa a propor a curva de 24 passos.",
     "Calibragem e Fluxo de caixa › caixa negativo no 1º ano inteiro e recuperação gradual a partir do 2º ano: a curva de arranque passa a ter 24 passos (1º ano abaixo do ponto de equilíbrio, já considerando a sazonalidade; 2º ano subindo até 100%). A tela de Pendências aceita o 1º ano negativo quando o 2º ano recupera, e o Ajuste geral mostra \"Meses negativos no 1º ano\". Ao aplicar, o sistema marca os Módulos 1, 2, 3, 4 e 11 como preservados: nenhum ajuste automático ou por pontos consegue alterá-los (só a edição manual do professor).",
     "Ajuste geral › nova etapa \"Calibragem pela meta de retorno (5 a 10 anos)\": mostra, antes e depois, o resultado mensal, o prazo de retorno, o mês em que o caixa fica positivo e quantos dos 6 primeiros meses ficam negativos. Se o retorno estiver fora de 5 a 10 anos, propõe o preço do produto principal (Módulo 5); sempre propõe a curva de arranque em 24 passos (os 12 meses do 1º ano com caixa negativo e recuperação gradual no 2º ano, até 100% no mês 24) e a sazonalidade suave. Não mexe nos Módulos 1, 2, 3, 4 e 11 e só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada).",
@@ -1767,6 +1768,22 @@ function TutorialCard({ t }) {
   );
 }
 
+// Painel recolhível "Como fazer" dentro de cada módulo/etapa do aluno: mostra o vídeo do tutorial da própria etapa, sem sair da tela.
+function ComoFazerPainel({ tutorialId, titulo }) {
+  const [aberto, setAberto] = useState(false);
+  const t = TUTORIAIS.find((x) => x.id === tutorialId);
+  if (!t || !t.arquivo) return null;
+  return (
+    <div className="mb-3 border border-slate-700 rounded-lg bg-slate-900/40">
+      <button onClick={() => setAberto((v) => !v)} className="w-full flex items-center gap-2 px-3 py-2 text-sm font-semibold text-slate-200 text-left">
+        <Video size={15} className="text-amber-500" /> {titulo || "Como fazer: vídeo desta etapa"}
+        <span className="ml-auto">{aberto ? <ChevronDown size={14} className="text-slate-500" /> : <ChevronRight size={14} className="text-slate-500" />}</span>
+      </button>
+      {aberto && <div className="px-3 pb-3 max-w-2xl"><TutorialCard t={t} /></div>}
+    </div>
+  );
+}
+
 function TutoriaisView({ categoria }) {
   const gerais = TUTORIAIS.filter((t) => t.categoria === categoria && !t.id.startsWith("modulo-"));
   const modulos = TUTORIAIS.filter((t) => t.categoria === categoria && t.id.startsWith("modulo-"));
@@ -1799,7 +1816,7 @@ function TutoriaisView({ categoria }) {
           <div className="mt-12 pt-8 border-t border-slate-800">
             <div className="text-xs font-bold tracking-widest text-amber-500 mb-2">O QUE OS ALUNOS VEEM</div>
             <h2 className="text-2xl font-bold text-slate-50 mb-2">Tutoriais dos alunos</h2>
-            <p className="text-slate-400 max-w-2xl mb-6 text-sm">Os mesmos vídeos do menu Tutoriais do aluno.</p>
+            <p className="text-slate-400 max-w-2xl mb-6 text-sm">Os mesmos vídeos que o aluno vê dentro de cada módulo (painel "Como fazer").</p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
               {alunoGerais.map((t) => <TutorialCard key={t.id} t={t} />)}
             </div>
@@ -6247,7 +6264,6 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
     { id: "lixeira", label: "Lixeira de segurança", icon: Trash2, num: null },
     { id: "referencias", label: "Referências Bibliográficas", icon: Library, num: null },
     { id: "suporte", label: "Suporte", icon: LifeBuoy, num: null },
-    { id: "tutoriais", label: "Tutoriais", icon: Video, num: null },
   ];
 
   const baixarBackupEquipe = () => {
@@ -6351,8 +6367,10 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
               </div>
             </div>
 
+            <ComoFazerPainel tutorialId="aluno-entrar" titulo="Primeiros passos: como entrar na plataforma (vídeo)" />
+            <ComoFazerPainel tutorialId="modulo-apresentacao" titulo="Como apresentar os resultados (vídeo)" />
             <div className="grid sm:grid-cols-4 gap-3 mb-6">
-              <StatCard label="Módulos de lançamento" value="11" tone="blue" small />
+              <StatCard label="Módulos de lançamento" value="12" tone="blue" small />
               <StatCard label="Investimento Total" value={fmtBRL(calc.investimentoTotal)} tone="slate" small />
               <StatCard label="Resultado/mês" value={fmtBRL(calc.resultadoOperacional)} tone={calc.resultadoOperacional >= 0 ? "emerald" : "rose"} small />
               <StatCard label="Progresso (aprovados)" value={`${progressoAprovado}%`} tone="gold" small />
@@ -6403,6 +6421,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
           <div key={m.id}>
             <button onClick={() => setAba("inicio")} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
             <SectionTitle icon={m.icon} sub={ehModuloAnalise(m) ? "Análise calculada automaticamente com o que vocês lançaram nos Módulos 1 a 11 — aqui não há digitação" : `Módulo ${m.n} de 11 · lançamentos`}>{m.nome}</SectionTitle>
+            <ComoFazerPainel tutorialId={`modulo-${m.id}`} />
             {estado.status === "liberado" && (TEORIA[m.id] || GUIA_MODULOS_EXTRA[m.id]) && (
               <div className="mb-4 rounded-lg border border-emerald-700/60 bg-emerald-950/30 p-4">
                 <div className="flex items-center gap-2 text-emerald-400 font-semibold text-sm mb-1">
@@ -6502,14 +6521,14 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
 
             <div className="flex justify-between mt-4">
               <button
-                onClick={() => setAba(m.n > 1 ? MODULOS[m.n - 2].id : "inicio")}
+                onClick={() => setAba(m.n === 12 ? "capacidade" : m.n > 1 ? MODULOS[m.n - 2].id : "inicio")}
                 className="flex items-center gap-2 text-sm border border-slate-600 text-slate-100 px-4 py-2 rounded-md hover:bg-slate-800 font-semibold"
-              ><ArrowLeft size={15} /> {m.n > 1 ? (m.n - 1 <= 11 ? `Módulo ${m.n - 1}` : MODULOS[m.n - 2].nome) : "Início"}</button>
+              ><ArrowLeft size={15} /> {m.n === 12 ? "Módulo 12 · Capacidade" : m.n > 1 ? (m.n - 1 <= 11 ? `Módulo ${m.n - 1}` : MODULOS[m.n - 2].nome) : "Início"}</button>
               {m.n < MODULOS.length && (
                 <button
-                  onClick={() => setAba(MODULOS[m.n].id)}
+                  onClick={() => setAba(m.n === 11 ? "capacidade" : MODULOS[m.n].id)}
                   className="flex items-center gap-2 text-sm bg-amber-500 text-slate-900 px-4 py-2 rounded-md hover:bg-amber-400 font-bold"
-                >{m.n + 1 <= 11 ? `Módulo ${m.n + 1}` : MODULOS[m.n].nome} <ChevronRight size={15} /></button>
+                >{m.n === 11 ? "Módulo 12 · Capacidade" : m.n + 1 <= 11 ? `Módulo ${m.n + 1}` : MODULOS[m.n].nome} <ChevronRight size={15} /></button>
               )}
             </div>
           </div>
@@ -6520,6 +6539,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
           <div>
             <button onClick={() => setAba("inicio")} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
             <SectionTitle icon={TrendingUp} sub="Acompanhe os indicadores consolidados e registre ajustes ao longo do projeto.">Análise do Negócio</SectionTitle>
+            <ComoFazerPainel tutorialId="modulo-analise-negocio" />
             <AnaliseNegocio calc={calc} historico={dados.historico} onSalvarVersao={salvarVersao} readOnly={souVisualizador} progressoAprovado={progressoAprovado} />
           </div>
         )}
@@ -6528,6 +6548,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
         {aba === "capacidade" && (
           <div>
             <button onClick={() => setAba("inicio")} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
+            <ComoFazerPainel tutorialId="modulo-capacidade" />
             <TelaSegura chave={aba} nome="Capacidade de produção" onVoltar={() => setAba("inicio")}><CapacidadeView equipe={equipe} lanc={lanc} dados={dados} setDados={setDados} somenteLeitura={souVisualizador} onCanal={(v) => updateModulo("m7", { ...lanc.m7, canalOnline: v })} /></TelaSegura>
           </div>
         )}
@@ -6535,6 +6556,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
           <div>
             <button onClick={() => setAba("inicio")} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
             <SectionTitle icon={GitCompareArrows} sub="Crie até 6 cenários simulando mudanças no faturamento e nos custos, e compare o resultado projetado com o cenário atual.">Análise de Cenários</SectionTitle>
+            <ComoFazerPainel tutorialId="modulo-cenarios" />
             <AnaliseCenarios calc={calc} cenarios={dados.cenarios} onSetCenarios={(novos) => setDados({ ...dados, cenarios: novos })} readOnly={souVisualizador} />
           </div>
         )}
@@ -6543,6 +6565,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
           <div>
             <button onClick={() => setAba("inicio")} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
             <SectionTitle icon={Wallet} sub="Projeção mês a mês do primeiro ano de operação, a partir dos números já lançados nos módulos.">Fluxo de Caixa Anual</SectionTitle>
+            <ComoFazerPainel tutorialId="modulo-fluxo-caixa" />
             <FluxoCaixaAnual calc={calc} taxaCrescimento={dados.taxaCrescimentoFluxo ?? 0} curva={dados.curvaFluxo} onSetTaxaCrescimento={(v) => setDados({ ...dados, taxaCrescimentoFluxo: v })} tmaAnual={dados.tmaAnualFluxo ?? 12} onSetTmaAnual={(v) => setDados({ ...dados, tmaAnualFluxo: v })} readOnly={souVisualizador} />
           </div>
         )}
@@ -6629,11 +6652,10 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
 
         {aba === "suporte" && (somenteLeitura
           ? <Card className="p-6 text-sm text-slate-400">O Suporte (chamados da equipe) não está disponível no modo Coordenação.</Card>
-          : <SuporteView ctx={{ uid: user.uid, nome: user.nome, papel: "aluno", mestre: false, professorUid, professorNome, turmaNome }} />
+          : <><ComoFazerPainel tutorialId="aluno-suporte" titulo="Como usar o Suporte (vídeo)" /><SuporteView ctx={{ uid: user.uid, nome: user.nome, papel: "aluno", mestre: false, professorUid, professorNome, turmaNome }} /></>
         )}
 
         {aba === "referencias" && <ReferenciasBibliograficasView />}
-        {aba === "tutoriais" && <TutoriaisView categoria="aluno" />}
         {aba === "lixeira" && <LixeiraAlunoView equipe={equipe} fluxo={fluxo} onRestaurar={restaurarDaLixeira} podeEditar={!souVisualizador && equipe?.teste !== true} />}
     </>
   );
@@ -6677,7 +6699,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
       { key: "notas", label: "Minhas Notas" },
       { key: "lixeira", label: "Lixeira de segurança", novo: true },
     ] },
-    { label: "Ajuda", itens: [{ key: "referencias", label: "Referências Bibliográficas" }, { key: "suporte", label: "Suporte" }, { key: "tutoriais", label: "Tutoriais" }] },
+    { label: "Ajuda", itens: [{ key: "referencias", label: "Referências Bibliográficas" }, { key: "suporte", label: "Suporte" }] },
   ];
   const tituloMesaAluno = (k) => {
     const m = MODULOS.find((x) => x.id === k);

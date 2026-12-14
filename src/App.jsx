@@ -1,4 +1,4 @@
-// build: 20261214_20h00 Menu do professor: turma mantida, filtros e assistente de configuração
+// build: 20261214_21h00 Assistente de configuração: oculta lembrado, etapa opcional fora da contagem, resumo de uma linha
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -19296,7 +19296,9 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
   const turma = turmas.find((t) => t.id === turmaId) || null;
   const [rev, setRev] = useState(0);
   const st = useChecklistConfig(turma, user, rev);
-  const [aberto, setAberto] = useState(null); // null = automático (aberto enquanto houver pendência)
+  // null = automático; true/false = escolha do professor, lembrada neste navegador.
+  const [aberto, setAbertoSt] = useState(() => { try { const v = localStorage.getItem("ppf_assistente_config"); return v === "1" ? true : v === "0" ? false : null; } catch { return null; } });
+  const setAberto = (v) => { setAbertoSt(v); try { localStorage.setItem("ppf_assistente_config", v ? "1" : "0"); } catch {} };
   const [copiado, setCopiado] = useState(false);
   const itens = [
     { id: "turma", rot: "Criar a turma", ok: turmas.length > 0, ir: "turmas", btn: "Turmas" },
@@ -19304,21 +19306,23 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
       { id: "lista", rot: "Importar a lista oficial de alunos", ok: st.roster > 0, det: st.roster ? `${st.roster} aluno(s) na lista` : "", ir: "turmas", btn: "Turmas" },
       { id: "integrantes", rot: "Conferir os integrantes por empresa", ok: st.empresas > 0 && st.semIntegrantes === 0, det: st.empresas ? `${st.empresas} empresa(s)${st.semIntegrantes ? ` · ${st.semIntegrantes} sem integrantes` : ""}` : "ainda não há empresas — os alunos criam ao entrar", ir: "integrantes", btn: "Integrantes" },
       { id: "cronograma", rot: "Definir o cronograma e os prazos", ok: st.cron > 0, det: st.cron ? `${st.cron} etapa(s)` : "", ir: "cronograma", btn: "Cronograma" },
-      { id: "segmento", rot: "Revisar itens e referências por segmento (opcional)", ok: st.segmento, ir: "itensSegmento", btn: "Itens" },
+      { id: "segmento", rot: "Revisar itens e referências por segmento (opcional)", ok: st.segmento, opcional: true, ir: "itensSegmento", btn: "Itens" },
       { id: "codigo", rot: "Passar o código da turma aos alunos", ok: st.empresas > 0, det: turma.codigo ? `código: ${turma.codigo}` : "", copiar: turma.codigo },
     ] : []),
   ];
   if (turmas.length === 0) itens.splice(1);
-  const pend = itens.filter((i) => !i.ok).length;
-  const mostrar = aberto === null ? (pend > 0) : aberto;
+  const pend = itens.filter((i) => !i.ok && !i.opcional).length;
+  // Automático: lista completa só enquanto faltar turma/lista/cronograma (essencial); depois vira um resumo de uma linha.
+  const essencialFalta = itens.some((i) => !i.ok && ["turma", "lista", "cronograma"].includes(i.id));
+  const mostrar = aberto === null ? essencialFalta : aberto;
   return (
     <Card className="p-4 mb-6" data-testid="assistente-config">
       <div className="flex flex-wrap items-center gap-3">
         <div className="font-bold text-amber-400 text-sm">Configuração inicial</div>
         {turmas.length > 1 && <select value={turmaId} onChange={(e) => setTurmaId(e.target.value)} className="bg-slate-900 border border-slate-600 rounded-md px-2 py-1 text-xs text-slate-100 max-w-[16rem]">{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>}
-        <span className={`text-xs font-semibold ${pend ? "text-amber-300" : "text-emerald-400"}`}>{pend ? `${pend} etapa(s) pendente(s)` : "✔ Tudo configurado"}</span>
+        <span className={`text-xs font-semibold ${pend ? "text-amber-300" : "text-emerald-400"}`}>{pend ? `${pend} etapa(s) pendente(s) — clique em "mostrar lista" para ver` : "✔ Tudo configurado"}</span>
         <button onClick={() => setRev((x) => x + 1)} className="text-xs text-slate-400 hover:text-slate-100">atualizar</button>
-        <button onClick={() => setAberto(!mostrar)} className="ml-auto text-xs font-semibold text-sky-400 hover:text-sky-300">{mostrar ? "ocultar" : "mostrar lista"}</button>
+        <button onClick={() => setAberto(!mostrar)} title="Fica lembrado neste navegador" className="ml-auto text-xs font-semibold text-sky-400 hover:text-sky-300">{mostrar ? "ocultar" : "mostrar lista"}</button>
       </div>
       {mostrar && (
         <div className="mt-3">

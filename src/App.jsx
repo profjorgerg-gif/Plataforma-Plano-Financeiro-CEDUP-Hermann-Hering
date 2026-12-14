@@ -1,4 +1,4 @@
-// build: 20261215_01h00 Menu do professor fase 2c: Histórico do projeto e Capacidade em abas
+// build: 20261215_02h00 Menu do professor fase 2d: Hoje e correções em abas
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -731,7 +731,7 @@ const CHART_TOOLTIP_STYLE = { background: "#0f1e30", border: "1px solid #22344a"
 
 const GESTAO_ITENS = [
   { id: "turmas", label: "Turmas", icon: School },
-  { id: "correcoes", label: "Correções pendentes", icon: Inbox },
+  { id: "hojeCorrecoes", label: "Hoje e correções", icon: Inbox },
   { id: "liberarAjustes", label: "Liberar análise e ajustes", icon: RotateCcw },
   { id: "parecer", label: "Parecer do projeto", icon: ScrollText },
   { id: "ajusteGeral", label: "Ajuste geral", icon: Wrench },
@@ -756,10 +756,10 @@ const ITEM_APROVACOES = { id: "aprovacoes", label: "Aprovações", icon: Crown }
 // Menu do professor em grupos recolhíveis (v4.16): segue a ordem natural de trabalho. Nenhuma função some; só muda onde o item aparece.
 // "manuais" = os itens de Manuais (PDF); itens com `x` ficam fora do GESTAO_ITENS e têm rótulo/ícone aqui.
 // Ids antigos continuam funcionando (atalhos): apontam para a tela nova.
-const ALIAS_ABA_PROF = { itensSegmento: "parametros", refsSegmento: "parametros", integrantes: "alunosEmpresas", usuarios: "alunosEmpresas", empresaTeste: "verComoAluno", caminho: "verComoAluno", realismoTurma: "ajusteGeral", relatorioAjustes: "ajusteGeral", diretriz: "cronograma", capacidadeTurma: "capacidade", registro: "historicoProjeto", auditoria: "historicoProjeto" };
+const ALIAS_ABA_PROF = { itensSegmento: "parametros", refsSegmento: "parametros", integrantes: "alunosEmpresas", usuarios: "alunosEmpresas", empresaTeste: "verComoAluno", caminho: "verComoAluno", realismoTurma: "ajusteGeral", relatorioAjustes: "ajusteGeral", diretriz: "cronograma", capacidadeTurma: "capacidade", correcoes: "hojeCorrecoes", hoje: "hojeCorrecoes", registro: "historicoProjeto", auditoria: "historicoProjeto" };
 const GRUPOS_MENU_PROF = [
   { id: "config", label: "1 · Configuração inicial", ids: ["turmas", "alunosEmpresas", "cronograma", "parametros"] },
-  { id: "acomp", label: "2 · Acompanhamento e avaliação", ids: ["correcoes", "hoje", "liberarAjustes", "parecer", "notasAuto", "encerrar", "historicoProjeto", "mensagens"] },
+  { id: "acomp", label: "2 · Acompanhamento e avaliação", ids: ["hojeCorrecoes", "liberarAjustes", "parecer", "notasAuto", "encerrar", "historicoProjeto", "mensagens"] },
   { id: "ajustes", label: "3 · Ajustes e capacidade", ids: ["ajusteGeral", "capacidade", "verComoAluno"] },
   { id: "relat", label: "4 · Relatórios", ids: ["relatorios", "historico"] },
   { id: "admin", label: "5 · Administração", ids: ["backup", "acessos", "aprovacoes", "lixeira"] },
@@ -1429,6 +1429,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Menu do professor › \"Hoje do professor\" e \"Correções pendentes\" agora formam uma tela só, \"Hoje e correções\", com as abas \"Para corrigir\" (todas as turmas, com filtros; o número de correções aparece na aba e no menu) e \"Prazos e devoluções\" (a lista do dia por turma). Nenhuma função foi removida.",
     "Menu do professor › mais duas telas em abas: \"Histórico do projeto\" (Registro do processo por empresa + Auditoria por turma, agora no grupo 2) e \"Capacidade\" (Simulador de capacidade + Capacidade da turma, no grupo 3). Nada foi removido; o grupo 5 (Administração) ficou com Backup e ano letivo, Acessos, Aprovações e Lixeira.",
     "Menu do professor › mais telas unificadas em abas: \"Ver como aluno / testar\" (Ver como aluno / demonstração, Empresa de teste e Caminho do aluno); \"Ajuste geral\" (Ajuste geral, Realismo da turma e Relatório de ajustes); \"Cronograma\" (Cronograma e Diretriz da semana). Nenhuma função foi removida; só ficaram juntas, com menos itens no menu.",
     "Menu do professor › duas telas unificadas em abas (2ª etapa da otimização): \"Parâmetros por segmento\" (abas Itens esperados e Referências) e \"Alunos e empresas\" (abas Integrantes por empresa e Usuários). As telas e funções são as mesmas de antes; só ficaram juntas, com menos itens no menu. A turma escolhida (barra \"Turma\") continua valendo.",
@@ -19806,7 +19807,7 @@ function useTurmaSelecionada(turmas) {
   const id = (turmas || []).some((t) => t.id === salvo) ? salvo : ((turmas || [])[0]?.id || "");
   return [id, (v) => definirTurmaMantida(v || "")];
 }
-const TELAS_COM_TURMA = ["hoje", "cronograma", "parecer", "ajusteGeral", "liberarAjustes", "relatorioAjustes", "realismoTurma", "encerrar", "notasAuto", "historicoProjeto", "caminho", "diretriz", "mensagens", "lixeira", "verComoAluno"];
+const TELAS_COM_TURMA = ["cronograma", "parecer", "ajusteGeral", "liberarAjustes", "relatorioAjustes", "realismoTurma", "encerrar", "notasAuto", "historicoProjeto", "caminho", "diretriz", "mensagens", "lixeira", "verComoAluno"];
 function BarraTurmaMantida({ turmas }) {
   const [id, setId] = useTurmaMantida(turmas, "");
   if (!turmas || turmas.length < 2) return null;
@@ -20526,7 +20527,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
             ? <TurmaDetail turma={turmaAtiva} professorNome={user.nome} onVoltar={() => { setTurmaAtivaId(null); setAlvoCorrecao(null); }} alvoCorrecao={alvoCorrecao} />
             : <GestaoTurmasView turmas={turmas} onCriar={criarTurma} onAbrir={setTurmaAtivaId} onExcluir={removerTurmaDaLista} mestre={user.mestre} />
         )}
-        {aba === "correcoes" && <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} />}
+        {aba === "hojeCorrecoes" && <TelaEmAbas abas={[{ id: "corrigir", label: `Para corrigir (${(pendentesCorrecao || []).filter((p) => !p.teste).length})`, render: () => <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} /> }, { id: "prazos", label: "Prazos e devoluções (Hoje do professor)", render: () => <HojeProfessorView turmas={turmas} onAbrirCorrecao={abrirCorrecao} /> }]} />}
         {aba === "cronograma" && <TelaEmAbas abas={[{ id: "cron", label: "Cronograma", render: () => <GestaoCronogramaView turmas={turmas} /> }, { id: "diretriz", label: "Diretriz da semana", render: () => <DiretrizSemanaView turmas={turmas} /> }]} />}
         {aba === "parametros" && <TelaEmAbas abas={[{ id: "itens", label: "Itens esperados", render: () => <GestaoItensSegmentoView user={user} /> }, { id: "refs", label: "Referências", render: () => <GestaoReferenciasSegmentoView user={user} turmas={turmas} /> }]} />}
         {aba === "parecer" && <GestaoParecerView turmas={turmas} professorNome={user.nome} />}
@@ -20556,7 +20557,6 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
         )}
         {aba === "novidades" && <NovidadesView />}
         {aba === "tutoriais" && <TutoriaisView categoria="professor" />}
-        {aba === "hoje" && <HojeProfessorView turmas={turmas} onAbrirCorrecao={abrirCorrecao} />}
         {aba === "historicoProjeto" && <TelaEmAbas abas={[{ id: "registro", label: "Por empresa (Registro do processo)", render: () => <RegistroProcessoView turmas={turmas} /> }, { id: "auditoria", label: "Por turma (Auditoria)", render: () => <GestaoAuditoriaView turmas={turmas} /> }]} />}
         {aba === "mensagens" && <MensagensClassroomView turmas={turmas} />}
         {aba === "lixeira" && <LixeiraProfessorView turmas={turmas} />}
@@ -20574,7 +20574,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
         const it = itensMenu.find((i) => i.id === id); const ex = ITENS_EXTRA_PROF[id];
         const rot = it ? it.label : ex ? ex.label : null;
         if (!rot) return [];
-        return [{ key: id, label: rot, badge: id === "correcoes" ? badgeCorr : 0, novo: !!(ex && ex.novo) }];
+        return [{ key: id, label: rot, badge: id === "hojeCorrecoes" ? badgeCorr : 0, novo: !!(ex && ex.novo) }];
       }),
     })),
   ];
@@ -20684,7 +20684,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
                   const it = itensMenu.find((i) => i.id === id); const ex = ITENS_EXTRA_PROF[id];
                   const rot = it ? it.label : ex ? ex.label : null; const Icon = it ? it.icon : ex ? ex.icon : null;
                   if (!rot) return null;
-                  const contagem = id === "correcoes" ? ((pendentesCorrecao || []).filter((p) => !p.teste).length) : 0;
+                  const contagem = id === "hojeCorrecoes" ? ((pendentesCorrecao || []).filter((p) => !p.teste).length) : 0;
                   return (
                     <button key={id} onClick={() => irPara(id)} className={clsBtn(aba === id)}>
                       <Icon size={16} className="shrink-0" /> <span className="flex-1">{rot}</span>

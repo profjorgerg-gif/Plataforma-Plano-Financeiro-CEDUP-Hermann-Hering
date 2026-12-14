@@ -1,4 +1,4 @@
-// build: 20261215_08h00 Cabeçalho "Sobre esta tela" nos itens do menu do professor
+// build: 20261215_08h30 Início: vídeo em cada passo da Configuração inicial
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1605,6 +1605,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Início › Configuração inicial: cada passo ganhou o link \"ver vídeo\" (abre o tutorial do passo na própria tela). O vídeo \"Passar o código da turma\" saiu do cabeçalho do Início, que agora tem só o texto.",
     "Menu do professor › novo cabeçalho \"Sobre esta tela\" no topo de cada item: Para que serve, Quando usar, Como operar e Cuidado (nas telas que gravam dados, com o lembrete do Backup geral). Nas telas da Configuração inicial há o botão \"Assistir tutorial\" com o vídeo correspondente. O cabeçalho pode ser ocultado (\"ocultar ▴\") e reaberto pelo \"? Sobre esta tela\"; a escolha fica lembrada neste navegador. É só leitura: não altera nenhum dado.",
     "Tutoriais do professor: 6 vídeos novos, na ordem da Configuração inicial (criar a turma, importar a lista oficial, conferir integrantes por empresa, definir o cronograma, revisar itens e referências por segmento e passar o código aos alunos), com a voz Alex e dados fictícios. Os dois vídeos antigos de criar turma e importar lista foram substituídos. O Manual do Professor também foi atualizado com o passo a passo do Professor Online (Escola → Estudantes da Turma → Ctrl + P → Salvar como PDF).",
     "Manual do Professor refeito do zero: 16 páginas, com o menu novo (6 grupos e abas), projeto aberto, notas automáticas, Ajuste geral, Conferência dos documentos e Guia Pedagógico (Planos Semestral, Anual e Sequência Didática). Tem cabeçalho oficial (Estado de SC + CEDUP) em todas as páginas e roteiro de uma turma do início ao fim. O Manual do Aluno será refeito em seguida.",
@@ -2038,7 +2039,7 @@ function ComoFazerPainel({ tutorialId, titulo }) {
 // ===== Cabeçalho "Sobre esta tela" (área do professor) — somente leitura, não altera dados =====
 const BKP = "Antes de aplicar, faça o Backup geral.";
 const CABECALHOS_PROF = {
-  inicio: { serve: "Visão geral da plataforma e passo a passo da Configuração inicial, com o código da turma para os alunos.", quando: "Ao entrar, para saber o que falta fazer.", como: "Siga os passos na ordem; cada botão leva à tela correspondente. Use \"copiar código\" para passar a turma aos alunos.", videos: ["prof-config-6-codigo-turma"] },
+  inicio: { serve: "Visão geral da plataforma e passo a passo da Configuração inicial, com o código da turma para os alunos.", quando: "Ao entrar, para saber o que falta fazer.", como: "Siga os passos na ordem; cada botão leva à tela correspondente. Use \"copiar código\" para passar a turma aos alunos; cada passo tem o seu vídeo (\"ver vídeo\").", },
   turmas: { serve: "Criar turmas, importar a lista oficial de alunos (PDF do Professor Online) e abrir a turma para acompanhar as equipes.", quando: "No início do ano/semestre e sempre que entrar ou sair aluno.", como: "Crie a turma → abra o card → \"Lista oficial de alunos\" → \"Importar lista (PDF)\" → confira a prévia e confirme a importação.", cuidado: "Excluir turma envia para a Lixeira; mesmo assim faça o Backup geral antes de mexer em turmas.", videos: ["prof-config-1-criar-turma", "prof-config-2-importar-lista"] },
   alunosEmpresas: { serve: "Conferir quem está em cada empresa (equipe) e gerenciar os usuários da turma.", quando: "Depois de importar a lista e sempre que houver troca de integrantes.", como: "Em \"Integrantes por empresa\" confira alunos e gestor; em \"Usuários\" escolha a turma e veja os acessos.", cuidado: "Alterações de integrantes mudam quem acessa a empresa. " + BKP, videos: ["prof-config-3-conferir-integrantes"] },
   cronograma: { serve: "Definir as datas e os prazos das 7 etapas e a diretriz de cada semana.", quando: "Antes de liberar a turma e quando houver mudança de calendário.", como: "Informe data e horário de início da Semana 1 → \"Calcular cronograma\". Para refazer tudo use \"Recalcular tudo\". Em \"Diretriz da semana\" registre o foco semanal.", cuidado: "Recalcular altera os prazos que os alunos veem. " + BKP, videos: ["prof-config-4-cronograma"] },
@@ -19919,14 +19920,15 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
   const [aberto, setAbertoSt] = useState(() => { try { const v = localStorage.getItem("ppf_assistente_config"); return v === "1" ? true : v === "0" ? false : null; } catch { return null; } });
   const setAberto = (v) => { setAbertoSt(v); try { localStorage.setItem("ppf_assistente_config", v ? "1" : "0"); } catch {} };
   const [copiado, setCopiado] = useState(false);
+  const [videoAberto, setVideoAberto] = useState(null);
   const itens = [
-    { id: "turma", rot: "Criar a turma", ok: turmas.length > 0, ir: "turmas", btn: "Turmas" },
+    { id: "turma", rot: "Criar a turma", ok: turmas.length > 0, ir: "turmas", btn: "Turmas", video: "prof-config-1-criar-turma" },
     ...(turma && st ? [
-      { id: "lista", rot: "Importar a lista oficial de alunos", ok: st.roster > 0, det: st.roster ? `${st.roster} aluno(s) na lista` : "", ir: "turmas", btn: "Turmas" },
-      { id: "integrantes", rot: "Conferir os integrantes por empresa", ok: st.empresas > 0 && st.semIntegrantes === 0, det: st.empresas ? `${st.empresas} empresa(s)${st.semIntegrantes ? ` · ${st.semIntegrantes} sem integrantes` : ""}` : "ainda não há empresas — os alunos criam ao entrar", ir: "alunosEmpresas", btn: "Integrantes" },
-      { id: "cronograma", rot: "Definir o cronograma e os prazos", ok: st.cron > 0, det: st.cron ? `${st.cron} etapa(s)` : "", ir: "cronograma", btn: "Cronograma" },
-      { id: "segmento", rot: "Revisar itens e referências por segmento (opcional)", ok: st.segmento, opcional: true, ir: "parametros", btn: "Itens" },
-      { id: "codigo", rot: "Passar o código da turma aos alunos", ok: st.empresas > 0, det: turma.codigo ? `código: ${turma.codigo}` : "", copiar: turma.codigo },
+      { id: "lista", rot: "Importar a lista oficial de alunos", ok: st.roster > 0, det: st.roster ? `${st.roster} aluno(s) na lista` : "", ir: "turmas", btn: "Turmas", video: "prof-config-2-importar-lista" },
+      { id: "integrantes", rot: "Conferir os integrantes por empresa", ok: st.empresas > 0 && st.semIntegrantes === 0, det: st.empresas ? `${st.empresas} empresa(s)${st.semIntegrantes ? ` · ${st.semIntegrantes} sem integrantes` : ""}` : "ainda não há empresas — os alunos criam ao entrar", ir: "alunosEmpresas", btn: "Integrantes", video: "prof-config-3-conferir-integrantes" },
+      { id: "cronograma", rot: "Definir o cronograma e os prazos", ok: st.cron > 0, det: st.cron ? `${st.cron} etapa(s)` : "", ir: "cronograma", btn: "Cronograma", video: "prof-config-4-cronograma" },
+      { id: "segmento", rot: "Revisar itens e referências por segmento (opcional)", ok: st.segmento, opcional: true, ir: "parametros", btn: "Itens", video: "prof-config-5-itens-referencias" },
+      { id: "codigo", rot: "Passar o código da turma aos alunos", ok: st.empresas > 0, det: turma.codigo ? `código: ${turma.codigo}` : "", copiar: turma.codigo, video: "prof-config-6-codigo-turma" },
     ] : []),
   ];
   if (turmas.length === 0) itens.splice(1);
@@ -19945,15 +19947,24 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
       </div>
       {mostrar && (
         <div className="mt-3">
-          {itens.map((i, n) => (
-            <div key={i.id} className="flex items-center gap-3 py-2 border-b border-slate-800 last:border-0 text-sm">
-              <span className="w-5 text-slate-500 text-xs">{n + 1}</span>
-              <span className={i.ok ? "text-emerald-400" : "text-amber-400"}>{i.ok ? "✔" : "•"}</span>
-              <span className="text-slate-200">{i.rot}{i.det && <span className="text-slate-500 text-xs"> — {i.det}</span>}</span>
-              {i.ir && <button onClick={() => onIrPara(i.ir)} className="ml-auto text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{i.btn}</button>}
-              {i.copiar && <button onClick={() => { try { navigator.clipboard.writeText(i.copiar); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {} }} className="ml-auto text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{copiado ? "copiado" : "copiar código"}</button>}
+          {itens.map((i, n) => {
+            const tv = i.video ? TUTORIAIS.find((x) => x.id === i.video && x.arquivo) : null;
+            return (
+            <div key={i.id} className="py-2 border-b border-slate-800 last:border-0">
+              <div className="flex items-center gap-3 text-sm">
+                <span className="w-5 text-slate-500 text-xs">{n + 1}</span>
+                <span className={i.ok ? "text-emerald-400" : "text-amber-400"}>{i.ok ? "✔" : "•"}</span>
+                <span className="text-slate-200">{i.rot}{i.det && <span className="text-slate-500 text-xs"> — {i.det}</span>}</span>
+                <span className="ml-auto flex items-center gap-2">
+                  {tv && <button onClick={() => setVideoAberto(videoAberto === i.id ? null : i.id)} className="text-xs font-semibold text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"><Play size={12} /> {videoAberto === i.id ? "fechar vídeo" : "ver vídeo"}</button>}
+                  {i.ir && <button onClick={() => onIrPara(i.ir)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{i.btn}</button>}
+                  {i.copiar && <button onClick={() => { try { navigator.clipboard.writeText(i.copiar); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {} }} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{copiado ? "copiado" : "copiar código"}</button>}
+                </span>
+              </div>
+              {tv && videoAberto === i.id && <div className="mt-3 ml-8 max-w-2xl"><TutorialCard t={tv} /></div>}
             </div>
-          ))}
+            );
+          })}
           <div className="text-[11px] text-slate-500 mt-2">Lista calculada automaticamente a partir do que já existe; não cria nem altera nada sozinha.</div>
         </div>
       )}

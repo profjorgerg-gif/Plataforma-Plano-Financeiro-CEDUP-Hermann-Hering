@@ -1,4 +1,4 @@
-// build: 20261214_17h00 Menu do professor em 6 grupos recolhíveis (fase 4)
+// build: 20261214_18h00 Capacidade (Módulo 12) com envio, devolutiva e aprovação, sem nota (fase 3)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -450,6 +450,7 @@ const CRONOGRAMA_ORDEM_POR_MODULO = {
   m5: 3, m6: 3, m7: 3, m8: 3, m9: 3,
   m10: 4, m11: 4,
   m12: 5, m13: 5,
+  capacidade: 4,   // Módulo 12 (Capacidade): prazo segue o bloco 4 do cronograma, sem nota
 };
 
 // Nome da etapa/bloco (de ETAPAS_CRONOGRAMA_BASE) indexado pela sua "ordem" —
@@ -598,6 +599,15 @@ function liberarPendentesAluno(fluxo) {
 }
 const chaveEncerramento = (turmaId) => `encerramento_${turmaId}`;
 const MSG_ENCERRAMENTO_PADRAO = "O professor encerrou o projeto financeiro da sua empresa. Os dados continuam disponíveis para consulta, mas não podem mais ser editados.";
+
+// Módulo 12 (Capacidade de produção/atendimento): tem envio, devolutiva e aprovação como os demais, mas NÃO tem nota e NÃO bloqueia nada.
+// Fica fora de MODULOS de propósito (m12/m13 são as análises). Usa a mesma chave fluxoModulos["capacidade"]; sem registro = liberado.
+const MOD_CAPACIDADE = { id: "capacidade", n: 12, nome: "Capacidade de produção / atendimento", icon: Factory };
+function estadoCapacidade(fluxo) {
+  const e = fluxo && fluxo.capacidade;
+  if (!e) return { ...ESTADO_MODULO_PADRAO, status: "liberado" };
+  return e.status === "pendente" ? { ...e, status: "liberado" } : e;
+}
 
 function estadoModulo(fluxo, modId) {
   return (fluxo && fluxo[modId]) || ESTADO_MODULO_PADRAO;
@@ -1424,6 +1434,7 @@ const VERSOES = [
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
     "Menu do professor reorganizado em 6 grupos recolhíveis, na ordem natural de trabalho: 1 Configuração inicial (Turmas, Integrantes, Usuários, Cronograma, Itens e Referências por segmento); 2 Acompanhamento e avaliação (Correções pendentes com contador, Hoje do professor, Liberar análise e ajustes, Parecer, Notas automáticas, Realismo, Encerrar projeto, Registro, Caminho do aluno, Diretriz da semana, Mensagens); 3 Ajustes e capacidade; 4 Relatórios (inclui o Histórico de anos letivos); 5 Administração (Backup e ano letivo, Acessos, Auditoria); 6 Materiais e ajuda (Manuais, Guia Pedagógico, Tutoriais, Novidades, Suporte, Lixeira). O grupo da tela aberta abre sozinho e o contador de correções aparece no grupo fechado. Nenhuma função foi removida.",
+    "Capacidade (Módulo 12) agora tem envio para correção, devolutiva e aprovação, como os demais módulos, mas sem nota (a nota ponderada e as notas já lançadas não mudam) e sem bloquear nenhum outro módulo. Aluno: botão \"Enviar para correção\" na tela da Capacidade (libera quando há recursos informados), aviso de devolutiva, prazo e leitura apenas enquanto aguarda ou depois de aprovada. Professor: a Capacidade aparece na revisão de cada equipe (painel de prazo, devolver com feedback, aprovar e reabrir) e as enviadas entram em Correções pendentes. O prazo segue o bloco 4 do cronograma (ou data manual por equipe). Dados e notas das equipes não mudaram.",
     "Ajuste geral › nova etapa \"Reequilíbrio de viabilidade: equipe e volume\": para planos que dão prejuízo (ou não se pagam em 10 anos) por causa de um \"Reforço de equipe\" acima do salário mínimo, propõe o reforço como Auxiliar de atendimento de 1 salário mínimo (nunca menos, mesmo em meio período), as quantidades do Módulo 5 que a capacidade comporta (preços inalterados, retorno de até 6 anos) e os vendedores da Capacidade (utilização de até 80%). Mostra hoje × depois (resultado, retorno, mão de obra, utilização, margem de segurança). Não mexe nos Módulos 1, 2, 3, 4 e 11 nem no pró-labore; só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada). Depois de aplicar, o cartão de Calibragem passa a propor a curva de 24 passos.",
     "Calibragem e Fluxo de caixa › caixa negativo no 1º ano inteiro e recuperação gradual a partir do 2º ano: a curva de arranque passa a ter 24 passos (1º ano abaixo do ponto de equilíbrio, já considerando a sazonalidade; 2º ano subindo até 100%). A tela de Pendências aceita o 1º ano negativo quando o 2º ano recupera, e o Ajuste geral mostra \"Meses negativos no 1º ano\". Ao aplicar, o sistema marca os Módulos 1, 2, 3, 4 e 11 como preservados: nenhum ajuste automático ou por pontos consegue alterá-los (só a edição manual do professor).",
     "Ajuste geral › nova etapa \"Calibragem pela meta de retorno (5 a 10 anos)\": mostra, antes e depois, o resultado mensal, o prazo de retorno, o mês em que o caixa fica positivo e quantos dos 6 primeiros meses ficam negativos. Se o retorno estiver fora de 5 a 10 anos, propõe o preço do produto principal (Módulo 5); sempre propõe a curva de arranque em 24 passos (os 12 meses do 1º ano com caixa negativo e recuperação gradual no 2º ano, até 100% no mês 24) e a sazonalidade suave. Não mexe nos Módulos 1, 2, 3, 4 e 11 e só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada).",
@@ -1784,6 +1795,37 @@ function TutorialCard({ t }) {
         </div>
       </button>
     </Card>
+  );
+}
+
+// Módulo 12 (Capacidade): situação do envio para o(a) professor(a), prazo, devolutiva e botão de envio. Sem nota.
+function CapacidadeEnvioAluno({ estado, preenchida, podeEnviar, onEnviar }) {
+  const st = estado.status;
+  const atrasado = moduloAtrasadoSemEnvio(estado);
+  const podeAgora = podeEnviar && (st === "liberado" || st === "ajustes") && preenchida;
+  return (
+    <div className="mb-4">
+      {st === "ajustes" && estado.feedback && (
+        <div className="mb-3 text-sm text-amber-300 flex items-start gap-2 bg-amber-950/30 border border-amber-800/50 rounded-lg p-3">
+          <RotateCcw size={16} className="mt-0.5 shrink-0" />
+          <div><b>O(a) professor(a) devolveu a Capacidade para ajustes.</b> Corrijam o que for indicado e enviem novamente.
+            <div className="mt-2 bg-slate-900/60 border border-amber-800/40 rounded-md p-2.5 text-amber-100 whitespace-pre-line">{estado.feedback}</div></div>
+        </div>
+      )}
+      {st === "enviado" && <div className="mb-3 text-sm text-sky-400 flex items-start gap-2 bg-sky-950/30 border border-sky-800/50 rounded-lg p-3"><UserCheck size={16} className="mt-0.5 shrink-0" /> Enviada para correção em {fmtData(estado.enviadoEm)}{estado.atraso ? " (com atraso)" : ""}: aguardando avaliação do(a) professor(a). Fica só para leitura até a devolutiva.</div>}
+      {st === "corrigido" && <div className="mb-3 text-sm text-emerald-400 flex items-start gap-2 bg-emerald-950/30 border border-emerald-800/50 rounded-lg p-3"><CheckCircle2 size={16} className="mt-0.5 shrink-0" /> Aprovada pelo(a) professor(a){estado.corrigidoEm ? ` em ${fmtData(estado.corrigidoEm)}` : ""}. Se precisar mudar algo, peça a reabertura ao professor(a).</div>}
+      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+        <span>Módulo 12 · <b className="text-slate-200">sem nota</b> e não bloqueia os outros módulos.</span>
+        {estado.prazo && <span className={atrasado ? "text-rose-400 font-semibold" : ""}>Prazo de entrega: {new Date(`${estado.prazo}T12:00:00`).toLocaleDateString("pt-BR")}{atrasado ? " (vencido)" : ""}</span>}
+        {(st === "liberado" || st === "ajustes") && (
+          <button onClick={onEnviar} disabled={!podeAgora} title={preenchida ? "" : "Preencham os recursos da Capacidade antes de enviar"} className="ml-auto flex items-center gap-2 bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-md hover:bg-amber-400 text-sm disabled:opacity-40">
+            <Send size={14} /> {st === "ajustes" ? "Reenviar para correção" : "Enviar para correção"}
+          </button>
+        )}
+      </div>
+      {(st === "liberado" || st === "ajustes") && !preenchida && <div className="text-[11px] text-slate-500 mt-1">O envio libera quando houver recursos informados na Capacidade.</div>}
+      <HistoricoCorrecaoModulo historico={estado.historico} />
+    </div>
   );
 }
 
@@ -6138,6 +6180,15 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
     setDados(aplicarNotaAutoDados(novo, modId, null, "primeira entrega do módulo registrada."));
   };
 
+  // Módulo 12 (Capacidade): envio para correção como nos demais, mas sem nota automática e sem alterar nenhum outro módulo.
+  const estCap = estadoCapacidade(fluxoGravado);
+  const enviarCapacidade = () => {
+    const jaAtrasado = moduloAtrasadoSemEnvio(estCap);
+    const primeiraVez = !(estCap.historico || []).length;
+    const evento = { tipo: primeiraVez ? "envio" : "reenvio", data: Date.now(), prazo: estCap.prazo || null, atrasoNoEnvio: !!(estCap.atraso || jaAtrasado) };
+    setDados({ ...dados, fluxoModulos: { ...fluxoGravado, capacidade: { ...estCap, status: "enviado", enviadoEm: Date.now(), atraso: estCap.atraso || jaAtrasado, historico: [...(estCap.historico || []), evento] } } });
+  };
+
   // Pedido de reabertura de módulo JÁ APROVADO (o aluno quer melhorar). Não reabre nada sozinho e não gera desconto:
   // só registra o pedido; o professor decide (Correções pendentes).
   const solicitarReabertura = (modId, motivo) => {
@@ -6271,7 +6322,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
     { id: "cronograma", label: "Cronograma do projeto", icon: Calendar, num: null },
     { id: "__sec_lanc", secao: "Módulos de lançamento (1 a 12)" },
     ...MODULOS.filter((m) => !ehModuloAnalise(m)).map((m) => ({ id: m.id, label: m.nome, icon: m.icon, num: rotNumModulo(m), moduloStatus: estadoModulo(fluxo, m.id).status })),
-    { id: "capacidade", label: "Capacidade de produção / atendimento", icon: Factory, num: "12" },
+    { id: "capacidade", label: "Capacidade de produção / atendimento", icon: Factory, num: "12", moduloStatus: estadoCapacidade(fluxoGravado).status },
     { id: "__sec_anal", secao: "Análises (calculadas, sem lançamento)" },
     ...MODULOS.filter((m) => ehModuloAnalise(m)).map((m) => ({ id: m.id, label: m.nome, icon: m.icon, num: null, moduloStatus: estadoModulo(fluxo, m.id).status })),
     { id: "analise", label: "Análise do Negócio", icon: TrendingUp, num: null },
@@ -6568,7 +6619,8 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
           <div>
             <button onClick={() => setAba("inicio")} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
             <ComoFazerPainel tutorialId="modulo-capacidade" />
-            <TelaSegura chave={aba} nome="Capacidade de produção" onVoltar={() => setAba("inicio")}><CapacidadeView equipe={equipe} lanc={lanc} dados={dados} setDados={setDados} somenteLeitura={souVisualizador} onCanal={(v) => updateModulo("m7", { ...lanc.m7, canalOnline: v })} /></TelaSegura>
+            <CapacidadeEnvioAluno estado={estCap} preenchida={capacidadePreenchida(dados?.capacidade)} podeEnviar={!souVisualizador} onEnviar={() => { if (confirm("Enviar a Capacidade para correção? Ela ficará travada para edição até a devolutiva do(a) professor(a).")) enviarCapacidade(); }} />
+            <TelaSegura chave={aba} nome="Capacidade de produção" onVoltar={() => setAba("inicio")}><CapacidadeView equipe={equipe} lanc={lanc} dados={dados} setDados={setDados} somenteLeitura={souVisualizador || estCap.status === "enviado" || estCap.status === "corrigido"} onCanal={(v) => updateModulo("m7", { ...lanc.m7, canalOnline: v })} /></TelaSegura>
           </div>
         )}
         {aba === "cenarios" && (
@@ -6705,7 +6757,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
       { key: "manual", label: "Manual do Aluno", acao: abrirManualAluno },
       { key: "segmento", label: "Segmento do negócio" }, { key: "cronograma", label: "Cronograma do projeto" },
     ] },
-    { label: "Módulos (1 a 12)", itens: [...MODULOS.filter((m) => !ehModuloAnalise(m)).map((m) => ({ key: m.id, label: `${rotNumModulo(m)} · ${m.nome}`, status: estadoModulo(fluxo, m.id).status })), { key: "capacidade", label: "12 · Capacidade de produção / atendimento" }] },
+    { label: "Módulos (1 a 12)", itens: [...MODULOS.filter((m) => !ehModuloAnalise(m)).map((m) => ({ key: m.id, label: `${rotNumModulo(m)} · ${m.nome}`, status: estadoModulo(fluxo, m.id).status })), { key: "capacidade", label: "12 · Capacidade de produção / atendimento", status: estadoCapacidade(fluxoGravado).status }] },
     { label: "Análises", itens: [...MODULOS.filter((m) => ehModuloAnalise(m)).map((m) => ({ key: m.id, label: m.nome, status: estadoModulo(fluxo, m.id).status })), { key: "analise", label: "Análise do Negócio" }, { key: "cenarios", label: "Análise de Cenários" }, { key: "fluxocaixa", label: "Fluxo de Caixa Anual" }] },
     { label: "Entregas", itens: [
       { key: "ppt", label: gerandoPpt ? "Gerando apresentação…" : "Baixar Apresentação (dados da equipe)", acao: acaoBaixarPpt },
@@ -7407,7 +7459,7 @@ function PreAnaliseModulo({ modId, nome, lanc, calc, onUsar }) {
   );
 }
 
-function PainelFluxoModulo({ modId, nomeModulo, lanc, calc, estado, ultimoModulo, onSetPrazo, onConfirmarCorrecao, onReabrir, onRestaurarPrazoAutomatico, onDevolverAjustes, onReabrirPosCorrecao, nota, prazoCronograma }) {
+function PainelFluxoModulo({ modId, nomeModulo, lanc, calc, estado, ultimoModulo, onSetPrazo, onConfirmarCorrecao, onReabrir, onRestaurarPrazoAutomatico, onDevolverAjustes, onReabrirPosCorrecao, nota, prazoCronograma, semNota }) {
   const [prazoInput, setPrazoInput] = useState(estado.prazo || "");
   useEffect(() => { setPrazoInput(estado.prazo || ""); }, [estado.prazo]);
   const [novoPrazoReabrir, setNovoPrazoReabrir] = useState("");
@@ -7429,7 +7481,7 @@ function PainelFluxoModulo({ modId, nomeModulo, lanc, calc, estado, ultimoModulo
   return (
     <div className="mt-3 bg-slate-900 border border-slate-700 rounded-md p-3 space-y-3">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <span className={`text-xs font-bold ${statusInfo.cor}`}>{statusInfo.texto}{estado.atraso ? " · entregue com atraso (desconto de 2,0 pts)" : ""}{estado.ciclo > 1 ? ` · ciclo ${estado.ciclo}` : ""}</span>
+        <span className={`text-xs font-bold ${statusInfo.cor}`}>{statusInfo.texto}{estado.atraso ? (semNota ? " · entregue com atraso (sem desconto: este módulo não tem nota)" : " · entregue com atraso (desconto de 2,0 pts)") : ""}{estado.ciclo > 1 ? ` · ciclo ${estado.ciclo}` : ""}</span>
         <div className="flex items-center gap-2">
           <label className="text-[11px] text-slate-400">Prazo de entrega:</label>
           <input type="date" value={prazoInput} onChange={(e) => { setPrazoInput(e.target.value); onSetPrazo(e.target.value || null); }} className="bg-slate-950 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-100" />
@@ -7450,7 +7502,7 @@ function PainelFluxoModulo({ modId, nomeModulo, lanc, calc, estado, ultimoModulo
 
       {estado.status === "enviado" && (
         <div className="space-y-2.5">
-          {modId && <PreAnaliseModulo modId={modId} nome={nomeModulo} lanc={lanc} calc={calc} onUsar={(t) => setFeedbackInput(t)} />}
+          {modId && !semNota && <PreAnaliseModulo modId={modId} nome={nomeModulo} lanc={lanc} calc={calc} onUsar={(t) => setFeedbackInput(t)} />}
           <div>
             <label className="flex items-center gap-1.5 text-[11px] text-slate-400 mb-1"><Pencil size={12} /> Feedback orientativo (obrigatório para devolver)</label>
             <textarea
@@ -7493,7 +7545,7 @@ function PainelFluxoModulo({ modId, nomeModulo, lanc, calc, estado, ultimoModulo
             <div className="bg-slate-800/60 border border-slate-700 rounded-md p-3 space-y-2.5">
               <div className="flex items-start gap-2 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-md p-2">
                 <ShieldCheck size={13} className="shrink-0 mt-0.5" />
-                A nota já dada a este módulo ({vazio(nota) ? "—" : nota}) <b>não será alterada</b> por essa reabertura — ela continua valendo, mesmo depois de a equipe reenviar e você aprovar de novo.
+                {semNota ? <>Este módulo <b>não tem nota</b>: a reabertura não altera nenhuma nota nem a nota ponderada.</> : <>A nota já dada a este módulo ({vazio(nota) ? "—" : nota}) <b>não será alterada</b> por essa reabertura — ela continua valendo, mesmo depois de a equipe reenviar e você aprovar de novo.</>}
               </div>
               <div>
                 <label className="flex items-center gap-1.5 text-[11px] text-slate-400 mb-1"><Pencil size={12} /> Orientação para a equipe (opcional)</label>
@@ -7665,6 +7717,39 @@ function ModuloAccordion({ m, aberto, onToggle, lanc, calc, completo, comentario
   );
 }
 
+// Módulo 12 (Capacidade) na revisão da equipe: mesmo painel de prazo/devolutiva/aprovação dos demais módulos, mas sem nota e sem liberar módulo seguinte.
+function CapacidadeAccordionProf({ aberto, onToggle, equipe, lanc, calc, dados, estado, onSetPrazo, onRestaurarPrazoAutomatico, onAprovar, onDevolver, onReabrir, onReabrirPosCorrecao, prazoCronograma }) {
+  const Icon = MOD_CAPACIDADE.icon;
+  const concluido = estado.status === "corrigido";
+  return (
+    <Card className="p-0 overflow-hidden" id="prof-mod-capacidade">
+      <button onClick={onToggle} className="w-full flex items-center gap-3 p-4 text-left hover:bg-slate-800/40">
+        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${concluido ? "bg-emerald-900/40 text-emerald-400 border border-emerald-700" : "bg-slate-800 text-slate-300 border border-slate-600"}`}>{concluido ? <CheckCircle2 size={14} /> : "12"}</div>
+        <Icon size={16} className="text-sky-400 shrink-0" />
+        <span className="text-sm font-semibold text-slate-100 flex-1">{MOD_CAPACIDADE.nome}</span>
+        <span className="text-[10px] font-bold text-slate-400 border border-slate-700 rounded-full px-2 py-0.5">sem nota</span>
+        {estado.status === "enviado" && <span className="text-[10px] font-bold text-sky-400 bg-sky-950/40 border border-sky-500/30 rounded-full px-2 py-0.5">Aguardando correção</span>}
+        {estado.status === "ajustes" && <span className="text-[10px] font-bold text-amber-400 bg-amber-950/40 border border-amber-500/30 rounded-full px-2 py-0.5">Devolvido — aguardando reenvio</span>}
+        {moduloAtrasadoSemEnvio(estado) && <span className="text-[10px] font-bold text-rose-400 bg-rose-950/40 border border-rose-500/30 rounded-full px-2 py-0.5">Prazo esgotado</span>}
+        {aberto ? <ChevronDown size={16} className="text-slate-500 shrink-0" /> : <ChevronRight size={16} className="text-slate-500 shrink-0" />}
+      </button>
+      {aberto && (
+        <div className="px-4 pb-4 border-t border-slate-800">
+          <PainelFluxoModulo modId="capacidade" nomeModulo="Módulo 12 (Capacidade)" lanc={lanc} calc={calc} estado={estado} ultimoModulo onSetPrazo={onSetPrazo}
+            onConfirmarCorrecao={onAprovar} onReabrir={onReabrir} onRestaurarPrazoAutomatico={onRestaurarPrazoAutomatico} onDevolverAjustes={onDevolver}
+            onReabrirPosCorrecao={onReabrirPosCorrecao} nota={null} prazoCronograma={prazoCronograma} semNota />
+          <div className="pt-4">
+            <TelaSegura chave={`cap-prof-${equipe?.id}`} nome="Capacidade de produção" onVoltar={() => {}}>
+              <CapacidadeView equipe={equipe} lanc={lanc} dados={dados} setDados={() => {}} somenteLeitura onCanal={() => {}} />
+            </TelaSegura>
+          </div>
+          <HistoricoCorrecaoModulo historico={estado.historico} />
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function EquipeReview({ turma, equipe, onVoltar, professorNome, moduloAlvo }) {
   const equipeKey = `dados_equipe_${equipe.id}`;
   const [dados, setDados] = useSharedObject(equipeKey, { lancamentos: defaultLancamentos(), historico: [], comentarios: [] });
@@ -7820,6 +7905,16 @@ function EquipeReview({ turma, equipe, onVoltar, professorNome, moduloAlvo }) {
     });
   };
 
+  // Módulo 12 (Capacidade): aprovar e devolver SEM nota e SEM liberar "o próximo" (não bloqueia nada).
+  const aprovarCapacidade = () => {
+    const atual = estadoCapacidade(fluxo);
+    setDados({ ...dados, fluxoModulos: { ...fluxo, capacidade: { ...atual, status: "corrigido", corrigidoEm: Date.now(), feedback: null, historico: [...(atual.historico || []), { tipo: "aprovacao", data: Date.now() }] } } });
+  };
+  const devolverCapacidade = (textoFeedback) => {
+    const atual = estadoCapacidade(fluxo);
+    setDados({ ...dados, fluxoModulos: { ...fluxo, capacidade: { ...atual, status: "ajustes", feedback: textoFeedback, ciclo: (atual.ciclo || 1) + 1, historico: [...(atual.historico || []), { tipo: "devolucao", data: Date.now(), feedback: textoFeedback }] } } });
+  };
+
   const toggleModulo = (id) => {
     const next = new Set(modulosAbertos);
     next.has(id) ? next.delete(id) : next.add(id);
@@ -7943,6 +8038,15 @@ function EquipeReview({ turma, equipe, onVoltar, professorNome, moduloAlvo }) {
             />
           ))}
         </div>
+
+        <CapacidadeAccordionProf
+          aberto={modulosAbertos.has("capacidade")} onToggle={() => toggleModulo("capacidade")}
+          equipe={equipe} lanc={lanc} calc={calc} dados={dados} estado={estadoCapacidade(fluxo)}
+          onSetPrazo={(v) => setPrazoModulo("capacidade", v)} onRestaurarPrazoAutomatico={() => restaurarPrazoAutomatico("capacidade")}
+          onAprovar={aprovarCapacidade} onDevolver={devolverCapacidade}
+          onReabrir={(novoPrazo) => reabrirModulo("capacidade", novoPrazo)} onReabrirPosCorrecao={(motivo) => reabrirParaAjustesPosCorrecao("capacidade", motivo)}
+          prazoCronograma={prazoCronogramaDoModulo("capacidade")}
+        />
 
         <div>
           <div className="text-xs font-bold tracking-widest text-slate-500 mb-2">FEEDBACK GERAL (não ligado a um módulo específico)</div>
@@ -8872,6 +8976,10 @@ function usePendentesCorrecao(turmas) {
           } catch { continue; }
           if (!dados) continue;
           const fluxo = dados.fluxoModulos || {};
+          const estCap = fluxo.capacidade;
+          if (estCap && estCap.status === "enviado") {
+            lista.push({ turmaId: turma.id, turmaNome: turma.nome, equipeId: equipe.id, equipeNome: equipe.nomeNegocio, teste: !!equipe.teste, moduloId: "capacidade", moduloNome: MOD_CAPACIDADE.nome, moduloN: MOD_CAPACIDADE.n, enviadoEm: estCap.enviadoEm });
+          }
           MODULOS.forEach((m) => {
             const estado = estadoModulo(fluxo, m.id);
             if (estado.status === "corrigido" && dados.pendAlt?.[m.id]) {

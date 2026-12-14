@@ -1,4 +1,4 @@
-// build: 20261214_14h00 Backup e ano letivo (3 cartões) + Histórico de anos letivos
+// build: 20261214_14h10 Backup e ano letivo (3 cartões) + Histórico de anos letivos (sem digitar o nome da turma)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1402,7 +1402,7 @@ const VERSOES = [
     "Ajuste geral › nova etapa \"Compensação do imposto pelo volume (Módulo 5)\": quando a correção do imposto (Módulo 7) tira da faixa de 5 a 10 anos um plano que hoje se paga em até 10 anos, propõe o menor aumento das quantidades do Módulo 5 (preços inalterados) que leva o retorno a até 6 anos, com a alíquota do Simples já recalculada para o novo faturamento e utilização da capacidade de até 80%. Aplique junto com o cartão de Impostos. Não mexe nos Módulos 1, 2, 3, 4 e 11.",
     "Análise de Cenários › agora até 6 cenários por equipe (antes 3). O Word traz todos; o slide 4 do PowerPoint e das imagens mostra 3 (o pior, o mais próximo do plano e o melhor resultado) e as notas do orador listam todos. Cenários já lançados não mudam.",
     "Apresentação (PowerPoint e imagens) › o slide 4 agora mostra todos os cenários lançados (até 6), em tabela compacta, e não mais só 3. Cenários e dados das equipes não mudam.",
-    "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão, todas as empresas encerradas e o nome da turma digitado; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado e o nome da turma. Os dados das equipes não mudam.",
+    "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Ajuste geral › nova etapa \"Reequilíbrio de viabilidade: equipe e volume\": para planos que dão prejuízo (ou não se pagam em 10 anos) por causa de um \"Reforço de equipe\" acima do salário mínimo, propõe o reforço como Auxiliar de atendimento de 1 salário mínimo (nunca menos, mesmo em meio período), as quantidades do Módulo 5 que a capacidade comporta (preços inalterados, retorno de até 6 anos) e os vendedores da Capacidade (utilização de até 80%). Mostra hoje × depois (resultado, retorno, mão de obra, utilização, margem de segurança). Não mexe nos Módulos 1, 2, 3, 4 e 11 nem no pró-labore; só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada). Depois de aplicar, o cartão de Calibragem passa a propor a curva de 24 passos.",
     "Calibragem e Fluxo de caixa › caixa negativo no 1º ano inteiro e recuperação gradual a partir do 2º ano: a curva de arranque passa a ter 24 passos (1º ano abaixo do ponto de equilíbrio, já considerando a sazonalidade; 2º ano subindo até 100%). A tela de Pendências aceita o 1º ano negativo quando o 2º ano recupera, e o Ajuste geral mostra \"Meses negativos no 1º ano\". Ao aplicar, o sistema marca os Módulos 1, 2, 3, 4 e 11 como preservados: nenhum ajuste automático ou por pontos consegue alterá-los (só a edição manual do professor).",
     "Ajuste geral › nova etapa \"Calibragem pela meta de retorno (5 a 10 anos)\": mostra, antes e depois, o resultado mensal, o prazo de retorno, o mês em que o caixa fica positivo e quantos dos 6 primeiros meses ficam negativos. Se o retorno estiver fora de 5 a 10 anos, propõe o preço do produto principal (Módulo 5); sempre propõe a curva de arranque em 24 passos (os 12 meses do 1º ano com caixa negativo e recuperação gradual no 2º ano, até 100% no mês 24) e a sazonalidade suave. Não mexe nos Módulos 1, 2, 3, 4 e 11 e só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada).",
@@ -15140,8 +15140,8 @@ function GestaoTurmasView({ turmas, onCriar, onAbrir, onExcluir, mestre }) {
       window.alert(`Antes de excluir "${t.nome}", baixe o backup: Gestão → Backup e ano letivo → Baixar o backup completo (ou o Backup Geral). Para guardar também o resumo do ano, use "Encerrar o ano letivo" nessa mesma tela.`);
       return;
     }
-    const digitado = window.prompt(`Excluir a turma "${t.nome}"?\n\nIsso apaga permanentemente todas as empresas, lançamentos, a lista oficial de alunos e as contas dos alunos vinculados a ela. Essa ação não pode ser desfeita.\n\nPara confirmar, digite o nome da turma:`);
-    if (digitado === null || digitado.trim().toLowerCase() !== t.nome.trim().toLowerCase()) { if (digitado !== null) window.alert("O nome digitado não confere. Nada foi excluído."); return; }
+    const ok = window.confirm(`Excluir a turma "${t.nome}"?\n\nIsso apaga permanentemente todas as empresas, lançamentos, a lista oficial de alunos e as contas dos alunos vinculados a ela. Essa ação não pode ser desfeita.`);
+    if (!ok) return;
     setExcluindoId(t.id);
     await excluirTurmaCompleta(t);
     await onExcluir(t);
@@ -18751,9 +18751,8 @@ function GestaoBackupView({ turmas, onExcluir, user }) {
   const [baixouTurmaId, setBaixouTurmaId] = useState(null);
   const [gerandoSemestre, setGerandoSemestre] = useState(false);
   const [confirmaBackup, setConfirmaBackup] = useState(false);
-  const [nomeDigitado, setNomeDigitado] = useState("");
   const [enc, setEnc] = useState(null);
-  useEffect(() => { setConfirmaBackup(false); setNomeDigitado(""); setEnc(null); if (!turmaId) return undefined; let vivo = true; lerEncerramento(turmaId).then((e) => { if (vivo) setEnc(e); }).catch(() => { if (vivo) setEnc({ equipes: {} }); }); return () => { vivo = false; }; }, [turmaId]);
+  useEffect(() => { setConfirmaBackup(false); setEnc(null); if (!turmaId) return undefined; let vivo = true; lerEncerramento(turmaId).then((e) => { if (vivo) setEnc(e); }).catch(() => { if (vivo) setEnc({ equipes: {} }); }); return () => { vivo = false; }; }, [turmaId]);
 
   // Só para mostrar, antes de gerar, quantas turmas/empresas/alunos o Backup Geral vai abranger — nenhuma escrita, só leitura.
   const porTurma = useEquipesPorTurmas(turmas, 0);
@@ -18765,8 +18764,7 @@ function GestaoBackupView({ turmas, onExcluir, user }) {
   const nAlunos = dadosEquipes ? dadosEquipes.reduce((s, it) => s + (it.equipe.integrantes || []).length, 0) : 0;
   const faltamEnc = dadosEquipes && enc ? dadosEquipes.filter((it) => !enc.equipes?.[it.equipe.id]?.ativo) : null;
   const backupOk = !!turma && (baixouTurmaId === turma.id || BACKUPS_NESTA_SESSAO.has(turma.id));
-  const nomeOk = !!turma && nomeDigitado.trim().toLowerCase() === turma.nome.trim().toLowerCase();
-  const podeEncerrar = !!turma && !!dadosEquipes && !!faltamEnc && faltamEnc.length === 0 && backupOk && confirmaBackup && nomeOk && !encerrando;
+  const podeEncerrar = !!turma && !!dadosEquipes && !!faltamEnc && faltamEnc.length === 0 && backupOk && confirmaBackup && !encerrando;
 
   const exportarBackup = async () => {
     if (!turma || !dadosEquipes) return;
@@ -18913,8 +18911,7 @@ function GestaoBackupView({ turmas, onExcluir, user }) {
               <div className={backupOk ? "text-emerald-400" : "text-amber-400"}>{backupOk ? "✔" : "•"} Backup da turma baixado nesta sessão</div>
               <div className={faltamEnc && faltamEnc.length === 0 ? "text-emerald-400" : "text-amber-400"}>{faltamEnc === null ? "• Verificando as empresas…" : faltamEnc.length === 0 ? "✔ Todas as empresas encerradas" : `• Faltam encerrar (Gestão → Encerrar projeto): ${faltamEnc.map((it) => it.equipe.nomeNegocio || it.equipe.nome).join(", ")}`}</div>
             </div>
-            <label className="flex items-center gap-2 text-xs text-slate-200 mb-2"><input type="checkbox" checked={confirmaBackup} onChange={(e) => setConfirmaBackup(e.target.checked)} /> Já baixei e guardei o backup deste ano</label>
-            <input value={nomeDigitado} onChange={(e) => setNomeDigitado(e.target.value)} placeholder={`Digite: ${turma.nome}`} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-100 mb-3" />
+            <label className="flex items-center gap-2 text-xs text-slate-200 mb-3"><input type="checkbox" checked={confirmaBackup} onChange={(e) => setConfirmaBackup(e.target.checked)} /> Já baixei e guardei o backup deste ano</label>
             <button onClick={encerrarAno} disabled={!podeEncerrar} className="bg-rose-600 text-white font-bold px-4 py-2 rounded-md hover:bg-rose-500 disabled:opacity-40 text-sm">{encerrando ? "Encerrando…" : "Encerrar ano letivo e zerar"}</button>
           </Card>
           <Card className="p-5">

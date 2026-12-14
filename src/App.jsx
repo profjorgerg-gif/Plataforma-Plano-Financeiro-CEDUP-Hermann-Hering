@@ -1,4 +1,4 @@
-// build: 20261214_21h00 Assistente de configuração: oculta lembrado, etapa opcional fora da contagem, resumo de uma linha
+// build: 20261214_22h00 Menu do professor fase 1: itens movidos de grupo (Aprovações e Lixeira em Administração; Capacidade da turma e Relatório de ajustes em Relatórios)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -762,12 +762,12 @@ const ITEM_APROVACOES = { id: "aprovacoes", label: "Aprovações", icon: Crown }
 // Menu do professor em grupos recolhíveis (v4.16): segue a ordem natural de trabalho. Nenhuma função some; só muda onde o item aparece.
 // "manuais" = os itens de Manuais (PDF); itens com `x` ficam fora do GESTAO_ITENS e têm rótulo/ícone aqui.
 const GRUPOS_MENU_PROF = [
-  { id: "config", label: "1 · Configuração inicial", ids: ["turmas", "integrantes", "usuarios", "cronograma", "itensSegmento", "refsSegmento", "aprovacoes"] },
+  { id: "config", label: "1 · Configuração inicial", ids: ["turmas", "integrantes", "usuarios", "cronograma", "itensSegmento", "refsSegmento"] },
   { id: "acomp", label: "2 · Acompanhamento e avaliação", ids: ["correcoes", "hoje", "liberarAjustes", "parecer", "notasAuto", "realismoTurma", "encerrar", "registro", "caminho", "diretriz", "mensagens"] },
-  { id: "ajustes", label: "3 · Ajustes e capacidade", ids: ["ajusteGeral", "relatorioAjustes", "capacidade", "capacidadeTurma", "empresaTeste", "verComoAluno"] },
-  { id: "relat", label: "4 · Relatórios", ids: ["relatorios", "historico"] },
-  { id: "admin", label: "5 · Administração", ids: ["backup", "acessos", "auditoria"] },
-  { id: "ajuda", label: "6 · Materiais e ajuda", ids: ["__manuais", "guiaPedagogico", "tutoriais", "novidades", "suporte", "lixeira"] },
+  { id: "ajustes", label: "3 · Ajustes e capacidade", ids: ["ajusteGeral", "capacidade", "empresaTeste", "verComoAluno"] },
+  { id: "relat", label: "4 · Relatórios", ids: ["relatorios", "capacidadeTurma", "relatorioAjustes", "historico"] },
+  { id: "admin", label: "5 · Administração", ids: ["backup", "acessos", "auditoria", "aprovacoes", "lixeira"] },
+  { id: "ajuda", label: "6 · Materiais e ajuda", ids: ["__manuais", "guiaPedagogico", "tutoriais", "novidades", "suporte"] },
 ];
 const ITENS_EXTRA_PROF = {
   hoje: { label: "Hoje do professor", icon: Target, novo: true }, registro: { label: "Registro do processo", icon: ScrollText, novo: true },
@@ -1433,6 +1433,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Menu do professor › itens no grupo certo (1ª etapa da otimização): Aprovações (usuário Mestre) e Lixeira de segurança passaram para 5 · Administração; Capacidade da turma e Relatório de ajustes passaram para 4 · Relatórios. Só mudou o lugar no menu; nenhuma tela ou dado foi alterado.",
     "Menu do professor reorganizado em 6 grupos recolhíveis, na ordem natural de trabalho: 1 Configuração inicial (Turmas, Integrantes, Usuários, Cronograma, Itens e Referências por segmento); 2 Acompanhamento e avaliação (Correções pendentes com contador, Hoje do professor, Liberar análise e ajustes, Parecer, Notas automáticas, Realismo, Encerrar projeto, Registro, Caminho do aluno, Diretriz da semana, Mensagens); 3 Ajustes e capacidade; 4 Relatórios (inclui o Histórico de anos letivos); 5 Administração (Backup e ano letivo, Acessos, Auditoria); 6 Materiais e ajuda (Manuais, Guia Pedagógico, Tutoriais, Novidades, Suporte, Lixeira). O grupo da tela aberta abre sozinho e o contador de correções aparece no grupo fechado. Nenhuma função foi removida.",
     "Capacidade (Módulo 12) agora tem envio para correção, devolutiva e aprovação, como os demais módulos, mas sem nota (a nota ponderada e as notas já lançadas não mudam) e sem bloquear nenhum outro módulo. Aluno: botão \"Enviar para correção\" na tela da Capacidade (libera quando há recursos informados), aviso de devolutiva, prazo e leitura apenas enquanto aguarda ou depois de aprovada. Professor: a Capacidade aparece na revisão de cada equipe (painel de prazo, devolver com feedback, aprovar e reabrir) e as enviadas entram em Correções pendentes. O prazo segue o bloco 4 do cronograma (ou data manual por equipe). Dados e notas das equipes não mudaram.",
     "Menu do professor › turma mantida entre as telas: uma barra \"Turma\" no topo das telas de acompanhamento e ajustes (Hoje, Cronograma, Parecer, Ajuste geral, Liberar análise, Notas automáticas, Realismo, Encerrar projeto, Registro, Caminho, Diretriz, Mensagens etc.) guarda a turma escolhida: ao trocar de tela ela já vem selecionada. Fica só neste navegador e não grava nada nos dados.",

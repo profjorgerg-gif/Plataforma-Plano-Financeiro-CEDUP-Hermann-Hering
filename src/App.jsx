@@ -1,4 +1,4 @@
-// build: 20261214_14h10 Backup e ano letivo (3 cartões) + Histórico de anos letivos (sem digitar o nome da turma)
+// build: 20261214_15h00 Menu do aluno simplificado (fase 1): Capacidade vira Módulo 12; saem Guia da semana, Novidades, Minha trajetória, Ajustes do professor e Adequação ao mercado
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1403,6 +1403,7 @@ const VERSOES = [
     "Análise de Cenários › agora até 6 cenários por equipe (antes 3). O Word traz todos; o slide 4 do PowerPoint e das imagens mostra 3 (o pior, o mais próximo do plano e o melhor resultado) e as notas do orador listam todos. Cenários já lançados não mudam.",
     "Apresentação (PowerPoint e imagens) › o slide 4 agora mostra todos os cenários lançados (até 6), em tabela compacta, e não mais só 3. Cenários e dados das equipes não mudam.",
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
+    "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Ajuste geral › nova etapa \"Reequilíbrio de viabilidade: equipe e volume\": para planos que dão prejuízo (ou não se pagam em 10 anos) por causa de um \"Reforço de equipe\" acima do salário mínimo, propõe o reforço como Auxiliar de atendimento de 1 salário mínimo (nunca menos, mesmo em meio período), as quantidades do Módulo 5 que a capacidade comporta (preços inalterados, retorno de até 6 anos) e os vendedores da Capacidade (utilização de até 80%). Mostra hoje × depois (resultado, retorno, mão de obra, utilização, margem de segurança). Não mexe nos Módulos 1, 2, 3, 4 e 11 nem no pró-labore; só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada). Depois de aplicar, o cartão de Calibragem passa a propor a curva de 24 passos.",
     "Calibragem e Fluxo de caixa › caixa negativo no 1º ano inteiro e recuperação gradual a partir do 2º ano: a curva de arranque passa a ter 24 passos (1º ano abaixo do ponto de equilíbrio, já considerando a sazonalidade; 2º ano subindo até 100%). A tela de Pendências aceita o 1º ano negativo quando o 2º ano recupera, e o Ajuste geral mostra \"Meses negativos no 1º ano\". Ao aplicar, o sistema marca os Módulos 1, 2, 3, 4 e 11 como preservados: nenhum ajuste automático ou por pontos consegue alterá-los (só a edição manual do professor).",
     "Ajuste geral › nova etapa \"Calibragem pela meta de retorno (5 a 10 anos)\": mostra, antes e depois, o resultado mensal, o prazo de retorno, o mês em que o caixa fica positivo e quantos dos 6 primeiros meses ficam negativos. Se o retorno estiver fora de 5 a 10 anos, propõe o preço do produto principal (Módulo 5); sempre propõe a curva de arranque em 24 passos (os 12 meses do 1º ano com caixa negativo e recuperação gradual no 2º ano, até 100% no mês 24) e a sazonalidade suave. Não mexe nos Módulos 1, 2, 3, 4 e 11 e só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada).",
@@ -1686,7 +1687,7 @@ const SEQUENCIA_ALUNO = [
     titulo: `Como preencher um módulo (${m.nome})`,
     descricao: `Módulo ${m.n}: passo a passo do preenchimento, com exemplo de lançamento.`,
   })),
-  { id: "modulo-capacidade", titulo: "Capacidade de produção", descricao: "Apoio ao planejamento: como avaliar se a equipe consegue produzir o que planejou vender." },
+  { id: "modulo-capacidade", titulo: "Capacidade de produção", descricao: "Módulo 12: como avaliar se a equipe consegue produzir o que planejou vender." },
   { id: "modulo-m12", titulo: "Análise da DRE", descricao: "Como ler a Demonstração do Resultado calculada a partir dos lançamentos." },
   { id: "modulo-m13", titulo: "Análise de Indicadores", descricao: "Como interpretar os indicadores de viabilidade do negócio." },
   { id: "modulo-analise-negocio", titulo: "Análise do Negócio", descricao: "Como interpretar os gráficos, os alertas e salvar uma versão." },
@@ -6232,12 +6233,9 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
     { id: "inicio", label: "Início", icon: LayoutDashboard, num: null },
     { id: "segmento", label: "Segmento do negócio", icon: Tag, num: null },
     { id: "cronograma", label: "Cronograma do projeto", icon: Calendar, num: null },
-    { id: "__sec_lanc", secao: "Módulos de lançamento (1 a 11)" },
+    { id: "__sec_lanc", secao: "Módulos de lançamento (1 a 12)" },
     ...MODULOS.filter((m) => !ehModuloAnalise(m)).map((m) => ({ id: m.id, label: m.nome, icon: m.icon, num: rotNumModulo(m), moduloStatus: estadoModulo(fluxo, m.id).status })),
-    { id: "__sec_apoio", secao: "Apoio ao planejamento (não avaliativo)" },
-    { id: "capacidade", label: "Capacidade de produção", icon: Factory, num: null },
-    { id: "ajustesProf", label: "Ajustes do professor", icon: ClipboardList, num: null },
-    { id: "mercado", label: "Adequação ao mercado", icon: ClipboardCheck, num: null },
+    { id: "capacidade", label: "Capacidade de produção / atendimento", icon: Factory, num: "12" },
     { id: "__sec_anal", secao: "Análises (calculadas, sem lançamento)" },
     ...MODULOS.filter((m) => ehModuloAnalise(m)).map((m) => ({ id: m.id, label: m.nome, icon: m.icon, num: null, moduloStatus: estadoModulo(fluxo, m.id).status })),
     { id: "analise", label: "Análise do Negócio", icon: TrendingUp, num: null },
@@ -6246,12 +6244,9 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
     { id: "modeloApresentacao", label: "Baixar Modelo de Apresentação", icon: FileDown, num: null },
     { id: "feedback", label: "Feedback do Professor", icon: MessageSquare, num: null },
     { id: "notas", label: "Minhas Notas", icon: Target, num: null },
-    { id: "guia", label: "Guia da semana", icon: ListChecks, num: null },
-    { id: "trajetoria", label: "Minha trajetória", icon: History, num: null },
     { id: "lixeira", label: "Lixeira de segurança", icon: Trash2, num: null },
     { id: "referencias", label: "Referências Bibliográficas", icon: Library, num: null },
     { id: "suporte", label: "Suporte", icon: LifeBuoy, num: null },
-    { id: "novidades", label: "Novidades", icon: Megaphone, num: null },
     { id: "tutoriais", label: "Tutoriais", icon: Video, num: null },
   ];
 
@@ -6529,8 +6524,6 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
           </div>
         )}
 
-        {aba === "ajustesProf" && <RelatorioAjustesAluno equipe={equipe} dados={dados} onVoltar={() => setAba("inicio")} />}
-        {aba === "mercado" && <AdequacaoMercadoAluno equipe={equipe} onIr={(id) => setAba(id)} />}
 
         {aba === "capacidade" && (
           <div>
@@ -6640,10 +6633,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
         )}
 
         {aba === "referencias" && <ReferenciasBibliograficasView />}
-        {aba === "novidades" && <NovidadesView />}
         {aba === "tutoriais" && <TutoriaisView categoria="aluno" />}
-        {aba === "guia" && <GuiaSemanaAlunoView fluxo={fluxo} equipeKey={equipeKey} onIrPara={setAba} />}
-        {aba === "trajetoria" && <TrajetoriaAlunoView dados={dados} />}
         {aba === "lixeira" && <LixeiraAlunoView equipe={equipe} fluxo={fluxo} onRestaurar={restaurarDaLixeira} podeEditar={!souVisualizador && equipe?.teste !== true} />}
     </>
   );
@@ -6673,10 +6663,8 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
     { label: "Projeto", itens: [
       { key: "manual", label: "Manual do Aluno", acao: abrirManualAluno },
       { key: "segmento", label: "Segmento do negócio" }, { key: "cronograma", label: "Cronograma do projeto" },
-      { key: "guia", label: "Guia da semana", novo: true },
     ] },
-    { label: "Módulos (1 a 11)", itens: MODULOS.filter((m) => !ehModuloAnalise(m)).map((m) => ({ key: m.id, label: `${rotNumModulo(m)} · ${m.nome}`, status: estadoModulo(fluxo, m.id).status })) },
-    { label: "Apoio ao planejamento", itens: [{ key: "capacidade", label: "Capacidade de produção" }, { key: "ajustesProf", label: `Ajustes do professor${(dados?.relatorioAjustes || []).length ? ` (${dados.relatorioAjustes.length})` : ""}` }, { key: "mercado", label: "Adequação ao mercado", novo: true }] },
+    { label: "Módulos (1 a 12)", itens: [...MODULOS.filter((m) => !ehModuloAnalise(m)).map((m) => ({ key: m.id, label: `${rotNumModulo(m)} · ${m.nome}`, status: estadoModulo(fluxo, m.id).status })), { key: "capacidade", label: "12 · Capacidade de produção / atendimento" }] },
     { label: "Análises", itens: [...MODULOS.filter((m) => ehModuloAnalise(m)).map((m) => ({ key: m.id, label: m.nome, status: estadoModulo(fluxo, m.id).status })), { key: "analise", label: "Análise do Negócio" }, { key: "cenarios", label: "Análise de Cenários" }, { key: "fluxocaixa", label: "Fluxo de Caixa Anual" }] },
     { label: "Entregas", itens: [
       { key: "ppt", label: gerandoPpt ? "Gerando apresentação…" : "Baixar Apresentação (dados da equipe)", acao: acaoBaixarPpt },
@@ -6687,10 +6675,9 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
     { label: "Acompanhamento", badge: naoLidos || 0, itens: [
       { key: "feedback", label: "Feedback do Professor", badge: naoLidos || 0 },
       { key: "notas", label: "Minhas Notas" },
-      { key: "trajetoria", label: "Minha trajetória", novo: true },
       { key: "lixeira", label: "Lixeira de segurança", novo: true },
     ] },
-    { label: "Ajuda", itens: [{ key: "referencias", label: "Referências Bibliográficas" }, { key: "suporte", label: "Suporte" }, { key: "novidades", label: "Novidades" }, { key: "tutoriais", label: "Tutoriais" }] },
+    { label: "Ajuda", itens: [{ key: "referencias", label: "Referências Bibliográficas" }, { key: "suporte", label: "Suporte" }, { key: "tutoriais", label: "Tutoriais" }] },
   ];
   const tituloMesaAluno = (k) => {
     const m = MODULOS.find((x) => x.id === k);
@@ -6715,7 +6702,6 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
         />
         {modalSair}
         {modalGestor}
-        {onVerNovidades && <NovidadesOverlay perfil={{ ultimaVersaoVista }} onFechar={onVerNovidades} onIrParaHistorico={() => { onVerNovidades(); irPara("novidades"); }} />}
         {pdfAberto && <VisualizadorManualPDF url={pdfAberto.url} titulo={pdfAberto.titulo} onFechar={() => setPdfAberto(null)} />}
       </>
     );
@@ -6847,7 +6833,6 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
       </aside>
 
 
-      {onVerNovidades && <NovidadesOverlay perfil={{ ultimaVersaoVista }} onFechar={onVerNovidades} onIrParaHistorico={() => { onVerNovidades(); irPara("novidades"); }} />}
 
 
       {modalSair}
@@ -13472,7 +13457,7 @@ function CapacidadeView({ equipe, lanc, dados, setDados, somenteLeitura, simulad
   const corUso = (u) => (u == null ? "" : u > 1 ? "bg-rose-900/40 text-rose-300" : u > 0.85 ? "bg-amber-900/40 text-amber-300" : "bg-emerald-900/40 text-emerald-300");
   return (
     <div>
-      <SectionTitle icon={Factory} sub={`Apoio ao planejamento · ${segmento || "segmento não escolhido"} · não é avaliativo: não tem envio, nota nem prazo`}>Capacidade de atendimento{A.temProd ? " e de produção" : ""}</SectionTitle>
+      <SectionTitle icon={Factory} sub={`Módulo 12 · ${segmento || "segmento não escolhido"} · por enquanto sem envio, nota nem prazo`}>Capacidade de atendimento{A.temProd ? " e de produção" : ""}</SectionTitle>
       <div className="mb-4 text-xs text-sky-200 bg-sky-950/30 border border-sky-800/50 rounded-lg p-3 flex gap-2"><Info size={14} className="shrink-0 mt-0.5" /><span>Aqui vocês descobrem <b>quanto a empresa consegue produzir ou atender por mês</b> com os recursos que têm, e se isso aguenta a quantidade planejada no Módulo 5. Nada daqui altera os lançamentos: o resultado mostra <b>o que ajustar</b> nos Módulos 1, 5 e 9. Os números em cinza são só exemplos de referência — troquem pelos da sua empresa.</span></div>
       {!segmento && <div className="mb-4 text-xs text-amber-300 bg-amber-950/30 border border-amber-800/50 rounded-lg p-3">Vocês ainda não escolheram o segmento (menu "Segmento do negócio"). Enquanto isso, o modelo é genérico.</div>}
       {segmento && generico && <div className="mb-4 text-xs text-slate-300 bg-slate-900 border border-slate-700 rounded-lg p-3">Para o segmento "{segmento}" o modelo é genérico: incluam e renomeiem os recursos conforme a realidade da empresa ("Incluir outro recurso").</div>}
@@ -14320,7 +14305,7 @@ function textoClassroomCapacidade(eq, prazo, profNome) {
     "",
     `Pessoal da empresa ${eq.nomeNegocio || ""}${lista ? ` (${lista})` : ""}, ao revisar os lançamentos de vocês verifiquei que a ferramenta Capacidade de produção/atendimento ainda não foi preenchida.`,
     "",
-    "O que fazer: entrem no PPF (ppfn.com.br) → menu Apoio ao planejamento → Capacidade de produção, informem os recursos do negócio (equipamentos, profissionais, horários de funcionamento e, se souberem, a área do espaço) e confiram o resultado do sistema.",
+    "O que fazer: entrem no PPF (ppfn.com.br) → menu Módulos de lançamento → 12 · Capacidade de produção / atendimento, informem os recursos do negócio (equipamentos, profissionais, horários de funcionamento e, se souberem, a área do espaço) e confiram o resultado do sistema.",
     "",
     "Ela não vale nota, mas é essencial: com ela eu confiro se o que vocês planejaram vender cabe na estrutura da empresa e fecho a análise e os ajustes dos lançamentos.",
     prazo ? `Prazo: ${prazo}.` : "Façam isso com urgência, o quanto antes.",

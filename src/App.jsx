@@ -1,4 +1,4 @@
-// build: 20261215_12h00 Início: painel Minhas turmas no passo 6 (várias turmas)
+// build: 20261215_20h50 Aluno: faixa de prazo de entrega em cada módulo
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -745,6 +745,39 @@ function fluxoModulosPadrao() {
 // Um módulo liberado com prazo vencido fica bloqueado automaticamente, sem
 // precisar de nenhuma tarefa rodando em segundo plano — é só uma conta feita
 // na hora, toda vez que a tela renderiza, comparando o prazo com agora.
+// Faixa de prazo mostrada no topo de cada módulo do aluno. Só lê o estado do
+// módulo (prazo vem do Cronograma da turma): não altera nenhum dado.
+function FaixaPrazoModulo({ estado }) {
+  if (!estado || estado.status === "pendente" || !estado.prazo) return null;
+  const fim = new Date(`${estado.prazo}T23:59:59`).getTime();
+  const dias = Math.ceil((fim - Date.now()) / 86400000);
+  const ev = (estado.historico || []).find((e) => e.tipo === "envio");
+  const enviadoData = (ev && ev.data) || estado.enviadoEm || null;
+  const dataFmt = fmtDataCurta(estado.prazo);
+  let cor = "text-slate-300 bg-slate-900 border-slate-700", icone = Clock, corpo;
+  if (estado.status === "enviado" || estado.status === "corrigido") {
+    const fora = ev ? !!ev.atrasoNoEnvio : (enviadoData ? enviadoData > fim : !!estado.atraso);
+    const quando = enviadoData ? new Date(enviadoData).toLocaleDateString("pt-BR") : null;
+    cor = fora ? "text-amber-300 bg-amber-950/30 border-amber-800/50" : "text-emerald-300 bg-emerald-950/30 border-emerald-800/50";
+    corpo = <>Prazo de entrega: <b>{dataFmt}</b>{quando ? <> · Entregue em <b>{quando}</b></> : null} · {fora ? "fora do prazo" : "dentro do prazo ✔"}</>;
+  } else if (Date.now() > fim) {
+    cor = "text-rose-300 bg-rose-950/30 border-rose-800/50";
+    corpo = estado.status === "ajustes"
+      ? <>Prazo de entrega: <b>{dataFmt}</b> · encerrado. Cada devolução para correção desconta 0,25.</>
+      : <>Prazo de entrega: <b>{dataFmt}</b> · <b>encerrado</b>. Vocês ainda podem lançar e enviar, mas a primeira entrega fora do prazo desconta 2,0 pontos, e cada devolução para correção desconta 0,25.</>;
+  } else {
+    if (dias <= 3) cor = "text-amber-300 bg-amber-950/30 border-amber-800/50";
+    const falta = dias <= 0 ? "vence hoje" : dias === 1 ? "vence amanhã" : `faltam ${dias} dias`;
+    corpo = <>Prazo de entrega: <b>{dataFmt}</b> · {falta}. Entrega fora do prazo: −2,0 na primeira entrega; cada devolução para correção: −0,25.</>;
+  }
+  const Ic = icone;
+  return (
+    <div className={`mb-3 text-sm flex items-start gap-2 border rounded-lg p-3 ${cor}`}>
+      <Ic size={16} className="mt-0.5 shrink-0" /> <div>{corpo}</div>
+    </div>
+  );
+}
+
 function moduloAtrasadoSemEnvio(estado) {
   if ((estado.status !== "liberado" && estado.status !== "ajustes") || !estado.prazo) return false;
   return Date.now() > new Date(`${estado.prazo}T23:59:59`).getTime();
@@ -1654,6 +1687,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Prazo de entrega em cada módulo do aluno: logo abaixo do título, uma faixa mostra a data do Cronograma da turma e quantos dias faltam (âmbar quando faltam 3 dias ou menos, vermelha quando o prazo encerrou). Depois do envio, a faixa mostra a data da entrega e se foi dentro ou fora do prazo. Sem cronograma na turma, a faixa não aparece. A faixa só lê o Cronograma: nenhum dado dos alunos muda, e os Módulos 1, 2, 3, 4 e 11 seguem como as equipes preencheram.",
     "Início › Configuração inicial › passo 6: para quem tem mais de uma turma (como as turmas EMIEP anuais), o passo vira \"Passar o código de cada turma aos alunos\" e abre o painel Minhas turmas: uma linha por turma com lista oficial, cronograma, modalidade, código, quantos alunos da lista já entraram e os botões copiar código, copiar aviso pronto (mensagem para o Classroom) e Copiar todos os códigos. O código só é liberado quando a turma tem lista e cronograma. Com uma turma só, o passo continua como antes. O painel só lê dados; nada é alterado.",
     "Tutorial 4 (Definir o cronograma e os prazos) regravado com a escolha da modalidade e dos trimestres; Manual do Professor e Manual do Aluno atualizados com a modalidade.",
     "Modalidade da turma (semestral/anual) agora também aparece: no Guia Pedagógico (aviso, nas abas Plano Semestral e Plano Anual, indicando o plano adequado à turma, com atalho), no Cronograma do aluno (selo EMIEP · anual) e na imagem do cronograma. Nada é alterado automaticamente.",
@@ -6809,13 +6843,13 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
 
         {MODULOS.map((m) => aba === m.id && (() => {
           const estado = estadoModulo(fluxo, m.id);
-          const atrasadoSemEnvio = moduloAtrasadoSemEnvio(estado);
           const podeEditar = !souVisualizador && estado.status !== "enviado";   // projeto aberto: só trava enquanto aguarda a avaliação
           const pendAltM = dados.pendAlt?.[m.id];
           return (
           <div key={m.id}>
             <button onClick={() => setAba("inicio")} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
             <SectionTitle icon={m.icon} sub={ehModuloAnalise(m) ? "Análise calculada automaticamente com o que vocês lançaram nos Módulos 1 a 11 — aqui não há digitação" : `Módulo ${m.n} de 11 · lançamentos`}>{m.nome}</SectionTitle>
+            {!ehModuloAnalise(m) && <FaixaPrazoModulo estado={estado} />}
             <ComoFazerPainel tutorialId={`modulo-${m.id}`} />
             {estado.status === "liberado" && (TEORIA[m.id] || GUIA_MODULOS_EXTRA[m.id]) && (
               <div className="mb-4 rounded-lg border border-emerald-700/60 bg-emerald-950/30 p-4">
@@ -6837,16 +6871,6 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
             {estado.status === "pendente" && (
               <div className="mb-3 text-sm text-slate-400 flex items-start gap-2 bg-slate-900 border border-slate-700 rounded-lg p-3">
                 <Lock size={16} className="text-slate-500 mt-0.5 shrink-0" /> Este módulo ainda não foi liberado. Concluam e enviem {m.n - 1 <= 11 ? `o Módulo ${m.n - 1}` : `a ${MODULOS[m.n - 2].nome}`} para o(a) professor(a) corrigir e liberar este aqui.
-              </div>
-            )}
-            {estado.status === "liberado" && atrasadoSemEnvio && (
-              <div className="mb-3 text-sm text-amber-400 flex items-start gap-2 bg-amber-950/30 border border-amber-800/50 rounded-lg p-3">
-                <Clock size={16} className="mt-0.5 shrink-0" /> O prazo de entrega deste módulo ({fmtDataCurta(estado.prazo)}) já passou. Vocês podem continuar lançando e enviar normalmente — como a primeira entrega será depois do prazo, há desconto de 2,0 pontos, e cada devolução para correção desconta 0,25.
-              </div>
-            )}
-            {estado.status === "liberado" && !atrasadoSemEnvio && estado.prazo && (
-              <div className="mb-3 text-sm text-amber-400 flex items-start gap-2 bg-amber-950/30 border border-amber-800/50 rounded-lg p-3">
-                <Clock size={16} className="mt-0.5 shrink-0" /> Prazo de entrega: <b className="ml-1">{fmtDataCurta(estado.prazo)}</b>. Atividades entregues fora do prazo sofrem desconto de 2,0 pontos, e cada devolução para correção desconta 0,25.
               </div>
             )}
             {estado.status === "ajustes" && (

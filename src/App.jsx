@@ -1,4 +1,4 @@
-// build: 20261215_11h30 Tutorial do cronograma e manuais com a modalidade
+// build: 20261215_12h00 Início: painel Minhas turmas no passo 6 (várias turmas)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1654,6 +1654,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Início › Configuração inicial › passo 6: para quem tem mais de uma turma (como as turmas EMIEP anuais), o passo vira \"Passar o código de cada turma aos alunos\" e abre o painel Minhas turmas: uma linha por turma com lista oficial, cronograma, modalidade, código, quantos alunos da lista já entraram e os botões copiar código, copiar aviso pronto (mensagem para o Classroom) e Copiar todos os códigos. O código só é liberado quando a turma tem lista e cronograma. Com uma turma só, o passo continua como antes. O painel só lê dados; nada é alterado.",
     "Tutorial 4 (Definir o cronograma e os prazos) regravado com a escolha da modalidade e dos trimestres; Manual do Professor e Manual do Aluno atualizados com a modalidade.",
     "Modalidade da turma (semestral/anual) agora também aparece: no Guia Pedagógico (aviso, nas abas Plano Semestral e Plano Anual, indicando o plano adequado à turma, com atalho), no Cronograma do aluno (selo EMIEP · anual) e na imagem do cronograma. Nada é alterado automaticamente.",
     "Cronograma › nova escolha de Modalidade da turma: Pós-médio (semestral) ou EMIEP (anual). No semestral nada muda. No anual, você informa o início de cada trimestre (o 2º e o 3º já vêm sugeridos, com 13 semanas de intervalo, e podem ser editados) e as etapas se distribuem como no Plano Anual: 1º trimestre = Apresentação, Bloco 1 e Bloco 2; 2º = Bloco 3, Bloco 4 e Cenários e Fluxo de Caixa; 3º = Apresentações finais. Trocar a modalidade não altera nada até você clicar em Recalcular tudo. Cronogramas já existentes continuam semestrais.",
@@ -20006,6 +20007,92 @@ function useChecklistConfig(turma, user, rev) {
   }, [tid, user.uid, rev]);
   return st;
 }
+// Resumo de TODAS as turmas (só leitura) para o painel "Minhas turmas": lista oficial, cronograma, modalidade e
+// quantos alunos da lista já entraram (nome da lista presente como integrante de alguma empresa).
+function useResumoTurmas(turmas, rev) {
+  const [res, setRes] = useState(null);
+  const chave = turmas.map((t) => t.id).join("|");
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      const ler = async (k) => { try { const r = await window.storage.get(k, true); return r ? JSON.parse(r.value) : null; } catch { return null; } };
+      const out = {};
+      for (const t of turmas) {
+        const [roster, equipes, cron] = await Promise.all([ler(`roster_${t.id}`), ler(`equipes_${t.id}`), ler(`cronograma_${t.id}`)]);
+        const lista = Array.isArray(roster) ? roster : [];
+        const reais = (Array.isArray(equipes) ? equipes : []).filter((e) => !e.teste);
+        const nomes = new Set(reais.flatMap((e) => (e.integrantes || []).map((n) => normalizarNome(n))));
+        out[t.id] = {
+          lista: lista.length,
+          cron: Array.isArray(cron?.linhas) ? cron.linhas.length : 0,
+          modalidade: cron?.modalidade || (cron ? "semestral" : null),
+          empresas: reais.length,
+          entraram: lista.filter((a) => nomes.has(normalizarNome(a.nome))).length,
+        };
+      }
+      if (vivo) setRes(out);
+    })();
+    return () => { vivo = false; };
+  }, [chave, rev]);
+  return res;
+}
+
+function avisoTurmaTexto(t) {
+  return `Pessoal da turma ${t.nome}, o Plano Financeiro do projeto é feito na plataforma ppfn.com.br.\n\nComo entrar:\n1) Acesse ppfn.com.br, escolha o perfil Aluno(a) e clique em "Continuar com o Google".\n2) Digite o seu número de matrícula (o mesmo da lista oficial).\n3) Digite o código da turma: ${t.codigo}\n4) Escolha a empresa da sua equipe (se um colega já entrou nela, você se junta automaticamente).\n\nCombinem antes, no grupo, qual será a empresa.`;
+}
+
+function PainelMinhasTurmas({ turmas, res, setTurmaId, onIrPara }) {
+  const [msg, setMsg] = useState("");
+  const copiar = async (texto, aviso) => {
+    try { await navigator.clipboard.writeText(texto); setMsg(aviso); } catch { setMsg("Não foi possível copiar neste navegador."); }
+    setTimeout(() => setMsg(""), 2500);
+  };
+  const prontas = turmas.filter((t) => res && res[t.id] && res[t.id].lista > 0 && res[t.id].cron > 0);
+  return (
+    <div className="mt-3 ml-8" data-testid="painel-minhas-turmas">
+      <div className="flex flex-wrap items-center gap-2 mb-2">
+        <div className="text-xs font-bold tracking-widest text-amber-500">MINHAS TURMAS</div>
+        <button onClick={() => copiar(prontas.map((t) => `${t.nome} — ${t.codigo}`).join("\n"), `Códigos de ${prontas.length} turma(s) copiados.`)} disabled={!prontas.length} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500 disabled:opacity-40">Copiar todos os códigos</button>
+        {msg && <span className="text-xs text-emerald-400">{msg}</span>}
+      </div>
+      {!res ? <div className="text-xs text-slate-500">Carregando…</div> : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead><tr className="text-left text-slate-500"><th className="py-1 pr-3">Turma</th><th className="pr-3">Lista</th><th className="pr-3">Cronograma</th><th className="pr-3">Modalidade</th><th className="pr-3">Código</th><th className="pr-3">Alunos entraram</th><th></th></tr></thead>
+            <tbody>
+              {turmas.map((t) => {
+                const r = res[t.id] || { lista: 0, cron: 0, modalidade: null, entraram: 0 };
+                const pronta = r.lista > 0 && r.cron > 0;
+                return (
+                  <tr key={t.id} className="border-t border-slate-800 align-top">
+                    <td className="py-1.5 pr-3 text-slate-200">{t.nome}</td>
+                    <td className="pr-3">{r.lista > 0 ? <span className="text-emerald-400">✔ {r.lista}</span> : <span className="text-amber-400">falta importar</span>}</td>
+                    <td className="pr-3">{r.cron > 0 ? <span className="text-emerald-400">✔</span> : <span className="text-amber-400">falta definir</span>}</td>
+                    <td className="pr-3 text-slate-300">{r.modalidade ? MODALIDADES_CRONOGRAMA[r.modalidade] : <span className="text-slate-500">não definida</span>}</td>
+                    <td className="pr-3">{pronta ? <span className="font-mono font-bold text-amber-400">{t.codigo}</span> : <span className="text-slate-500">liberado quando pronta</span>}</td>
+                    <td className="pr-3 text-slate-300">{pronta ? `${r.entraram} de ${r.lista}` : "—"}</td>
+                    <td className="whitespace-nowrap">
+                      {pronta ? (
+                        <>
+                          <button onClick={() => copiar(t.codigo, `Código de ${t.nome} copiado.`)} className="font-semibold border border-slate-600 rounded-md px-2 py-0.5 text-slate-200 hover:border-amber-500 mr-1.5">copiar código</button>
+                          <button onClick={() => copiar(avisoTurmaTexto(t), `Aviso de ${t.nome} copiado.`)} className="font-semibold border border-slate-600 rounded-md px-2 py-0.5 text-slate-200 hover:border-amber-500">copiar aviso</button>
+                        </>
+                      ) : (
+                        <button onClick={() => { setTurmaId(t.id); onIrPara(r.lista > 0 ? "cronograma" : "turmas"); }} className="font-semibold border border-slate-600 rounded-md px-2 py-0.5 text-slate-200 hover:border-amber-500">{r.lista > 0 ? "ir para Cronograma" : "ir para Turmas"}</button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="text-[11px] text-slate-500 mt-2">Cada turma tem o seu código; o aluno só entra com o código da turma em que a matrícula está na lista oficial. O painel só lê dados: nada é criado ou alterado.</div>
+    </div>
+  );
+}
+
 function AssistenteConfiguracao({ user, turmas, onIrPara }) {
   const [turmaId, setTurmaId] = useTurmaSelecionada(turmas);
   const turma = turmas.find((t) => t.id === turmaId) || null;
@@ -20016,6 +20103,10 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
   const setAberto = (v) => { setAbertoSt(v); try { localStorage.setItem("ppf_assistente_config", v ? "1" : "0"); } catch {} };
   const [copiado, setCopiado] = useState(false);
   const [videoAberto, setVideoAberto] = useState(null);
+  const [painelTurmas, setPainelTurmas] = useState(false);
+  const multi = turmas.length > 1;
+  const resumo = useResumoTurmas(multi ? turmas : [], rev);
+  const nProntas = multi && resumo ? turmas.filter((t) => resumo[t.id] && resumo[t.id].lista > 0 && resumo[t.id].cron > 0).length : 0;
   const itens = [
     { id: "turma", rot: "Criar a turma", ok: turmas.length > 0, ir: "turmas", btn: "Turmas", video: "prof-config-1-criar-turma" },
     ...(turma && st ? [
@@ -20023,7 +20114,9 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
       { id: "integrantes", rot: "Conferir os integrantes por empresa", ok: st.empresas > 0 && st.semIntegrantes === 0, det: st.empresas ? `${st.empresas} empresa(s)${st.semIntegrantes ? ` · ${st.semIntegrantes} sem integrantes` : ""}` : "ainda não há empresas — os alunos criam ao entrar", ir: "alunosEmpresas", btn: "Integrantes", video: "prof-config-3-conferir-integrantes" },
       { id: "cronograma", rot: "Definir o cronograma e os prazos", ok: st.cron > 0, det: st.cron ? `${st.cron} etapa(s)` : "", ir: "cronograma", btn: "Cronograma", video: "prof-config-4-cronograma" },
       { id: "segmento", rot: "Revisar itens e referências por segmento (opcional)", ok: st.segmento, opcional: true, ir: "parametros", btn: "Itens", video: "prof-config-5-itens-referencias" },
-      { id: "codigo", rot: "Passar o código da turma aos alunos", ok: st.empresas > 0, det: turma.codigo ? `código: ${turma.codigo}` : "", copiar: turma.codigo, video: "prof-config-6-codigo-turma" },
+      multi
+        ? { id: "codigo", rot: "Passar o código de cada turma aos alunos", ok: !!resumo && nProntas === turmas.length, det: resumo ? `${nProntas} de ${turmas.length} turmas prontas` : "", painel: true, video: "prof-config-6-codigo-turma" }
+        : { id: "codigo", rot: "Passar o código da turma aos alunos", ok: st.empresas > 0, det: turma.codigo ? `código: ${turma.codigo}` : "", copiar: turma.codigo, video: "prof-config-6-codigo-turma" },
     ] : []),
   ];
   if (turmas.length === 0) itens.splice(1);
@@ -20053,9 +20146,11 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
                 <span className="ml-auto flex items-center gap-2">
                   {tv && <button onClick={() => setVideoAberto(videoAberto === i.id ? null : i.id)} className="text-xs font-semibold text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"><Play size={12} /> {videoAberto === i.id ? "fechar vídeo" : "ver vídeo"}</button>}
                   {i.ir && <button onClick={() => onIrPara(i.ir)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{i.btn}</button>}
+                  {i.painel && <button onClick={() => setPainelTurmas((v) => !v)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{painelTurmas ? "ocultar turmas" : "ver turmas"}</button>}
                   {i.copiar && <button onClick={() => { try { navigator.clipboard.writeText(i.copiar); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {} }} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{copiado ? "copiado" : "copiar código"}</button>}
                 </span>
               </div>
+              {i.painel && painelTurmas && <PainelMinhasTurmas turmas={turmas} res={resumo} setTurmaId={setTurmaId} onIrPara={onIrPara} />}
               {tv && videoAberto === i.id && <div className="mt-3 ml-8 max-w-2xl"><TutorialCard t={tv} /></div>}
             </div>
             );

@@ -1,4 +1,4 @@
-// build: 20261214_19h00 Ver como aluno: ambiente de demonstração sem turma (usuário teste)
+// build: 20261214_20h00 Menu do professor: turma mantida, filtros e assistente de configuração
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1435,6 +1435,9 @@ const VERSOES = [
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
     "Menu do professor reorganizado em 6 grupos recolhíveis, na ordem natural de trabalho: 1 Configuração inicial (Turmas, Integrantes, Usuários, Cronograma, Itens e Referências por segmento); 2 Acompanhamento e avaliação (Correções pendentes com contador, Hoje do professor, Liberar análise e ajustes, Parecer, Notas automáticas, Realismo, Encerrar projeto, Registro, Caminho do aluno, Diretriz da semana, Mensagens); 3 Ajustes e capacidade; 4 Relatórios (inclui o Histórico de anos letivos); 5 Administração (Backup e ano letivo, Acessos, Auditoria); 6 Materiais e ajuda (Manuais, Guia Pedagógico, Tutoriais, Novidades, Suporte, Lixeira). O grupo da tela aberta abre sozinho e o contador de correções aparece no grupo fechado. Nenhuma função foi removida.",
     "Capacidade (Módulo 12) agora tem envio para correção, devolutiva e aprovação, como os demais módulos, mas sem nota (a nota ponderada e as notas já lançadas não mudam) e sem bloquear nenhum outro módulo. Aluno: botão \"Enviar para correção\" na tela da Capacidade (libera quando há recursos informados), aviso de devolutiva, prazo e leitura apenas enquanto aguarda ou depois de aprovada. Professor: a Capacidade aparece na revisão de cada equipe (painel de prazo, devolver com feedback, aprovar e reabrir) e as enviadas entram em Correções pendentes. O prazo segue o bloco 4 do cronograma (ou data manual por equipe). Dados e notas das equipes não mudaram.",
+    "Menu do professor › turma mantida entre as telas: uma barra \"Turma\" no topo das telas de acompanhamento e ajustes (Hoje, Cronograma, Parecer, Ajuste geral, Liberar análise, Notas automáticas, Realismo, Encerrar projeto, Registro, Caminho, Diretriz, Mensagens etc.) guarda a turma escolhida: ao trocar de tela ela já vem selecionada. Fica só neste navegador e não grava nada nos dados.",
+    "Correções pendentes e Hoje do professor › novos filtros por Turma, Empresa, Módulo e Situação (aguardando correção / pedido de alteração), com contador \"x de y\" e botão limpar filtros. A Capacidade (Módulo 12) aparece nas correções. Os filtros só escondem ou mostram linhas; nada é alterado.",
+    "Início do professor › novo assistente \"Configuração inicial\": lista de verificação calculada sozinha (criar turma, lista oficial de alunos, integrantes por empresa, cronograma e prazos, itens/referências por segmento, código da turma para os alunos), com botão que leva à tela de cada etapa. Some quando tudo está pronto e pode ser reaberta. Não cria nem altera nada.",
     "Gestão › Ver como aluno / demonstração: novo cartão \"Ambiente de demonstração (sem turma)\". Abre o ambiente do aluno com uma empresa fictícia só do professor, sem precisar de turma, alunos ou empresas cadastradas; dá para preencher, enviar e testar tudo, e há o botão \"Zerar demonstração\". Nada vai para turmas, relatórios, backups ou Correções pendentes.",
     "Ajuste geral › nova etapa \"Reequilíbrio de viabilidade: equipe e volume\": para planos que dão prejuízo (ou não se pagam em 10 anos) por causa de um \"Reforço de equipe\" acima do salário mínimo, propõe o reforço como Auxiliar de atendimento de 1 salário mínimo (nunca menos, mesmo em meio período), as quantidades do Módulo 5 que a capacidade comporta (preços inalterados, retorno de até 6 anos) e os vendedores da Capacidade (utilização de até 80%). Mostra hoje × depois (resultado, retorno, mão de obra, utilização, margem de segurança). Não mexe nos Módulos 1, 2, 3, 4 e 11 nem no pró-labore; só vale se o professor aplicar (registrado, com Desfazer; equipe bloqueada). Depois de aplicar, o cartão de Calibragem passa a propor a curva de 24 passos.",
     "Calibragem e Fluxo de caixa › caixa negativo no 1º ano inteiro e recuperação gradual a partir do 2º ano: a curva de arranque passa a ter 24 passos (1º ano abaixo do ponto de equilíbrio, já considerando a sazonalidade; 2º ano subindo até 100%). A tela de Pendências aceita o 1º ano negativo quando o 2º ano recupera, e o Ajuste geral mostra \"Meses negativos no 1º ano\". Ao aplicar, o sistema marca os Módulos 1, 2, 3, 4 e 11 como preservados: nenhum ajuste automático ou por pontos consegue alterá-los (só a edição manual do professor).",
@@ -9026,19 +9029,49 @@ function usePendentesCorrecao(turmas) {
   return pendentes;
 }
 
-function CorrecoesPendentesView({ pendentes, onAbrir }) {
+// Filtros só de exibição (nunca alteram dados). O filtro de turma acompanha a
+// turma mantida entre as telas.
+function FiltroSelect({ rotulo, valor, onChange, opcoes, todas }) {
+  return (
+    <label className="flex items-center gap-1.5 text-xs text-slate-400">
+      <span className="font-semibold">{rotulo}</span>
+      <select value={valor} onChange={(e) => onChange(e.target.value)} className="bg-slate-900 border border-slate-600 rounded-md px-2 py-1 text-slate-100 max-w-[14rem]">
+        <option value="">{todas}</option>
+        {opcoes.map((o) => <option key={o.v} value={o.v}>{o.r}</option>)}
+      </select>
+    </label>
+  );
+}
+function CorrecoesPendentesView({ pendentes, onAbrir, turmas }) {
+  const [turmaF, setTurmaF] = useTurmaMantida(turmas || [], "");
+  const [empresaF, setEmpresaF] = useState("");
+  const [moduloF, setModuloF] = useState("");
+  const [situacaoF, setSituacaoF] = useState("");
   if (pendentes === null) return <LoadingScreen />;
+  const porTurma = turmaF ? pendentes.filter((p) => p.turmaId === turmaF) : pendentes;
+  const empresas = [...new Map(porTurma.map((p) => [p.equipeId, p.equipeNome])).entries()].map(([v, r]) => ({ v, r }));
+  const modulos = [...new Map(pendentes.map((p) => [p.moduloId, p])).values()].sort((x, y) => x.moduloN - y.moduloN).map((p) => ({ v: p.moduloId, r: `${String(p.moduloN).padStart(2, "0")} · ${p.moduloNome}` }));
+  const lista = porTurma.filter((p) => (!empresaF || p.equipeId === empresaF) && (!moduloF || p.moduloId === moduloF) && (!situacaoF || (situacaoF === "pedido" ? !!p.pedido : !p.pedido)));
+  const filtrando = !!(turmaF || empresaF || moduloF || situacaoF);
 
   return (
     <div>
       <SectionTitle icon={Inbox} sub="Módulos enviados pelas equipes, de todas as turmas, aguardando sua análise — e pedidos de reabertura de módulos já aprovados. Clique para abrir.">
         Correções pendentes
       </SectionTitle>
-      {pendentes.length === 0 ? (
-        <Card className="p-10 text-center text-slate-500">Nenhuma correção pendente no momento. 🎉</Card>
+      <div className="mb-4 flex flex-wrap items-center gap-3 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2" data-testid="filtros-correcoes">
+        {(turmas || []).length > 1 && <FiltroSelect rotulo="Turma" valor={turmaF} onChange={(v) => { setTurmaF(v); setEmpresaF(""); }} opcoes={turmas.map((t) => ({ v: t.id, r: t.nome }))} todas="Todas as turmas" />}
+        <FiltroSelect rotulo="Empresa" valor={empresaF} onChange={setEmpresaF} opcoes={empresas} todas="Todas" />
+        <FiltroSelect rotulo="Módulo" valor={moduloF} onChange={setModuloF} opcoes={modulos} todas="Todos" />
+        <FiltroSelect rotulo="Situação" valor={situacaoF} onChange={setSituacaoF} opcoes={[{ v: "corrigir", r: "Aguardando correção" }, { v: "pedido", r: "Pedido / alteração" }]} todas="Todas" />
+        {filtrando && <button onClick={() => { setTurmaF(""); setEmpresaF(""); setModuloF(""); setSituacaoF(""); }} className="text-xs font-semibold text-amber-400 hover:text-amber-300">limpar filtros</button>}
+        <span className="text-xs text-slate-500 ml-auto">{lista.length} de {pendentes.length} · só exibição, nada é alterado</span>
+      </div>
+      {lista.length === 0 ? (
+        <Card className="p-10 text-center text-slate-500">{pendentes.length === 0 ? "Nenhuma correção pendente no momento. 🎉" : "Nenhuma correção com esses filtros."}</Card>
       ) : (
         <div className="space-y-2.5">
-          {pendentes.map((p, i) => (
+          {lista.map((p, i) => (
             <button
               key={`${p.equipeId}-${p.moduloId}-${i}`}
               onClick={() => onAbrir(p.turmaId, p.equipeId, p.moduloId)}
@@ -9311,7 +9344,7 @@ function GestaoItensSegmentoView({ user }) {
 }
 
 function GestaoCronogramaView({ turmas }) {
-  const [turmaSelId, setTurmaSelId] = useState(turmas.length === 1 ? turmas[0].id : null);
+  const [turmaSelId, setTurmaSelId] = useTurmaMantida(turmas, null);
   const turmaSel = turmas.find((t) => t.id === turmaSelId) || null;
 
   if (turmaSel) {
@@ -9626,7 +9659,7 @@ function ParecerEmpresa({ turma, equipe, professorNome, onVoltar }) {
 }
 
 function GestaoParecerView({ turmas, professorNome }) {
-  const [turmaSelId, setTurmaSelId] = useState(turmas.length === 1 ? turmas[0].id : null);
+  const [turmaSelId, setTurmaSelId] = useTurmaMantida(turmas, null);
   const [equipeId, setEquipeId] = useState(null);
   const turmaSel = turmas.find((t) => t.id === turmaSelId) || null;
   const [equipes] = useSharedList(turmaSel ? "equipes_" + turmaSel.id : "equipes_sem_turma");
@@ -12306,7 +12339,9 @@ function AjusteGeralTurma({ turma, equipes, professorNome }) {
 }
 
 function GestaoAjusteGeralView({ turmas, professorNome }) {
-  const [turmaSelId, setTurmaSelId] = useState(() => (PEDIDO_AJUSTE && turmas.some((t) => t.id === PEDIDO_AJUSTE.turmaId) ? PEDIDO_AJUSTE.turmaId : turmas.length === 1 ? turmas[0].id : null));
+  const [turmaSelId, setTurmaSelId] = useTurmaMantida(turmas, null);
+  useEffect(() => { if (PEDIDO_AJUSTE && turmas.some((t) => t.id === PEDIDO_AJUSTE.turmaId)) setTurmaSelId(PEDIDO_AJUSTE.turmaId); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const turmaSel = turmas.find((t) => t.id === turmaSelId) || null;
   const [equipes] = useSharedList(turmaSel ? "equipes_" + turmaSel.id : "equipes_sem_turma");
   const reais = (equipes || []).filter((e) => !e.teste);
@@ -12621,7 +12656,7 @@ function NotasAutomaticasTurma({ turma, equipes, professorNome }) {
 }
 
 function GestaoNotasAutoView({ turmas, professorNome }) {
-  const [turmaSelId, setTurmaSelId] = useState(turmas.length === 1 ? turmas[0].id : null);
+  const [turmaSelId, setTurmaSelId] = useTurmaMantida(turmas, null);
   const turmaSel = turmas.find((t) => t.id === turmaSelId) || null;
   const [equipes] = useSharedList(turmaSel ? "equipes_" + turmaSel.id : "equipes_sem_turma");
   const reais = (equipes || []).filter((e) => !e.teste);
@@ -13140,7 +13175,7 @@ function EncerrarProjetoTurma({ turma, equipes, professorNome, onIrPara }) {
 }
 
 function GestaoEncerrarProjetoView({ turmas, professorNome, onIrPara }) {
-  const [turmaSelId, setTurmaSelId] = useState(turmas.length === 1 ? turmas[0].id : null);
+  const [turmaSelId, setTurmaSelId] = useTurmaMantida(turmas, null);
   const turmaSel = turmas.find((t) => t.id === turmaSelId) || null;
   const [equipes] = useSharedList(turmaSel ? "equipes_" + turmaSel.id : "equipes_sem_turma");
   const reais = (equipes || []).filter((e) => !e.teste);
@@ -14257,7 +14292,7 @@ function RelatorioAjustesAluno({ equipe, dados, onVoltar }) {
 }
 
 function GestaoRelatorioAjustesView({ turmas }) {
-  const [turmaId, setTurmaId] = useState(turmas.length === 1 ? turmas[0].id : "");
+  const [turmaId, setTurmaId] = useTurmaMantida(turmas, "");
   const [itens, setItens] = useState(null);
   const [erro, setErro] = useState("");
   const [filtro, setFiltro] = useState("todas");
@@ -14302,7 +14337,7 @@ function GestaoRelatorioAjustesView({ turmas }) {
 // Gestão → Realismo da turma: nota de 0 a 100 por empresa (somente leitura), com as pendências de realismo de cada uma.
 function GestaoRealismoTurmaView({ user, turmas }) {
   const [cfg] = useSharedObject(`refs_segmento_${user.uid}`, null);
-  const [turmaId, setTurmaId] = useState(turmas.length === 1 ? turmas[0].id : "");
+  const [turmaId, setTurmaId] = useTurmaMantida(turmas, "");
   const [linhas, setLinhas] = useState(null);
   useEffect(() => {
     if (!turmaId || cfg === undefined) { setLinhas(null); return; }
@@ -14351,7 +14386,7 @@ function GestaoRealismoTurmaView({ user, turmas }) {
 function GestaoReferenciasSegmentoView({ user, turmas }) {
   const [cfg, setCfg] = useSharedObject(`refs_segmento_${user.uid}`, null);
   const [seg, setSeg] = useState(SEGMENTOS_NEGOCIO[0]);
-  const [turmaId, setTurmaId] = useState(turmas.length === 1 ? turmas[0].id : "");
+  const [turmaId, setTurmaId] = useTurmaMantida(turmas, "");
   const [linhas, setLinhas] = useState(null);
   useEffect(() => {
     if (!turmaId) { setLinhas(null); return; }
@@ -14521,7 +14556,7 @@ function PainelAvisoCapacidade({ turmaId, empresas, profNome, titulo }) {
 }
 
 function GestaoCapacidadeTurmaView({ user, turmas, onAbrir }) {
-  const [turmaId, setTurmaId] = useState(turmas.length === 1 ? turmas[0].id : "");
+  const [turmaId, setTurmaId] = useTurmaMantida(turmas, "");
   const [linhas, setLinhas] = useState(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -14668,7 +14703,7 @@ function GestaoCapacidadeView({ user, turmas }) {
 
 // Tela de MENU: Gestão → Liberar análise e ajustes (escolhe a turma e libera).
 function GestaoLiberarAjustesView({ turmas, professorNome }) {
-  const [turmaSelId, setTurmaSelId] = useState(turmas.length === 1 ? turmas[0].id : null);
+  const [turmaSelId, setTurmaSelId] = useTurmaMantida(turmas, null);
   const turmaSel = turmas.find((t) => t.id === turmaSelId) || null;
   const [equipes] = useSharedList(turmaSel ? "equipes_" + turmaSel.id : "equipes_sem_turma");
   const reais = (equipes || []).filter((e) => !e.teste);
@@ -18714,8 +18749,10 @@ const ABAS_RELATORIO = [
 
 function GestaoRelatoriosView({ turmas, abaInicial, semAbas, abasPermitidas }) {
   const abasVisiveis = abasPermitidas ? ABAS_RELATORIO.filter((a) => abasPermitidas.includes(a.id)) : ABAS_RELATORIO;
-  const [turmaId, setTurmaIdLocal] = useState(() => (semAbas ? (turmas.some((t) => t.id === ULTIMA_TURMA_SEL) ? ULTIMA_TURMA_SEL : (turmas[0]?.id || "")) : ""));
-  const setTurmaId = (v) => { if (semAbas) ULTIMA_TURMA_SEL = v; setTurmaIdLocal(v); };
+  const [turmaIdLocal, setTurmaIdLocal] = useState("");
+  const [turmaIdMant, setTurmaIdMant] = useTurmaSelecionada(turmas);
+  const turmaId = semAbas ? turmaIdMant : turmaIdLocal;
+  const setTurmaId = semAbas ? setTurmaIdMant : setTurmaIdLocal;
   const [aba, setAba] = useState(abaInicial || (abasVisiveis[0] || {}).id || "resumo");
   const [refreshKey, setRefreshKey] = useState(0);
   const [leituraEm, setLeituraEm] = useState(null);
@@ -19226,6 +19263,81 @@ function GestaoAuditoriaView({ turmas }) {
   );
 }
 
+// ----------------------------------------------------------------------------
+// Assistente de configuração inicial (v4.18) — lista de verificação CALCULADA a
+// partir do que já existe. Só lê; não cria nem altera nenhum dado. Cada item
+// leva à tela onde o professor faz a etapa.
+// ----------------------------------------------------------------------------
+function useChecklistConfig(turma, user, rev) {
+  const [st, setSt] = useState(null);
+  const tid = turma?.id;
+  useEffect(() => {
+    if (!tid) { setSt(null); return undefined; }
+    let vivo = true;
+    (async () => {
+      const ler = async (k) => { try { const r = await window.storage.get(k, true); return r ? JSON.parse(r.value) : null; } catch { return null; } };
+      const [roster, equipes, cron, itens, refs] = await Promise.all([ler(`roster_${tid}`), ler(`equipes_${tid}`), ler(`cronograma_${tid}`), ler(`itens_segmento_${user.uid}`), ler(`refs_segmento_${user.uid}`)]);
+      if (!vivo) return;
+      const reais = (Array.isArray(equipes) ? equipes : []).filter((e) => !e.teste);
+      setSt({
+        roster: Array.isArray(roster) ? roster.length : 0,
+        empresas: reais.length,
+        semIntegrantes: reais.filter((e) => !(e.integrantes || []).length).length,
+        cron: Array.isArray(cron?.linhas) ? cron.linhas.length : 0,
+        segmento: !!(itens || refs),
+      });
+    })();
+    return () => { vivo = false; };
+  }, [tid, user.uid, rev]);
+  return st;
+}
+function AssistenteConfiguracao({ user, turmas, onIrPara }) {
+  const [turmaId, setTurmaId] = useTurmaSelecionada(turmas);
+  const turma = turmas.find((t) => t.id === turmaId) || null;
+  const [rev, setRev] = useState(0);
+  const st = useChecklistConfig(turma, user, rev);
+  const [aberto, setAberto] = useState(null); // null = automático (aberto enquanto houver pendência)
+  const [copiado, setCopiado] = useState(false);
+  const itens = [
+    { id: "turma", rot: "Criar a turma", ok: turmas.length > 0, ir: "turmas", btn: "Turmas" },
+    ...(turma && st ? [
+      { id: "lista", rot: "Importar a lista oficial de alunos", ok: st.roster > 0, det: st.roster ? `${st.roster} aluno(s) na lista` : "", ir: "turmas", btn: "Turmas" },
+      { id: "integrantes", rot: "Conferir os integrantes por empresa", ok: st.empresas > 0 && st.semIntegrantes === 0, det: st.empresas ? `${st.empresas} empresa(s)${st.semIntegrantes ? ` · ${st.semIntegrantes} sem integrantes` : ""}` : "ainda não há empresas — os alunos criam ao entrar", ir: "integrantes", btn: "Integrantes" },
+      { id: "cronograma", rot: "Definir o cronograma e os prazos", ok: st.cron > 0, det: st.cron ? `${st.cron} etapa(s)` : "", ir: "cronograma", btn: "Cronograma" },
+      { id: "segmento", rot: "Revisar itens e referências por segmento (opcional)", ok: st.segmento, ir: "itensSegmento", btn: "Itens" },
+      { id: "codigo", rot: "Passar o código da turma aos alunos", ok: st.empresas > 0, det: turma.codigo ? `código: ${turma.codigo}` : "", copiar: turma.codigo },
+    ] : []),
+  ];
+  if (turmas.length === 0) itens.splice(1);
+  const pend = itens.filter((i) => !i.ok).length;
+  const mostrar = aberto === null ? (pend > 0) : aberto;
+  return (
+    <Card className="p-4 mb-6" data-testid="assistente-config">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="font-bold text-amber-400 text-sm">Configuração inicial</div>
+        {turmas.length > 1 && <select value={turmaId} onChange={(e) => setTurmaId(e.target.value)} className="bg-slate-900 border border-slate-600 rounded-md px-2 py-1 text-xs text-slate-100 max-w-[16rem]">{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>}
+        <span className={`text-xs font-semibold ${pend ? "text-amber-300" : "text-emerald-400"}`}>{pend ? `${pend} etapa(s) pendente(s)` : "✔ Tudo configurado"}</span>
+        <button onClick={() => setRev((x) => x + 1)} className="text-xs text-slate-400 hover:text-slate-100">atualizar</button>
+        <button onClick={() => setAberto(!mostrar)} className="ml-auto text-xs font-semibold text-sky-400 hover:text-sky-300">{mostrar ? "ocultar" : "mostrar lista"}</button>
+      </div>
+      {mostrar && (
+        <div className="mt-3">
+          {itens.map((i, n) => (
+            <div key={i.id} className="flex items-center gap-3 py-2 border-b border-slate-800 last:border-0 text-sm">
+              <span className="w-5 text-slate-500 text-xs">{n + 1}</span>
+              <span className={i.ok ? "text-emerald-400" : "text-amber-400"}>{i.ok ? "✔" : "•"}</span>
+              <span className="text-slate-200">{i.rot}{i.det && <span className="text-slate-500 text-xs"> — {i.det}</span>}</span>
+              {i.ir && <button onClick={() => onIrPara(i.ir)} className="ml-auto text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{i.btn}</button>}
+              {i.copiar && <button onClick={() => { try { navigator.clipboard.writeText(i.copiar); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {} }} className="ml-auto text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{copiado ? "copiado" : "copiar código"}</button>}
+            </div>
+          ))}
+          <div className="text-[11px] text-slate-500 mt-2">Lista calculada automaticamente a partir do que já existe; não cria nem altera nada sozinha.</div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function ProfessorInicio({ user, turmas, onIrPara }) {
   return (
     <div>
@@ -19238,6 +19350,7 @@ function ProfessorInicio({ user, turmas, onIrPara }) {
           <button onClick={() => onIrPara("relatorios")} className="border border-slate-600 text-slate-100 px-5 py-2.5 rounded-md hover:bg-slate-800 text-sm font-semibold">Ver relatórios</button>
         </div>
       </div>
+      <AssistenteConfiguracao user={user} turmas={turmas} onIrPara={onIrPara} />
       <div className="grid sm:grid-cols-3 gap-4 mb-8">
         <StatCard label="Turmas criadas" value={turmas.length} tone="blue" />
         <StatCard label="Itens de Gestão" value={`${GESTAO_ITENS.length} módulos`} tone="gold" />
@@ -19644,11 +19757,49 @@ function MesaJanelas({ menu, mesa, renderTela, tituloDe, brand, homeChave, info,
 // nova é a da Lixeira de segurança, em chaves próprias e separadas
 // (lixeira_equipe_{id}); nenhum dado existente é alterado por elas.
 // ============================================================================
-let ULTIMA_TURMA_SEL = "";
+// Turma mantida entre as telas do professor (v4.18): a escolha fica guardada só
+// neste navegador (localStorage) e vale para todas as telas que usam turma.
+// Nunca grava nada nos dados da plataforma.
+const CHAVE_TURMA_MANTIDA = "ppf_turma_mantida";
+let ULTIMA_TURMA_SEL = (() => { try { return localStorage.getItem(CHAVE_TURMA_MANTIDA) || ""; } catch { return ""; } })();
+const ASSINANTES_TURMA = new Set();
+function definirTurmaMantida(v) {
+  ULTIMA_TURMA_SEL = v || "";
+  try { if (v) localStorage.setItem(CHAVE_TURMA_MANTIDA, v); else localStorage.removeItem(CHAVE_TURMA_MANTIDA); } catch {}
+  ASSINANTES_TURMA.forEach((f) => f());
+}
+function useTurmaMantidaBruta() {
+  const [, r] = useState(0);
+  useEffect(() => { const f = () => r((x) => x + 1); ASSINANTES_TURMA.add(f); return () => { ASSINANTES_TURMA.delete(f); }; }, []);
+  return ULTIMA_TURMA_SEL;
+}
+// Para telas que mostram a lista de turmas quando nenhuma está escolhida (vazio = null ou "").
+function useTurmaMantida(turmas, vazio) {
+  const salvo = useTurmaMantidaBruta();
+  const lista = turmas || [];
+  const id = lista.some((t) => t.id === salvo) ? salvo : lista.length === 1 ? lista[0].id : vazio;
+  return [id, (v) => definirTurmaMantida(v || "")];
+}
+// Para telas que sempre precisam de uma turma (cai na primeira se nada foi escolhido).
 function useTurmaSelecionada(turmas) {
-  const [id, setId] = useState(() => (turmas.some((t) => t.id === ULTIMA_TURMA_SEL) ? ULTIMA_TURMA_SEL : (turmas[0]?.id || "")));
-  const definir = (v) => { ULTIMA_TURMA_SEL = v; setId(v); };
-  return [id, definir];
+  const salvo = useTurmaMantidaBruta();
+  const id = (turmas || []).some((t) => t.id === salvo) ? salvo : ((turmas || [])[0]?.id || "");
+  return [id, (v) => definirTurmaMantida(v || "")];
+}
+const TELAS_COM_TURMA = ["hoje", "cronograma", "parecer", "ajusteGeral", "liberarAjustes", "relatorioAjustes", "refsSegmento", "realismoTurma", "capacidadeTurma", "encerrar", "notasAuto", "registro", "caminho", "diretriz", "mensagens", "lixeira", "verComoAluno"];
+function BarraTurmaMantida({ turmas }) {
+  const [id, setId] = useTurmaMantida(turmas, "");
+  if (!turmas || turmas.length < 2) return null;
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-300" data-testid="barra-turma">
+      <span className="font-bold text-amber-400">Turma:</span>
+      <select value={id} onChange={(e) => setId(e.target.value)} className="bg-slate-900 border border-slate-600 rounded-md px-2 py-1 text-slate-100 max-w-full">
+        <option value="">Nenhuma escolhida (escolher em cada tela)</option>
+        {turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+      </select>
+      <span className="text-slate-500">Vale para as telas de acompanhamento e ajustes; fica só neste navegador e não altera dados.</span>
+    </div>
+  );
 }
 
 function hojeISO() { return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
@@ -19813,6 +19964,10 @@ function HojeProfessorView({ turmas, onAbrirCorrecao }) {
     });
     return L.sort((a, b) => a.prio - b.prio);
   }, [dadosEquipes]);
+  const [empF, setEmpF] = useState("");
+  const [modF, setModF] = useState("");
+  const [sitF, setSitF] = useState("");
+  const listaFiltrada = lista.filter((x) => (!empF || x.o.id === empF) && (!modF || String(x.ln.mod) === modF) && (!sitF || x.rot === sitF));
   const proxima = useMemo(() => {
     const h = hojeISO();
     return (cron?.linhas || []).filter((l) => l.dataEntrega >= h).sort((a, b) => a.dataEntrega.localeCompare(b.dataEntrega))[0] || null;
@@ -19835,11 +19990,19 @@ function HojeProfessorView({ turmas, onAbrirCorrecao }) {
           </div>
           {proxima && <Card className="p-3 mb-4 text-sm text-slate-300"><b className="text-amber-400">Próxima entrega:</b> {fmtDataCurta(proxima.dataEntrega)} às {proxima.horaEntrega || HORARIO_CRONOGRAMA_PADRAO} — {proxima.etapa}</Card>}
           {nCorrigir === 0 && <Card className="p-3 mb-4 text-sm text-emerald-300">✔ Nenhuma correção pendente agora.</Card>}
-          {lista.length === 0 ? <Card className="p-6 text-center text-slate-500">Nada pendente nesta turma.</Card> : (
+          {lista.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-3" data-testid="filtros-hoje">
+              <FiltroSelect rotulo="Empresa" valor={empF} onChange={setEmpF} opcoes={[...new Map(lista.map((x) => [x.o.id, x.o.nome])).entries()].map(([v, r]) => ({ v, r }))} todas="Todas" />
+              <FiltroSelect rotulo="Módulo" valor={modF} onChange={setModF} opcoes={[...new Set(lista.map((x) => x.ln.mod))].sort((a, b) => a - b).map((m) => ({ v: String(m), r: `Módulo ${m}` }))} todas="Todos" />
+              <FiltroSelect rotulo="Situação" valor={sitF} onChange={setSitF} opcoes={[...new Set(lista.map((x) => x.rot))].map((r) => ({ v: r, r }))} todas="Todas" />
+              <span className="text-xs text-slate-500">{listaFiltrada.length} de {lista.length} · só exibição</span>
+            </div>
+          )}
+          {lista.length === 0 ? <Card className="p-6 text-center text-slate-500">Nada pendente nesta turma.</Card> : listaFiltrada.length === 0 ? <Card className="p-6 text-center text-slate-500">Nada com esses filtros.</Card> : (
             <Card className="p-0 overflow-hidden">
               <table className="w-full text-sm">
                 <tbody>
-                  {lista.map((x, i) => (
+                  {listaFiltrada.map((x, i) => (
                     <tr key={i} className="border-b border-slate-800 last:border-0">
                       <td className="py-2 px-3 w-28"><span className={`text-[11px] font-bold rounded-full px-2 py-0.5 ${corCls[x.cor]}`}>{x.rot}</span></td>
                       <td className="py-2 px-3 text-slate-200">{x.txt}</td>
@@ -20334,6 +20497,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
 
   const renderAbaProf = (aba) => (
     <>
+        {TELAS_COM_TURMA.includes(aba) && <BarraTurmaMantida turmas={turmas} />}
         {aba === "inicio" && <ProfessorInicio user={user} turmas={turmas} onIrPara={irPara} />}
         {aba === "turmas" && (
           turmaAtiva
@@ -20341,7 +20505,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
             ? <TurmaDetail turma={turmaAtiva} professorNome={user.nome} onVoltar={() => { setTurmaAtivaId(null); setAlvoCorrecao(null); }} alvoCorrecao={alvoCorrecao} />
             : <GestaoTurmasView turmas={turmas} onCriar={criarTurma} onAbrir={setTurmaAtivaId} onExcluir={removerTurmaDaLista} mestre={user.mestre} />
         )}
-        {aba === "correcoes" && <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} />}
+        {aba === "correcoes" && <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} />}
         {aba === "usuarios" && <GestaoUsuariosView turmas={turmas} />}
         {aba === "cronograma" && <GestaoCronogramaView turmas={turmas} />}
         {aba === "itensSegmento" && <GestaoItensSegmentoView user={user} />}
@@ -20406,7 +20570,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
     }
     return (itensMenu.find((i) => i.id === k) || {}).label || k;
   };
-  const renderTelaProf = (k) => (k.startsWith("rel:") ? <GestaoRelatoriosView turmas={turmas} abaInicial={k.slice(4)} semAbas /> : renderAbaProf(k));
+  const renderTelaProf = (k) => (k.startsWith("rel:") ? <><BarraTurmaMantida turmas={turmas} /><GestaoRelatoriosView turmas={turmas} abaInicial={k.slice(4)} semAbas /></> : renderAbaProf(k));
 
   if (mesaAtiva) {
     return (
@@ -20688,7 +20852,7 @@ function CartaoDemonstracaoAluno({ user, onDemo }) {
 }
 
 function GestaoVerComoAlunoView({ turmas, onEntrar, user, onDemo }) {
-  const [turmaId, setTurmaId] = useState(turmas.length === 1 ? turmas[0].id : "");
+  const [turmaId, setTurmaId] = useTurmaMantida(turmas, "");
   const [equipes] = useSharedList(turmaId ? `equipes_${turmaId}` : null);
   const turma = turmas.find((t) => t.id === turmaId);
   const reais = (equipes || []).filter((e) => e.teste !== true);

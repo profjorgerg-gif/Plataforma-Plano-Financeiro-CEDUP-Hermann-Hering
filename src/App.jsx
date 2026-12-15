@@ -1,4 +1,4 @@
-// build: 20261215_09h10 Textos de ajuda de Parecer, Acessos e Liberar análise revisados
+// build: 20261215_09h40 Início: passos 2 a 4 resumem várias turmas
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1687,6 +1687,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Início do professor com várias turmas (EMIEP): os passos 2, 3 e 4 da Configuração inicial agora resumem todas as turmas (\"N de M turmas com lista / empresas / cronograma\") e cada um abre o painel Minhas turmas. Com uma turma só, nada muda. É só leitura: nada é criado ou alterado.",
     "Textos de ajuda revisados em Parecer do projeto, Acessos de usuários e Liberar análise e ajustes: agora descrevem o que cada tela realmente faz (o Acessos é só consulta de entradas e saídas; o Parecer é gerado a partir dos dados; a liberação exige prazo e pode ser desfeita). Nenhum dado foi alterado.",
     "Tutorial do passo 6 (código da turma) regravado com a interface nova do Início (Próximo passo e \"ver todos os passos\"). Os tutoriais 1 a 5 não usam essa lista e continuam valendo.",
     "Início do professor: a Configuração inicial agora mostra em uma linha o \"Próximo passo\" (com o botão para ir direto à tela) e o link \"ver todos os passos\" abre a lista completa com os vídeos. Com várias turmas, o painel Minhas turmas continua disponível. Nada é criado ou alterado sozinho.",
@@ -20136,11 +20137,11 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
   const setAberto = (v) => { setAbertoSt(v); try { localStorage.setItem("ppf_assistente_config", v ? "1" : "0"); } catch {} };
   const [copiado, setCopiado] = useState(false);
   const [videoAberto, setVideoAberto] = useState(null);
-  const [painelTurmas, setPainelTurmas] = useState(false);
+  const [painelTurmas, setPainelTurmas] = useState(null); // id do passo que abriu o painel Minhas turmas
   const multi = turmas.length > 1;
   const resumo = useResumoTurmas(multi ? turmas : [], rev);
   const nProntas = multi && resumo ? turmas.filter((t) => resumo[t.id] && resumo[t.id].lista > 0 && resumo[t.id].cron > 0).length : 0;
-  const itens = [
+  const itensBase = [
     { id: "turma", rot: "Criar a turma", ok: turmas.length > 0, ir: "turmas", btn: "Turmas", video: "prof-config-1-criar-turma" },
     ...(turma && st ? [
       { id: "lista", rot: "Importar a lista oficial de alunos", ok: st.roster > 0, det: st.roster ? `${st.roster} aluno(s) na lista` : "", ir: "turmas", btn: "Turmas", video: "prof-config-2-importar-lista" },
@@ -20152,6 +20153,15 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
         : { id: "codigo", rot: "Passar o código da turma aos alunos", ok: st.empresas > 0, det: turma.codigo ? `código: ${turma.codigo}` : "", copiar: turma.codigo, video: "prof-config-6-codigo-turma" },
     ] : []),
   ];
+  // Várias turmas (EMIEP): os passos 2 a 4 passam a resumir todas as turmas, só leitura.
+  const nTurmas = turmas.length;
+  const cont = (f) => (resumo ? turmas.filter((t) => resumo[t.id] && f(resumo[t.id])).length : 0);
+  const resumoMulti = {
+    lista: () => ({ ok: !!resumo && cont((r) => r.lista > 0) === nTurmas, det: resumo ? `${cont((r) => r.lista > 0)} de ${nTurmas} turmas com lista` : "", painel: true }),
+    integrantes: () => ({ ok: !!resumo && cont((r) => r.empresas > 0) === nTurmas, det: resumo ? `${cont((r) => r.empresas > 0)} de ${nTurmas} turmas com empresas — os alunos criam ao entrar` : "", painel: true }),
+    cronograma: () => ({ ok: !!resumo && cont((r) => r.cron > 0) === nTurmas, det: resumo ? `${cont((r) => r.cron > 0)} de ${nTurmas} turmas com cronograma` : "", painel: true }),
+  };
+  const itens = itensBase.map((i) => (multi && resumoMulti[i.id] ? { ...i, ...resumoMulti[i.id]() } : i));
   if (turmas.length === 0) itens.splice(1);
   const pend = itens.filter((i) => !i.ok && !i.opcional).length;
   // Automático: lista completa só enquanto faltar turma/lista/cronograma (essencial); depois vira um resumo de uma linha.
@@ -20169,14 +20179,14 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
         {!mostrar && proximo && (
           <span className="flex items-center gap-2">
             {proximo.ir && <button onClick={() => onIrPara(proximo.ir)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{proximo.btn}</button>}
-            {proximo.painel && <button onClick={() => setPainelTurmas((v) => !v)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{painelTurmas ? "ocultar turmas" : "ver turmas"}</button>}
+            {proximo.painel && <button onClick={() => setPainelTurmas((v) => (v === proximo.id ? null : proximo.id))} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{painelTurmas === proximo.id ? "ocultar turmas" : "ver turmas"}</button>}
             {proximo.copiar && <button onClick={() => { try { navigator.clipboard.writeText(proximo.copiar); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {} }} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{copiado ? "copiado" : "copiar código"}</button>}
           </span>
         )}
         <button onClick={() => setRev((x) => x + 1)} className="text-xs text-slate-400 hover:text-slate-100">atualizar</button>
         <button onClick={() => setAberto(!mostrar)} title="Fica lembrado neste navegador" className="ml-auto text-xs font-semibold text-sky-400 hover:text-sky-300">{mostrar ? "ocultar" : "ver todos os passos"}</button>
       </div>
-      {!mostrar && proximo && proximo.painel && painelTurmas && <div className="mt-3"><PainelMinhasTurmas turmas={turmas} res={resumo} setTurmaId={setTurmaId} onIrPara={onIrPara} /></div>}
+      {!mostrar && proximo && proximo.painel && painelTurmas === proximo.id && <div className="mt-3"><PainelMinhasTurmas turmas={turmas} res={resumo} setTurmaId={setTurmaId} onIrPara={onIrPara} /></div>}
       {mostrar && (
         <div className="mt-3">
           {itens.map((i, n) => {
@@ -20190,11 +20200,11 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
                 <span className="ml-auto flex items-center gap-2">
                   {tv && <button onClick={() => setVideoAberto(videoAberto === i.id ? null : i.id)} className="text-xs font-semibold text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"><Play size={12} /> {videoAberto === i.id ? "fechar vídeo" : "ver vídeo"}</button>}
                   {i.ir && <button onClick={() => onIrPara(i.ir)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{i.btn}</button>}
-                  {i.painel && <button onClick={() => setPainelTurmas((v) => !v)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{painelTurmas ? "ocultar turmas" : "ver turmas"}</button>}
+                  {i.painel && <button onClick={() => setPainelTurmas((v) => (v === i.id ? null : i.id))} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{painelTurmas === i.id ? "ocultar turmas" : "ver turmas"}</button>}
                   {i.copiar && <button onClick={() => { try { navigator.clipboard.writeText(i.copiar); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {} }} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{copiado ? "copiado" : "copiar código"}</button>}
                 </span>
               </div>
-              {i.painel && painelTurmas && <PainelMinhasTurmas turmas={turmas} res={resumo} setTurmaId={setTurmaId} onIrPara={onIrPara} />}
+              {i.painel && painelTurmas === i.id && <PainelMinhasTurmas turmas={turmas} res={resumo} setTurmaId={setTurmaId} onIrPara={onIrPara} />}
               {tv && videoAberto === i.id && <div className="mt-3 ml-8 max-w-2xl"><TutorialCard t={tv} /></div>}
             </div>
             );

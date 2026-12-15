@@ -1,4 +1,4 @@
-// build: 20261215_19h00 Parametros por segmento: fase 2 das abas (cenarios, custos fixos, M9)
+// build: 20261215_20h10 Fila de correcao em lote (triagem, aprovar sem pontos, devolver selecionados, proxima)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1847,6 +1847,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Hoje e correções › Para corrigir virou fila de correção em lote: cada envio ganha a triagem do sistema (sem pontos, com pontos, crítico ou análise manual), com os mesmos pontos da Orientação. Botão \"Aprovar os N sem pontos…\" (com prévia; o sistema confere de novo na hora de gravar e libera o módulo seguinte, como na correção individual) e \"Devolver selecionados…\" com a orientação do sistema pronta e editável por empresa, aplicando a regra de nota por prazo. Novos filtros por triagem e ordenação (mais antigo, mais recente, críticos primeiro), botão \"Próxima\" ao corrigir para seguir a fila sem voltar à lista, e registro dos lotes. O sistema nunca aprova sozinho; Capacidade e pedidos de reabertura continuam manuais; nenhum lançamento da equipe é alterado. Faça o Backup geral antes de aplicar lotes.",
     "Parâmetros por segmento › fase 2 das abas por etapa: nova aba \"5 · Cenários e fluxo de caixa\" (arranque dos 3 primeiros meses, TMA sugerida e cenários sugeridos do segmento) e, na aba 3, os custos fixos de referência (contador, sistema, seguro, manutenção) e a vida útil de referência por categoria de bem; na aba 2, funções típicas com faixa de salário (Módulo 9). Para a equipe: botão \"Sugerir cenários do segmento\" na Análise de Cenários, dica da TMA sugerida no Fluxo de caixa e dica da vida útil de referência no Módulo 10 — sempre só como referência, sem alterar os valores da equipe. Salário fora da faixa vira ponto de atenção informativo. As referências do segmento (como o ticket médio típico) passam a chegar também às telas da equipe. Os valores já salvos continuam valendo.",
     "Configuração inicial › Parâmetros por segmento agora tem abas por etapa do projeto: 1 Investimento inicial (Módulos 1 a 4) e 2 Receitas e custos (Módulos 5 a 9) são novas; \"Itens esperados\" virou a aba 3 (Custos fixos) e \"Referências\" a aba 4 (Resultado e viabilidade), com os mesmos dados. Em cada segmento você edita os itens que o botão \"Sugerir itens\" oferece nos Módulos 1, 3 e 5 e define faixas de valor típico (mín. e máx., em branco por padrão, com exemplos em cinza). Valor lançado fora da faixa preenchida vira um ponto de atenção amarelo apenas informativo na Orientação. Os prazos de giro, capital próprio mínimo, margem, CMV mínimo, taxa de cartão, mão de obra mínima e pró-labore passaram das Referências para as abas 1 e 2 (valores já salvos continuam valendo). Nenhum dado de equipe é alterado.",
     "Notas e prazos (regra de 2027) › o prazo nunca fecha o módulo: serve só para calcular a nota. Primeira entrega depois do prazo: −2,0 (uma vez). Devolução para correção feita ANTES do prazo: sem desconto; feita DEPOIS do prazo: −0,25. Novo menu Configuração inicial › \"Período de ajuste geral\": você define uma janela (ou mais de uma, como fim do semestre e último trimestre) que vale para TODAS as turmas, equipes e módulos; devoluções dentro dela não descontam nada (o −2,0 de uma primeira entrega ainda não feita continua). O aluno vê um aviso no Início e nos módulos. Módulo sem prazo no cronograma: devolução sem desconto. A nota continua calculada do histórico do módulo e só muda ao recalcular em Notas automáticas (com prévia).",
@@ -2317,7 +2318,7 @@ const CABECALHOS_PROF = {
   periodoAjuste: { serve: "Definir o período de ajuste geral: janela única, válida para todas as turmas, equipes e módulos, em que as equipes corrigem à vontade sem perder pontos.", quando: "No começo do ano (ou quando mudar o calendário). Geralmente no fim do semestre e/ou no último trimestre.", como: "Informe início e fim e salve. Pode cadastrar mais de um período. Dentro dele, devoluções para correção não descontam nota; fora dele, a devolução só desconta (−0,25) se for feita depois do prazo do módulo.", cuidado: "O período não perdoa o −2,0 da primeira entrega fora do prazo. O prazo nunca fecha o módulo: serve só para calcular a nota." },
   cronograma: { serve: "Definir as datas e os prazos das 7 etapas e a diretriz de cada semana, conforme a modalidade da turma (Pós-médio semestral ou EMIEP anual).", quando: "Antes de liberar a turma e quando houver mudança de calendário.", como: "Escolha a modalidade. No semestral, informe data e horário de início da Semana 1; no anual, informe o início de cada trimestre (o 2º e o 3º vêm sugeridos). Depois use \"Calcular cronograma\" ou \"Recalcular tudo\". Em \"Diretriz da semana\" registre o foco semanal.", cuidado: "Mudar a modalidade ou as datas só altera os prazos quando você recalcula. " + BKP, videos: ["prof-config-4-cronograma"] },
   parametros: { serve: "Revisar itens esperados e referências de mercado de cada segmento (ex.: Padaria / confeitaria), inclusive o prazo de referência da viabilidade (anos).", quando: "Antes de iniciar a turma e quando surgir novo segmento ou valores desatualizados.", como: "As abas seguem as etapas do aluno: 1 Investimento inicial (M1 a M4), 2 Receitas e custos (M5 a M9), 3 Custos fixos (Itens esperados, M10 e M11) e 4 Resultado e viabilidade (Referências e prazo de 5 a 10 anos). Escolha o segmento e ajuste a base; valores típicos em branco não são conferidos.", cuidado: "Mudanças valem para as sugestões e análises das equipes daquele segmento; nenhum dado de equipe é alterado. " + BKP, videos: ["prof-config-5-itens-referencias"] },
-  hojeCorrecoes: { serve: "Mostrar o que precisa de ação hoje: entregas para corrigir e pendências das equipes.", quando: "No começo de cada aula ou dia de correção.", como: "Abra a pendência para ir direto à correção do módulo da equipe, dê o retorno e devolva ou aprove.", videos: ["prof-hoje-correcoes"] },
+  hojeCorrecoes: { serve: "Mostrar o que precisa de ação hoje: entregas para corrigir e pendências das equipes.", quando: "No começo de cada aula ou dia de correção.", como: "Cada envio vem com a triagem do sistema (sem pontos, com pontos, crítico ou análise manual). Use \"Aprovar os sem pontos\" para aprovar de uma vez, com prévia, ou marque envios e use \"Devolver selecionados\" com a orientação do sistema, que você pode editar. Ou abra uma pendência para corrigir à mão e use \"Próxima\" para seguir a fila.", cuidado: "O sistema nunca aprova sozinho: toda ação é clique seu, relida na hora de gravar e registrada. Faça o Backup geral antes de aplicar lotes. Capacidade e pedidos de reabertura são sempre análise manual.", videos: ["prof-hoje-correcoes"] },
   liberarAjustes: { serve: "Liberar a fase de análise e ajustes: a equipe que concluiu o Módulo 11 recebe a Análise da DRE e a Análise de Indicadores, e os módulos já corrigidos voltam para ajustes.", quando: "Quando as equipes concluírem os lançamentos (M1 a M11), ou na reta final do período, para liberar todos os módulos de uma vez.", como: "Escolha a turma, informe o prazo (obrigatório, não pode ser no passado), marque as equipes aptas, confira o relatório e confirme. O sistema registra o lote e dá para Desfazer os módulos que a equipe ainda não reenviou.", cuidado: "A liberação altera o que o aluno pode editar. Os módulos M1, M2, M3, M4 e M11 só devem ser alterados com sua autorização expressa." },
   parecer: { serve: "Gerar a análise geral do negócio de cada empresa, com o parecer: projeto finalizado ou inconsistências (onde estão e o que fazer).", quando: "Depois que a equipe concluiu os módulos, antes de liberar os ajustes ou de encerrar o projeto.", como: "Escolha a turma, confira a lista de empresas e abra o parecer de cada uma. Os limites de referência (margem, crescimento, payback, segmento) podem ser consultados na própria tela.", cuidado: "O parecer é calculado a partir dos dados que a equipe lançou: não altera nenhum lançamento." },
   notasAuto: { serve: "Calcular notas automaticamente: o módulo vale 10; −0,25 por devolução feita depois do prazo e fora do período de ajuste geral; −2,0 na primeira entrega fora do prazo.", quando: "Durante e ao fim da correção.", como: "Confira as notas sugeridas. Digitar uma nota à mão a fixa até você voltar ao automático.", cuidado: "Notas lançadas à mão não acompanham mais o cálculo automático.", videos: ["prof-notas-automaticas"] },
@@ -9679,58 +9680,284 @@ function FiltroSelect({ rotulo, valor, onChange, opcoes, todas }) {
     </label>
   );
 }
-function CorrecoesPendentesView({ pendentes, onAbrir, turmas }) {
+// ============================================================================
+// FILA DE CORREÇÃO EM LOTE (Hoje e correções › Para corrigir)
+// Triagem automática de cada envio (verde/amarelo/vermelho) com as mesmas verificações da Orientação, aprovar em lote
+// só os envios sem pontos (com prévia e registro) e devolver os selecionados com a orientação do sistema editável.
+// O sistema NUNCA aprova sozinho: toda ação é clique do professor. Cada aplicação relê o módulo, confere que ainda está
+// "enviado" (e sem pontos, no caso da aprovação) e só então grava, usando o mesmo caminho da correção individual.
+// ============================================================================
+const chaveLotesCorrecao = (uid) => `lotes_correcao_${uid}`;
+const chaveItemCorrecao = (p) => `${p.turmaId}|${p.equipeId}|${p.moduloId}`;
+const NIVEL_TRIAGEM = {
+  verde: { rotulo: "sem pontos", cls: "text-emerald-300 bg-emerald-950/40 border-emerald-500/40", ordem: 3 },
+  amarelo: { rotulo: "com pontos", cls: "text-amber-300 bg-amber-950/40 border-amber-500/40", ordem: 1 },
+  vermelho: { rotulo: "crítico", cls: "text-rose-300 bg-rose-950/40 border-rose-500/40", ordem: 0 },
+  manual: { rotulo: "análise manual", cls: "text-slate-300 bg-slate-800 border-slate-600", ordem: 2 },
+};
+function triarEnvio(orient, p) {
+  if (p.pedido) return { nivel: "manual", achados: [], motivo: "Pedido de reabertura ou alteração: decida abrindo o módulo." };
+  if (p.moduloId === "capacidade") return { nivel: "manual", achados: [], motivo: "Capacidade: análise manual (não há triagem automática)." };
+  if (!orient) return { nivel: "manual", achados: [], motivo: "Não foi possível analisar esta empresa agora." };
+  const lista = (orient.achados || []).filter((a) => a.mod === p.moduloN);
+  return { nivel: lista.some((a) => a.grav === "erro") ? "vermelho" : lista.length ? "amarelo" : "verde", achados: lista };
+}
+function orientacaoDevolucaoTexto(achados) {
+  if (!achados || !achados.length) return "Revisem o módulo com atenção e reenviem para correção.";
+  const L = ["Antes de reenviar, revisem os pontos abaixo:"];
+  achados.forEach((a, i) => { L.push(`${i + 1}. ${a.titulo}`); if (a.orientacao) L.push(`   O que fazer: ${a.orientacao}`); });
+  return L.join("\n");
+}
+async function orientacaoFresca(turmaId, equipe, dados, cfgCache, turmas) {
+  const turma = (turmas || []).find((t) => t.id === turmaId);
+  const puid = turma?.professorUid;
+  if (puid && cfgCache[puid] === undefined) { try { const r = await window.storage.get(`itens_segmento_${puid}`, true); cfgCache[puid] = r ? JSON.parse(r.value) : null; } catch { cfgCache[puid] = null; } }
+  const calc = calcular(mergeLancamentos(dados.lancamentos));
+  return gerarOrientacaoEquipe({ equipe, dados, calc }, puid ? cfgCache[puid] : null);
+}
+function useTriagemCorrecoes(pendentes, turmas) {
+  const [mapa, setMapa] = useState({});
+  const cache = useRef({});
+  const assinatura = JSON.stringify((pendentes || []).map((p) => [chaveItemCorrecao(p), p.enviadoEm, !!p.pedido]));
+  useEffect(() => {
+    if (!pendentes) return undefined;
+    let vivo = true;
+    (async () => {
+      const porEq = {};
+      pendentes.forEach((p) => {
+        const k = `${chaveItemCorrecao(p)}|${p.enviadoEm || 0}|${p.pedido ? 1 : 0}`;
+        if (cache.current[k]) return;
+        (porEq[`${p.turmaId}|${p.equipeId}`] = porEq[`${p.turmaId}|${p.equipeId}`] || []).push({ p, k });
+      });
+      const equipesTurma = {}; const cfgCache = {};
+      for (const [chave, lista] of Object.entries(porEq)) {
+        if (!vivo) return;
+        const [turmaId, equipeId] = chave.split("|");
+        let orient = null;
+        try {
+          if (!equipesTurma[turmaId]) { const r = await window.storage.get(`equipes_${turmaId}`, true); equipesTurma[turmaId] = r ? JSON.parse(r.value) : []; }
+          const equipe = equipesTurma[turmaId].find((e) => e.id === equipeId);
+          const rd = await window.storage.get(`dados_equipe_${equipeId}`, true);
+          if (equipe && rd) orient = await orientacaoFresca(turmaId, equipe, JSON.parse(rd.value), cfgCache, turmas);
+        } catch { orient = null; }
+        lista.forEach(({ p, k }) => { cache.current[k] = triarEnvio(orient, p); });
+        if (vivo) setMapa({ ...cache.current });
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      if (vivo) setMapa({ ...cache.current });
+    })();
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assinatura]);
+  return (p) => mapa[`${chaveItemCorrecao(p)}|${p.enviadoEm || 0}|${p.pedido ? 1 : 0}`] || null;
+}
+// Aplica o lote item a item. Relê o módulo antes de gravar e confere depois; qualquer divergência vira "não aplicado" com o motivo.
+async function aplicarLoteCorrecao({ tipo, itens, textos, turmas }) {
+  const resultados = []; const equipesTurma = {}; const cronTurma = {}; const cfgCache = {};
+  for (const p of itens) {
+    const r = { chave: chaveItemCorrecao(p), turmaNome: p.turmaNome, equipeNome: p.equipeNome, moduloN: p.moduloN, moduloNome: p.moduloNome, ok: false, motivo: "" };
+    try {
+      const m = MODULOS.find((x) => x.id === p.moduloId);
+      if (!m || p.pedido || p.moduloId === "capacidade") { r.motivo = "Este envio precisa de análise manual."; resultados.push(r); continue; }
+      const chaveDados = `dados_equipe_${p.equipeId}`;
+      const rd = await window.storage.get(chaveDados, true);
+      if (!rd) { r.motivo = "Dados da empresa não encontrados."; resultados.push(r); continue; }
+      const dados = JSON.parse(rd.value); const fluxo = dados.fluxoModulos || {}; const atual = estadoModulo(fluxo, p.moduloId);
+      if (atual.status !== "enviado" || (p.enviadoEm && atual.enviadoEm !== p.enviadoEm)) { r.motivo = "O módulo mudou desde que a lista foi carregada."; resultados.push(r); continue; }
+      let novo;
+      if (tipo === "aprovar") {
+        if (!equipesTurma[p.turmaId]) { const re = await window.storage.get(`equipes_${p.turmaId}`, true); equipesTurma[p.turmaId] = re ? JSON.parse(re.value) : []; }
+        const equipe = equipesTurma[p.turmaId].find((e) => e.id === p.equipeId);
+        const tri = triarEnvio(equipe ? await orientacaoFresca(p.turmaId, equipe, dados, cfgCache, turmas) : null, p);
+        if (tri.nivel !== "verde") { r.motivo = tri.nivel === "manual" ? "Não foi possível conferir os pontos agora." : "Agora o envio tem pontos de atenção."; resultados.push(r); continue; }
+        const novoFluxo = { ...fluxo, [p.moduloId]: { ...atual, status: "corrigido", corrigidoEm: Date.now(), feedback: null, historico: [...(atual.historico || []), { tipo: "aprovacao", data: Date.now() }] } };
+        const idx = MODULOS.findIndex((x) => x.id === p.moduloId); const proximo = MODULOS[idx + 1];
+        if (proximo) { const ep = estadoModulo(fluxo, proximo.id); if (ep.status === "pendente") novoFluxo[proximo.id] = { ...ep, status: "liberado" }; }
+        novo = { ...dados, fluxoModulos: novoFluxo };
+      } else {
+        const texto = String(textos?.[r.chave] || "").trim();
+        if (!texto) { r.motivo = "Sem texto de orientação."; resultados.push(r); continue; }
+        if (cronTurma[p.turmaId] === undefined) { try { const rc = await window.storage.get(`cronograma_${p.turmaId}`, true); cronTurma[p.turmaId] = rc ? JSON.parse(rc.value) : null; } catch { cronTurma[p.turmaId] = null; } }
+        const linha = cronTurma[p.turmaId]?.linhas?.find((l) => l.ordem === CRONOGRAMA_ORDEM_POR_MODULO[p.moduloId]);
+        const dev = { ...dados, fluxoModulos: { ...fluxo, [p.moduloId]: { ...atual, status: "ajustes", feedback: texto, ciclo: (atual.ciclo || 1) + 1, historico: [...(atual.historico || []), { tipo: "devolucao", data: Date.now(), feedback: texto }] } } };
+        novo = aplicarNotaAutoDados(dev, p.moduloId, linha?.dataEntrega || null, "módulo devolvido para correção (lote).");
+      }
+      await window.storage.set(chaveDados, JSON.stringify(novo), true);
+      const conf = await window.storage.get(chaveDados, true);
+      const st = conf ? estadoModulo(JSON.parse(conf.value).fluxoModulos || {}, p.moduloId).status : null;
+      if (st === (tipo === "aprovar" ? "corrigido" : "ajustes")) r.ok = true; else r.motivo = "A gravação não pôde ser confirmada. Confira o módulo.";
+    } catch (e) { r.motivo = "Erro ao gravar: confira o módulo."; }
+    resultados.push(r);
+  }
+  return resultados;
+}
+async function registrarLoteCorrecao(uid, por, tipo, resultados) {
+  try {
+    const r = await window.storage.get(chaveLotesCorrecao(uid), true); const lista = r ? JSON.parse(r.value) : [];
+    const nova = [{ id: uid_(), em: Date.now(), por, tipo, itens: resultados.map((x) => ({ turma: x.turmaNome, empresa: x.equipeNome, modulo: `${x.moduloN} · ${x.moduloNome}`, ok: x.ok, motivo: x.motivo })) }, ...(Array.isArray(lista) ? lista : [])].slice(0, 40);
+    await window.storage.set(chaveLotesCorrecao(uid), JSON.stringify(nova), true);
+    return nova;
+  } catch { return null; }
+}
+const uid_ = () => `lote_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+// Barra fixa "Próxima correção": percorre a fila aberta em Para corrigir sem voltar à lista. Só navega; nada é gravado.
+function BarraProximaCorrecao({ fila, atual, pendentes, onAbrir, onVoltar }) {
+  const idx = fila.findIndex((f) => f.equipeId === atual.equipeId && f.moduloId === atual.moduloId);
+  const aindaPendente = (f) => (pendentes || []).some((p) => p.equipeId === f.equipeId && p.moduloId === f.moduloId && !p.pedido);
+  const restantes = idx < 0 ? [] : fila.slice(idx + 1).filter(aindaPendente);
+  return (
+    <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2 bg-slate-900/95 border border-amber-500/60 rounded-xl shadow-lg px-3 py-2" data-testid="barra-proxima">
+      <span className="text-xs text-slate-300">Fila de correção{idx >= 0 ? ` · ${idx + 1} de ${fila.length}` : ""}</span>
+      <button onClick={onVoltar} className="text-xs border border-slate-600 text-slate-200 rounded-md px-2.5 py-1.5 hover:bg-slate-800">Voltar à fila</button>
+      <button disabled={restantes.length === 0} onClick={() => onAbrir(restantes[0])} className="text-xs font-bold bg-amber-500 text-slate-900 rounded-md px-3 py-1.5 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed">{restantes.length ? `Próxima (${restantes.length}) ›` : "Fila concluída"}</button>
+    </div>
+  );
+}
+
+function CorrecoesPendentesView({ pendentes, onAbrir, turmas, user }) {
   const [turmaF, setTurmaF] = useTurmaMantida(turmas || [], "");
   const [empresaF, setEmpresaF] = useState("");
   const [moduloF, setModuloF] = useState("");
   const [situacaoF, setSituacaoF] = useState("");
+  const [triagemF, setTriagemF] = useState("");
+  const [ordem, setOrdem] = useState("antigo");
+  const [sel, setSel] = useState(() => new Set());
+  const [modal, setModal] = useState(null);       // { tipo: "aprovar"|"devolver", itens, textos }
+  const [ocupado, setOcupado] = useState(false);
+  const [resultado, setResultado] = useState(null);
+  const [registro, setRegistro] = useState(null);
+  const triagem = useTriagemCorrecoes(pendentes, turmas);
+  useEffect(() => {
+    if (!user?.uid) return;
+    window.storage.get(chaveLotesCorrecao(user.uid), true).then((r) => setRegistro(r ? JSON.parse(r.value) : [])).catch(() => setRegistro([]));
+  }, [user?.uid, resultado]);
   if (pendentes === null) return <LoadingScreen />;
   const porTurma = turmaF ? pendentes.filter((p) => p.turmaId === turmaF) : pendentes;
   const empresas = [...new Map(porTurma.map((p) => [p.equipeId, p.equipeNome])).entries()].map(([v, r]) => ({ v, r }));
   const modulos = [...new Map(pendentes.map((p) => [p.moduloId, p])).values()].sort((x, y) => x.moduloN - y.moduloN).map((p) => ({ v: p.moduloId, r: `${String(p.moduloN).padStart(2, "0")} · ${p.moduloNome}` }));
-  const lista = porTurma.filter((p) => (!empresaF || p.equipeId === empresaF) && (!moduloF || p.moduloId === moduloF) && (!situacaoF || (situacaoF === "pedido" ? !!p.pedido : !p.pedido)));
-  const filtrando = !!(turmaF || empresaF || moduloF || situacaoF);
+  const nivelDe = (p) => (triagem(p) || {}).nivel || null;
+  let lista = porTurma.filter((p) => (!empresaF || p.equipeId === empresaF) && (!moduloF || p.moduloId === moduloF) && (!situacaoF || (situacaoF === "pedido" ? !!p.pedido : !p.pedido)) && (!triagemF || nivelDe(p) === triagemF));
+  lista = [...lista].sort((a, b) => ordem === "recente" ? (b.enviadoEm || 0) - (a.enviadoEm || 0) : ordem === "triagem" ? ((NIVEL_TRIAGEM[nivelDe(a)]?.ordem ?? 9) - (NIVEL_TRIAGEM[nivelDe(b)]?.ordem ?? 9)) || (a.enviadoEm || 0) - (b.enviadoEm || 0) : (a.enviadoEm || 0) - (b.enviadoEm || 0));
+  const filtrando = !!(turmaF || empresaF || moduloF || situacaoF || triagemF);
+  const contagem = { verde: 0, amarelo: 0, vermelho: 0, manual: 0, analisando: 0 };
+  pendentes.forEach((p) => { const n = nivelDe(p); if (n) contagem[n]++; else contagem.analisando++; });
+  const verdesLista = lista.filter((p) => nivelDe(p) === "verde");
+  const selecionados = lista.filter((p) => sel.has(chaveItemCorrecao(p)) && !p.pedido && p.moduloId !== "capacidade");
+  const alternar = (p) => setSel((s) => { const n = new Set(s); const k = chaveItemCorrecao(p); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const fila = () => lista.map((p) => ({ turmaId: p.turmaId, equipeId: p.equipeId, moduloId: p.moduloId }));
+  const abrirDevolver = () => setModal({ tipo: "devolver", itens: selecionados, textos: Object.fromEntries(selecionados.map((p) => [chaveItemCorrecao(p), orientacaoDevolucaoTexto((triagem(p) || {}).achados)])) });
+  const confirmar = async () => {
+    if (!modal || ocupado) return; setOcupado(true);
+    try {
+      const res = await aplicarLoteCorrecao({ tipo: modal.tipo, itens: modal.itens, textos: modal.textos, turmas });
+      await registrarLoteCorrecao(user?.uid, user?.nome || "", modal.tipo, res);
+      setResultado({ tipo: modal.tipo, res }); setModal(null); setSel(new Set());
+      window.dispatchEvent(new Event("focus"));
+    } finally { setOcupado(false); }
+  };
+  const chip = (n, rot, cls) => <span className={`text-xs font-bold border rounded-full px-2.5 py-1 ${cls}`}>{n} {rot}</span>;
 
   return (
     <div>
-      <SectionTitle icon={Inbox} sub="Módulos enviados pelas equipes, de todas as turmas, aguardando sua análise — e pedidos de reabertura de módulos já aprovados. Clique para abrir.">
+      <SectionTitle icon={Inbox} sub="Módulos enviados pelas equipes, de todas as turmas, aguardando sua análise — e pedidos de reabertura de módulos já aprovados. O sistema faz a triagem de cada envio; aprovar e devolver continuam sendo cliques seus.">
         Correções pendentes
       </SectionTitle>
+      <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="triagem-resumo">
+        {chip(contagem.verde, "sem pontos", NIVEL_TRIAGEM.verde.cls)}{chip(contagem.amarelo, "com pontos", NIVEL_TRIAGEM.amarelo.cls)}{chip(contagem.vermelho, "críticos", NIVEL_TRIAGEM.vermelho.cls)}{chip(contagem.manual, "análise manual", NIVEL_TRIAGEM.manual.cls)}
+        {contagem.analisando > 0 && <span className="text-xs text-slate-500">analisando {contagem.analisando}…</span>}
+        <span className="text-[11px] text-slate-500 ml-auto">Triagem: sem pontos = nenhum ponto da Orientação neste módulo; com pontos = só “conferir”; crítico = há ponto de erro.</span>
+      </div>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <button disabled={verdesLista.length === 0 || ocupado} onClick={() => setModal({ tipo: "aprovar", itens: verdesLista })} className="text-sm font-bold bg-emerald-600 text-white rounded-md px-4 py-2 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed">Aprovar os {verdesLista.length} sem pontos…</button>
+        <button disabled={selecionados.length === 0 || ocupado} onClick={abrirDevolver} className="text-sm font-bold border border-amber-500/60 text-amber-300 rounded-md px-4 py-2 hover:bg-amber-500/10 disabled:opacity-40 disabled:cursor-not-allowed">Devolver selecionados ({selecionados.length})…</button>
+        {sel.size > 0 && <button onClick={() => setSel(new Set())} className="text-xs text-slate-400 hover:text-slate-200 px-2">limpar seleção</button>}
+      </div>
       <div className="mb-4 flex flex-wrap items-center gap-3 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2" data-testid="filtros-correcoes">
         {(turmas || []).length > 1 && <FiltroSelect rotulo="Turma" valor={turmaF} onChange={(v) => { setTurmaF(v); setEmpresaF(""); }} opcoes={turmas.map((t) => ({ v: t.id, r: t.nome }))} todas="Todas as turmas" />}
         <FiltroSelect rotulo="Empresa" valor={empresaF} onChange={setEmpresaF} opcoes={empresas} todas="Todas" />
         <FiltroSelect rotulo="Módulo" valor={moduloF} onChange={setModuloF} opcoes={modulos} todas="Todos" />
         <FiltroSelect rotulo="Situação" valor={situacaoF} onChange={setSituacaoF} opcoes={[{ v: "corrigir", r: "Aguardando correção" }, { v: "pedido", r: "Pedido / alteração" }]} todas="Todas" />
-        {filtrando && <button onClick={() => { setTurmaF(""); setEmpresaF(""); setModuloF(""); setSituacaoF(""); }} className="text-xs font-semibold text-amber-400 hover:text-amber-300">limpar filtros</button>}
-        <span className="text-xs text-slate-500 ml-auto">{lista.length} de {pendentes.length} · só exibição, nada é alterado</span>
+        <FiltroSelect rotulo="Triagem" valor={triagemF} onChange={setTriagemF} opcoes={Object.entries(NIVEL_TRIAGEM).map(([v, x]) => ({ v, r: x.rotulo }))} todas="Todas" />
+        <label className="flex items-center gap-1.5 text-xs text-slate-400"><span className="font-semibold">Ordenar</span>
+          <select value={ordem} onChange={(e) => setOrdem(e.target.value)} className="bg-slate-900 border border-slate-600 rounded-md px-2 py-1 text-slate-100"><option value="antigo">Mais antigo primeiro</option><option value="recente">Mais recente primeiro</option><option value="triagem">Críticos primeiro</option></select>
+        </label>
+        {filtrando && <button onClick={() => { setTurmaF(""); setEmpresaF(""); setModuloF(""); setSituacaoF(""); setTriagemF(""); }} className="text-xs font-semibold text-amber-400 hover:text-amber-300">limpar filtros</button>}
+        <span className="text-xs text-slate-500 ml-auto">{lista.length} de {pendentes.length} · filtros só de exibição</span>
       </div>
+      {resultado && (
+        <Card className="p-4 mb-4 border-emerald-700/50" id="resultado-lote">
+          <div className="flex items-start justify-between gap-3"><div className="text-sm font-bold text-slate-100">{resultado.tipo === "aprovar" ? "Aprovação em lote concluída" : "Devolução em lote concluída"}: {resultado.res.filter((x) => x.ok).length} de {resultado.res.length} aplicados.</div><button onClick={() => setResultado(null)} className="text-xs text-slate-400 hover:text-slate-200">fechar</button></div>
+          {resultado.res.filter((x) => !x.ok).length > 0 && <ul className="mt-2 text-xs text-amber-300 space-y-0.5">{resultado.res.filter((x) => !x.ok).map((x) => <li key={x.chave}>Não aplicado: {x.equipeNome} · Módulo {x.moduloN} — {x.motivo}</li>)}</ul>}
+          <p className="text-[11px] text-slate-500 mt-2">Cada módulo ficou com o registro no próprio histórico e o lote entrou no registro abaixo. Nenhum lançamento da equipe foi alterado.</p>
+        </Card>
+      )}
       {lista.length === 0 ? (
         <Card className="p-10 text-center text-slate-500">{pendentes.length === 0 ? "Nenhuma correção pendente no momento. 🎉" : "Nenhuma correção com esses filtros."}</Card>
       ) : (
         <div className="space-y-2.5">
-          {lista.map((p, i) => (
-            <button
-              key={`${p.equipeId}-${p.moduloId}-${i}`}
-              onClick={() => onAbrir(p.turmaId, p.equipeId, p.moduloId)}
-              className="w-full flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-lg p-4 text-left hover:border-amber-500 hover:bg-slate-800/80 transition"
-            >
-              <div className="w-9 h-9 rounded-full bg-sky-950/40 border border-sky-500/40 text-sky-400 flex items-center justify-center shrink-0 text-xs font-bold">
-                {String(p.moduloN).padStart(2, "0")}
+          {lista.map((p, i) => {
+            const t = triagem(p); const nv = t ? NIVEL_TRIAGEM[t.nivel] : null; const k = chaveItemCorrecao(p);
+            const podeSel = !p.pedido && p.moduloId !== "capacidade";
+            return (
+              <div key={`${k}-${i}`} className="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg hover:border-amber-500 transition">
+                <label className={`pl-3 py-4 ${podeSel ? "cursor-pointer" : "opacity-30"}`} title={podeSel ? "Selecionar para devolver em lote" : "Análise manual"}>
+                  <input type="checkbox" disabled={!podeSel} checked={sel.has(k)} onChange={() => alternar(p)} aria-label={`Selecionar ${p.equipeNome} módulo ${p.moduloN}`} />
+                </label>
+                <button onClick={() => onAbrir(p.turmaId, p.equipeId, p.moduloId, fila())} className="flex-1 min-w-0 flex items-center gap-3 p-4 pl-1 text-left">
+                  <div className="w-9 h-9 rounded-full bg-sky-950/40 border border-sky-500/40 text-sky-400 flex items-center justify-center shrink-0 text-xs font-bold">{String(p.moduloN).padStart(2, "0")}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold text-slate-100 truncate">{p.teste && <span className="text-[10px] font-bold text-violet-300 bg-violet-950/40 border border-violet-500/40 rounded-full px-1.5 py-0.5 mr-1.5 align-middle">🧪 TESTE</span>}{p.equipeNome} <span className="text-xs font-normal text-slate-500">· {p.turmaNome}</span></div>
+                    <div className="text-xs text-slate-400 truncate">Módulo {p.moduloN} — {p.moduloNome}</div>
+                    {p.pedido && <div className="text-[11px] text-violet-300 truncate mt-0.5">{p.motivo}</div>}
+                    {t && t.achados.length > 0 && <div className="text-[11px] text-amber-300/90 truncate mt-0.5">{t.achados.length} {t.achados.length === 1 ? "ponto" : "pontos"}: {t.achados.map((a) => a.titulo).join(" · ")}</div>}
+                    {t && t.motivo && !p.pedido && <div className="text-[11px] text-slate-500 truncate mt-0.5">{t.motivo}</div>}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[11px] text-slate-500 flex items-center gap-1 justify-end"><Clock size={11} /> {p.enviadoEm ? fmtData(p.enviadoEm) : "—"}</div>
+                    <div className="flex gap-1 justify-end mt-1">
+                      {nv ? <span className={`text-[10px] font-bold border rounded-full px-2 py-0.5 ${nv.cls}`}>{nv.rotulo}</span> : <span className="text-[10px] text-slate-500">analisando…</span>}
+                      {p.pedido ? <span className="text-[10px] font-bold text-violet-300 bg-violet-950/40 border border-violet-500/30 rounded-full px-2 py-0.5">Ver alteração</span> : <span className="text-[10px] font-bold text-sky-400 bg-sky-950/40 border border-sky-500/30 rounded-full px-2 py-0.5">Corrigir agora</span>}
+                    </div>
+                  </div>
+                  <ChevronRight size={16} className="text-slate-600 shrink-0" />
+                </button>
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold text-slate-100 truncate">{p.teste && <span className="text-[10px] font-bold text-violet-300 bg-violet-950/40 border border-violet-500/40 rounded-full px-1.5 py-0.5 mr-1.5 align-middle">🧪 TESTE</span>}{p.equipeNome} <span className="text-slate-500 font-normal">· {p.turmaNome}</span></div>
-                <div className="text-xs text-slate-400 truncate">Módulo {p.moduloN} — {p.moduloNome}</div>
-                {p.pedido && <div className="text-[11px] text-violet-300 truncate mt-0.5">{p.motivo}</div>}
-              </div>
-              <div className="text-right shrink-0">
-                <div className="text-[11px] text-slate-500 flex items-center gap-1 justify-end"><Clock size={11} /> {p.enviadoEm ? fmtData(p.enviadoEm) : "—"}</div>
-                {p.pedido
-                  ? <div className="text-[10px] font-bold text-violet-300 bg-violet-950/40 border border-violet-500/30 rounded-full px-2 py-0.5 mt-1 inline-block">Ver alteração</div>
-                  : <div className="text-[10px] font-bold text-sky-400 bg-sky-950/40 border border-sky-500/30 rounded-full px-2 py-0.5 mt-1 inline-block">Corrigir agora</div>}
-              </div>
-              <ChevronRight size={16} className="text-slate-600 shrink-0" />
-            </button>
+            );
+          })}
+        </div>
+      )}
+      <details className="mt-6 text-xs text-slate-400" data-testid="registro-lotes">
+        <summary className="cursor-pointer font-semibold text-slate-300">Registro dos lotes ({(registro || []).length})</summary>
+        <div className="mt-2 space-y-2">
+          {(registro || []).length === 0 && <div className="text-slate-500">Nenhum lote aplicado ainda.</div>}
+          {(registro || []).slice(0, 10).map((l) => (
+            <div key={l.id} className="border border-slate-700 rounded-md p-2">
+              <div className="font-semibold text-slate-200">{fmtData(l.em)} · {l.tipo === "aprovar" ? "Aprovação" : "Devolução"} em lote · {l.itens.filter((x) => x.ok).length} de {l.itens.length} aplicados{l.por ? ` · ${l.por}` : ""}</div>
+              <div className="text-slate-500">{l.itens.slice(0, 12).map((x) => `${x.empresa} (M${x.modulo.split(" ")[0]})${x.ok ? "" : " — não aplicado"}`).join("; ")}{l.itens.length > 12 ? `; +${l.itens.length - 12}` : ""}</div>
+            </div>
           ))}
+        </div>
+      </details>
+      {modal && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-start justify-center overflow-y-auto p-4" role="dialog" aria-modal="true" data-testid="modal-lote">
+          <div className="bg-slate-900 border border-slate-600 rounded-xl max-w-2xl w-full p-5 my-8">
+            <h3 className="text-lg font-bold text-slate-50 mb-1">{modal.tipo === "aprovar" ? `Aprovar ${modal.itens.length} ${modal.itens.length === 1 ? "módulo sem pontos" : "módulos sem pontos"}` : `Devolver ${modal.itens.length} ${modal.itens.length === 1 ? "módulo" : "módulos"} para correção`}</h3>
+            <p className="text-xs text-slate-400 mb-3">{modal.tipo === "aprovar" ? "Só entram envios que não têm nenhum ponto de atenção neste módulo. O sistema confere de novo na hora de gravar. Cada aprovação libera o módulo seguinte, como na correção individual, e fica registrada no histórico do módulo." : "O texto abaixo é a orientação do sistema (pontos da Orientação). Edite o que quiser: cada equipe recebe o seu texto como devolução, com a regra de nota por prazo em vigor."}</p>
+            <div className="text-[11px] text-amber-300 bg-amber-950/30 border border-amber-800/50 rounded-md p-2 mb-3">Há dados reais no sistema: faça o <b>Backup geral</b> antes de aplicar.</div>
+            <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+              {modal.itens.map((p) => { const k = chaveItemCorrecao(p); return (
+                <div key={k} className="border border-slate-700 rounded-md p-2.5">
+                  <div className="text-sm text-slate-100 font-semibold">{p.equipeNome} <span className="text-xs font-normal text-slate-500">· {p.turmaNome} · Módulo {p.moduloN} — {p.moduloNome}</span></div>
+                  {modal.tipo === "devolver" && <textarea value={modal.textos[k] || ""} onChange={(e) => setModal({ ...modal, textos: { ...modal.textos, [k]: e.target.value } })} rows={Math.min(8, Math.max(3, (modal.textos[k] || "").split("\n").length + 1))} className="mt-2 w-full bg-slate-950 border border-slate-700 rounded-md px-2 py-1.5 text-sm text-slate-100" aria-label={`Orientação para ${p.equipeNome}`} />}
+                </div>
+              ); })}
+            </div>
+            <div className="flex flex-wrap gap-2 justify-end mt-4">
+              <button onClick={() => setModal(null)} disabled={ocupado} className="text-sm border border-slate-600 text-slate-200 rounded-md px-4 py-2 hover:bg-slate-800">Cancelar</button>
+              <button onClick={confirmar} disabled={ocupado || modal.itens.length === 0 || (modal.tipo === "devolver" && modal.itens.some((p) => !String(modal.textos[chaveItemCorrecao(p)] || "").trim()))} className={`text-sm font-bold rounded-md px-4 py-2 disabled:opacity-40 ${modal.tipo === "aprovar" ? "bg-emerald-600 text-white hover:bg-emerald-500" : "bg-amber-500 text-slate-900 hover:bg-amber-400"}`}>{ocupado ? "Aplicando…" : modal.tipo === "aprovar" ? "Confirmar aprovação" : "Confirmar devolução"}</button>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -21813,6 +22040,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
   const [menuAberto, setMenuAberto] = useState(false);
   const [pdfAberto, setPdfAberto] = useState(null);
   const [alvoCorrecao, setAlvoCorrecao] = useState(null); // { equipeId, moduloId, trigger }
+  const [filaCorrecao, setFilaCorrecao] = useState(null); // ordem da fila aberta em "Para corrigir" (botão Próxima)
   const [testeAtivo, setTesteAtivo] = useState(null); // { turmaId, equipeId, turmaNome } | null — modo "Empresa Teste"
   const [verAluno, setVerAluno] = useState(null); // { turma, equipe, nomeAluno } | null — "Ver como aluno (só leitura)"
 
@@ -21902,8 +22130,9 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
     if (mesaAtiva) { mesa.abrir(id); return; }
     setAba(id); if (id !== "turmas") setTurmaAtivaId(null); setMenuAberto(false);
   };
-  const abrirCorrecao = (turmaId, equipeId, moduloId) => {
+  const abrirCorrecao = (turmaId, equipeId, moduloId, fila) => {
     setTurmaAtivaId(turmaId);
+    setFilaCorrecao(Array.isArray(fila) && fila.length > 1 ? fila : null);
     setAlvoCorrecao({ equipeId, moduloId, trigger: Date.now() });
     if (mesaAtiva) { mesa.abrir("turmas"); return; }
     setAba("turmas");
@@ -21927,7 +22156,8 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
             ? <TurmaDetail turma={turmaAtiva} professorNome={user.nome} onVoltar={() => { setTurmaAtivaId(null); setAlvoCorrecao(null); }} alvoCorrecao={alvoCorrecao} />
             : <GestaoTurmasView turmas={turmas} onCriar={criarTurma} onAbrir={setTurmaAtivaId} onExcluir={removerTurmaDaLista} mestre={user.mestre} />
         )}
-        {aba === "hojeCorrecoes" && <TelaEmAbas cab={aba} abas={[{ id: "corrigir", label: `Para corrigir (${(pendentesCorrecao || []).filter((p) => !p.teste).length})`, render: () => <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} /> }, { id: "prazos", label: "Prazos e devoluções (Hoje do professor)", render: () => <HojeProfessorView turmas={turmas} onAbrirCorrecao={abrirCorrecao} /> }]} />}
+        {aba === "turmas" && turmaAtiva && alvoCorrecao && filaCorrecao && <BarraProximaCorrecao fila={filaCorrecao} atual={alvoCorrecao} pendentes={pendentesCorrecao} onAbrir={(it) => abrirCorrecao(it.turmaId, it.equipeId, it.moduloId, filaCorrecao)} onVoltar={() => { setAlvoCorrecao(null); setTurmaAtivaId(null); setFilaCorrecao(null); setAba("hojeCorrecoes"); }} />}
+        {aba === "hojeCorrecoes" && <TelaEmAbas cab={aba} abas={[{ id: "corrigir", label: `Para corrigir (${(pendentesCorrecao || []).filter((p) => !p.teste).length})`, render: () => <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} user={user} /> }, { id: "prazos", label: "Prazos e devoluções (Hoje do professor)", render: () => <HojeProfessorView turmas={turmas} onAbrirCorrecao={abrirCorrecao} /> }]} />}
         {aba === "periodoAjuste" && <PeriodoAjusteGeralView user={user} />}
         {aba === "cronograma" && <TelaEmAbas cab={aba} abas={[{ id: "cron", label: "Cronograma", render: () => <GestaoCronogramaView turmas={turmas} /> }, { id: "diretriz", label: "Diretriz da semana", render: () => <DiretrizSemanaView turmas={turmas} /> }]} />}
         {aba === "parametros" && <TelaEmAbas cab={aba} abas={[{ id: "inv", label: "1 · Investimento inicial", render: () => <ParametrosEtapaView user={user} etapa="investimento" /> }, { id: "rec", label: "2 · Receitas e custos", render: () => <ParametrosEtapaView user={user} etapa="receitas" /> }, { id: "itens", label: "3 · Custos fixos (Itens esperados)", render: () => <><GestaoItensSegmentoView user={user} /><div className="mt-6"><ParametrosEtapaView user={user} etapa="custos" /></div></> }, { id: "refs", label: "4 · Resultado e viabilidade (Referências)", render: () => <GestaoReferenciasSegmentoView user={user} turmas={turmas} /> }, { id: "cen", label: "5 · Cenários e fluxo de caixa", render: () => <ParametrosEtapaView user={user} etapa="cenarios" /> }]} />}

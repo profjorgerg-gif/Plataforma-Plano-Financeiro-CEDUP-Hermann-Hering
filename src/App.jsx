@@ -1,4 +1,4 @@
-// build: 20261215_17h10 Regra de nota por prazo e Período de ajuste geral (global)
+// build: 20261215_18h05 Parametros por segmento em abas por etapa (1 e 2)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -325,6 +325,53 @@ const CATEGORIAS_SUGERIDAS_M5 = {
   "Sorveteria": ["Sorvetes/açaí", "Sobremesas geladas", "Bebidas", "Complementos"],
   "Outro / genérico": ["Produto/serviço principal", "Produto/serviço complementar"],
 };
+
+// ============================================================================
+// BASE POR SEGMENTO EDITÁVEL PELO PROFESSOR (Parâmetros por segmento, abas por etapa).
+// Chave `base_segmento_{uid}`: { [segmento]: { m1: [{nome, categoria, min, max}], m3: [{nome, min, max}],
+// m5: [{nome}] } }. Cada bloco só existe se o professor editou; sem ele vale a lista fixa acima. Só oferece
+// sugestões ao aluno e serve de faixa informativa — nunca altera dado de equipe.
+// ============================================================================
+const chaveBaseSegmento = (uid) => `base_segmento_${uid}`;
+let BASE_SEGMENTO_ATIVA = {};
+function definirBaseSegmento(o) { BASE_SEGMENTO_ATIVA = (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; }
+function blocoBaseSegmento(seg, bloco, base) {
+  const b = (base || BASE_SEGMENTO_ATIVA)?.[seg]?.[bloco];
+  return Array.isArray(b) ? b : null;
+}
+const nomeBaseOk = (x) => String(x?.nome || "").trim().length > 0;
+function sugestoesBase(seg, bloco, base) {
+  const custom = blocoBaseSegmento(seg, bloco, base);
+  if (custom) return custom.filter(nomeBaseOk);
+  const fixo = bloco === "m1" ? ITENS_SUGERIDOS_M1[seg] : bloco === "m3" ? ITENS_SUGERIDOS_M3[seg] : CATEGORIAS_SUGERIDAS_M5[seg];
+  return (fixo || []).map((nome) => ({ nome }));
+}
+const numBase = (v) => { if (v === undefined || v === null || v === "") return null; const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
+// Faixa típica (mín–máx) informativa: devolve textos de ponto de atenção para valores fora da faixa preenchida pelo professor.
+function pontosFaixaBase(l, seg, base) {
+  const out = [];
+  if (!seg) return out;
+  const casa = (desc, nome) => { const a = normTxt(desc), b = normTxt(nome); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); };
+  const confere = (bloco, itens, campoValor, mod, rotuloMod) => {
+    const lista = (blocoBaseSegmento(seg, bloco, base) || []).filter(nomeBaseOk);
+    (itens || []).forEach((it) => {
+      const ref = lista.find((r) => casa(it.desc, r.nome)); if (!ref) return;
+      const mn = numBase(ref.min), mx = numBase(ref.max), v = Number(it[campoValor]) || 0;
+      if (!(v > 0) || (mn === null && mx === null)) return;
+      const faixa = mn !== null && mx !== null ? `${fmtBRL(mn)} a ${fmtBRL(mx)}` : mn !== null ? `a partir de ${fmtBRL(mn)}` : `até ${fmtBRL(mx)}`;
+      if (mn !== null && v < mn) out.push({ mod, titulo: `${rotuloMod}: "${it.desc}" está com ${fmtBRL(v)}, abaixo da faixa típica do segmento (${faixa}).`, orientacao: "Confiram se o valor é realista (cotação, fornecedor). Se for usado ou de menor porte, expliquem na descrição. É só um aviso: nada é alterado sozinho." });
+      else if (mx !== null && v > mx) out.push({ mod, titulo: `${rotuloMod}: "${it.desc}" está com ${fmtBRL(v)}, acima da faixa típica do segmento (${faixa}).`, orientacao: "Confiram se o valor é realista (cotação, fornecedor) ou se há exagero no porte do item. É só um aviso: nada é alterado sozinho." });
+    });
+  };
+  confere("m1", l?.m1?.itens, "valorUnit", 1, "Módulo 1");
+  confere("m3", l?.m3?.itens, "valor", 3, "Módulo 3");
+  return out;
+}
+function useBaseSegmento(uid) {
+  const [obj] = useSharedObject(uid ? chaveBaseSegmento(uid) : null, {});
+  definirBaseSegmento(obj);
+  return obj;
+}
 
 // ============================================================================
 // EXEMPLOS PRONTOS POR SEGMENTO — usados SOMENTE na Empresa de teste, para o
@@ -1789,6 +1836,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Configuração inicial › Parâmetros por segmento agora tem abas por etapa do projeto: 1 Investimento inicial (Módulos 1 a 4) e 2 Receitas e custos (Módulos 5 a 9) são novas; \"Itens esperados\" virou a aba 3 (Custos fixos) e \"Referências\" a aba 4 (Resultado e viabilidade), com os mesmos dados. Em cada segmento você edita os itens que o botão \"Sugerir itens\" oferece nos Módulos 1, 3 e 5 e define faixas de valor típico (mín. e máx., em branco por padrão, com exemplos em cinza). Valor lançado fora da faixa preenchida vira um ponto de atenção amarelo apenas informativo na Orientação. Os prazos de giro, capital próprio mínimo, margem, CMV mínimo, taxa de cartão, mão de obra mínima e pró-labore passaram das Referências para as abas 1 e 2 (valores já salvos continuam valendo). Nenhum dado de equipe é alterado.",
     "Notas e prazos (regra de 2027) › o prazo nunca fecha o módulo: serve só para calcular a nota. Primeira entrega depois do prazo: −2,0 (uma vez). Devolução para correção feita ANTES do prazo: sem desconto; feita DEPOIS do prazo: −0,25. Novo menu Configuração inicial › \"Período de ajuste geral\": você define uma janela (ou mais de uma, como fim do semestre e último trimestre) que vale para TODAS as turmas, equipes e módulos; devoluções dentro dela não descontam nada (o −2,0 de uma primeira entrega ainda não feita continua). O aluno vê um aviso no Início e nos módulos. Módulo sem prazo no cronograma: devolução sem desconto. A nota continua calculada do histórico do módulo e só muda ao recalcular em Notas automáticas (com prévia).",
     "Gestão › Saúde dos dados › novo botão \"Arquivar ajustes antigos\" (aparece em empresas a partir de 30% do limite do banco). Move só o histórico antigo de ajustes do professor para um arquivo próprio, mantendo os 10 mais recentes na empresa; grava e confere o arquivo antes de retirar qualquer coisa. Lançamentos, notas, comentários, cenários e Capacidade não são tocados. Os ajustes arquivados continuam aparecendo no relatório de ajustes (aluno e professor), no Relatório do Professor e no Backup geral (que sai completo). Só age quando você clica; faça o Backup geral antes.",
     "Análise de Indicadores › novo cartão \"Ticket médio e clientes para empatar\": mostra o ticket médio (faturamento ÷ clientes por mês), quantos clientes por mês são necessários para empatar e a folga do plano (verde a partir de 25%, amarelo de 5% a 25%, vermelho abaixo de 5%). Só leitura: não altera nenhum dado nem cria ajuste. No Relatório do Professor entram duas linhas (ticket médio e clientes previstos × para empatar) e as definições. Em Gestão › Referências por segmento há dois campos novos, ticket médio mínimo e máximo típicos (0 = sem faixa; vêm zerados, o professor preenche).",
@@ -2256,7 +2304,7 @@ const CABECALHOS_PROF = {
   alunosEmpresas: { serve: "Conferir quem está em cada empresa (equipe) e gerenciar os usuários da turma.", quando: "Depois de importar a lista e sempre que houver troca de integrantes.", como: "Em \"Integrantes por empresa\" confira alunos e gestor; em \"Usuários\" escolha a turma e veja os acessos.", cuidado: "Alterações de integrantes mudam quem acessa a empresa. " + BKP, videos: ["prof-config-3-conferir-integrantes"] },
   periodoAjuste: { serve: "Definir o período de ajuste geral: janela única, válida para todas as turmas, equipes e módulos, em que as equipes corrigem à vontade sem perder pontos.", quando: "No começo do ano (ou quando mudar o calendário). Geralmente no fim do semestre e/ou no último trimestre.", como: "Informe início e fim e salve. Pode cadastrar mais de um período. Dentro dele, devoluções para correção não descontam nota; fora dele, a devolução só desconta (−0,25) se for feita depois do prazo do módulo.", cuidado: "O período não perdoa o −2,0 da primeira entrega fora do prazo. O prazo nunca fecha o módulo: serve só para calcular a nota." },
   cronograma: { serve: "Definir as datas e os prazos das 7 etapas e a diretriz de cada semana, conforme a modalidade da turma (Pós-médio semestral ou EMIEP anual).", quando: "Antes de liberar a turma e quando houver mudança de calendário.", como: "Escolha a modalidade. No semestral, informe data e horário de início da Semana 1; no anual, informe o início de cada trimestre (o 2º e o 3º vêm sugeridos). Depois use \"Calcular cronograma\" ou \"Recalcular tudo\". Em \"Diretriz da semana\" registre o foco semanal.", cuidado: "Mudar a modalidade ou as datas só altera os prazos quando você recalcula. " + BKP, videos: ["prof-config-4-cronograma"] },
-  parametros: { serve: "Revisar itens esperados e referências de mercado de cada segmento (ex.: Padaria / confeitaria), inclusive o prazo de referência da viabilidade (anos).", quando: "Antes de iniciar a turma e quando surgir novo segmento ou valores desatualizados.", como: "Escolha o segmento; em \"Itens esperados\" ajuste a lista; em \"Referências\" revise os valores e o prazo de viabilidade (faixa de 5 a 10 anos).", cuidado: "Mudanças valem para as análises das equipes daquele segmento. " + BKP, videos: ["prof-config-5-itens-referencias"] },
+  parametros: { serve: "Revisar itens esperados e referências de mercado de cada segmento (ex.: Padaria / confeitaria), inclusive o prazo de referência da viabilidade (anos).", quando: "Antes de iniciar a turma e quando surgir novo segmento ou valores desatualizados.", como: "As abas seguem as etapas do aluno: 1 Investimento inicial (M1 a M4), 2 Receitas e custos (M5 a M9), 3 Custos fixos (Itens esperados, M10 e M11) e 4 Resultado e viabilidade (Referências e prazo de 5 a 10 anos). Escolha o segmento e ajuste a base; valores típicos em branco não são conferidos.", cuidado: "Mudanças valem para as sugestões e análises das equipes daquele segmento; nenhum dado de equipe é alterado. " + BKP, videos: ["prof-config-5-itens-referencias"] },
   hojeCorrecoes: { serve: "Mostrar o que precisa de ação hoje: entregas para corrigir e pendências das equipes.", quando: "No começo de cada aula ou dia de correção.", como: "Abra a pendência para ir direto à correção do módulo da equipe, dê o retorno e devolva ou aprove.", videos: ["prof-hoje-correcoes"] },
   liberarAjustes: { serve: "Liberar a fase de análise e ajustes: a equipe que concluiu o Módulo 11 recebe a Análise da DRE e a Análise de Indicadores, e os módulos já corrigidos voltam para ajustes.", quando: "Quando as equipes concluírem os lançamentos (M1 a M11), ou na reta final do período, para liberar todos os módulos de uma vez.", como: "Escolha a turma, informe o prazo (obrigatório, não pode ser no passado), marque as equipes aptas, confira o relatório e confirme. O sistema registra o lote e dá para Desfazer os módulos que a equipe ainda não reenviou.", cuidado: "A liberação altera o que o aluno pode editar. Os módulos M1, M2, M3, M4 e M11 só devem ser alterados com sua autorização expressa." },
   parecer: { serve: "Gerar a análise geral do negócio de cada empresa, com o parecer: projeto finalizado ou inconsistências (onde estão e o que fazer).", quando: "Depois que a equipe concluiu os módulos, antes de liberar os ajustes ou de encerrar o projeto.", como: "Escolha a turma, confira a lista de empresas e abra o parecer de cada uma. Os limites de referência (margem, crescimento, payback, segmento) podem ser consultados na própria tela.", cuidado: "O parecer é calculado a partir dos dados que a equipe lançou: não altera nenhum lançamento." },
@@ -3323,10 +3371,10 @@ function M1Form({ data, update, segmento }) {
   const categorias = [...new Set([...CATEGORIAS_BEM_PADRAO, ...categoriasUsadas])];
 
   const descsExistentes = new Set(itens.map((it) => (it.desc || "").trim().toLowerCase()));
-  const sugestoesFaltando = (segmento && ITENS_SUGERIDOS_M1[segmento] || []).filter((s) => !descsExistentes.has(s.toLowerCase()));
+  const sugestoesFaltando = (segmento ? sugestoesBase(segmento, "m1") : []).filter((s) => !descsExistentes.has(s.nome.trim().toLowerCase()));
   const sugerirItens = () => {
     if (!sugestoesFaltando.length) return;
-    setItens([...itens, ...sugestoesFaltando.map((desc) => ({ id: uid(), desc, categoria: "Máquinas", qtd: null, valorUnit: null }))]);
+    setItens([...itens, ...sugestoesFaltando.map((sg) => ({ id: uid(), desc: sg.nome.trim(), categoria: sg.categoria || "Máquinas", qtd: null, valorUnit: null }))]);
   };
 
   const alterarCategoria = (itemId, valor) => {
@@ -3418,10 +3466,10 @@ function M3Form({ data, update, segmento }) {
   const total = itens.reduce((s, it) => s + (Number(it.valor) || 0), 0);
 
   const descsExistentes = new Set(itens.map((it) => (it.desc || "").trim().toLowerCase()));
-  const sugestoesFaltando = (segmento && ITENS_SUGERIDOS_M3[segmento] || []).filter((s) => !descsExistentes.has(s.toLowerCase()));
+  const sugestoesFaltando = (segmento ? sugestoesBase(segmento, "m3") : []).filter((s) => !descsExistentes.has(s.nome.trim().toLowerCase()));
   const sugerirItens = () => {
     if (!sugestoesFaltando.length) return;
-    setItens([...itens, ...sugestoesFaltando.map((desc) => ({ id: uid(), desc, valor: null }))]);
+    setItens([...itens, ...sugestoesFaltando.map((sg) => ({ id: uid(), desc: sg.nome.trim(), valor: null }))]);
   };
 
   return (
@@ -3521,10 +3569,10 @@ function M5Form({ data, update, segmento }) {
   const setItens = (next) => update({ ...data, itens: next });
   const total = itens.reduce((s, it) => s + (Number(it.qtd) || 0) * (Number(it.precoUnit) || 0), 0);
   const nomesExistentes = new Set(itens.map((it) => (it.nome || "").trim().toLowerCase()));
-  const sugestoesFaltando = (segmento && CATEGORIAS_SUGERIDAS_M5[segmento] || []).filter((s) => !nomesExistentes.has(s.toLowerCase()));
+  const sugestoesFaltando = (segmento ? sugestoesBase(segmento, "m5") : []).filter((s) => !nomesExistentes.has(s.nome.trim().toLowerCase()));
   const sugerirItens = () => {
     if (!sugestoesFaltando.length) return;
-    setItens([...itens, ...sugestoesFaltando.map((nome) => ({ id: uid(), nome, qtd: null, precoUnit: null }))]);
+    setItens([...itens, ...sugestoesFaltando.map((sg) => ({ id: uid(), nome: sg.nome.trim(), qtd: null, precoUnit: null }))]);
   };
   return (
     <div>
@@ -6672,6 +6720,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
   }, [mesaAtiva]);
   const irPara = (id) => { if (mesaAtiva) { mesa.abrir(id); return; } setAba(id); setMenuAberto(false); };
 
+  useBaseSegmento(professorUid);   // sugestões e faixas do segmento definidas pelo professor da turma
   const periodosAj = usePeriodosAjuste(professorUid);   // períodos de ajuste geral do professor da turma (avisos e regra de nota)
   const lanc = mergeLancamentos(dados?.lancamentos);
   const calc = useMemo(() => calcular(lanc), [JSON.stringify(lanc)]);
@@ -9867,6 +9916,130 @@ function GestaoIntegrantesView({ turmas, user }) {
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+// ===== Parâmetros por segmento · abas por etapa (Investimento inicial e Receitas e custos) =====
+// Cada aba edita a base do segmento nos mesmos moldes dos "Itens esperados": grava só a base do professor
+// (`base_segmento_{uid}` e `refs_segmento_{uid}`), nunca dado de equipe. Valores típicos começam em branco;
+// o exemplo aparece em cinza e só vira valor se o professor usar "Usar exemplos".
+const REFS_ETAPA_INVESTIMENTO = ["pvMin", "pvMax", "peMin", "peMax", "pcMax", "propMin"];
+const REFS_ETAPA_RECEITAS = ["margemAlvo", "cmvMin", "cartaoPct", "moMin", "proLabore"];
+const REFS_MOVIDAS = [...REFS_ETAPA_INVESTIMENTO, ...REFS_ETAPA_RECEITAS];
+function exemploBaseSegmento(seg, bloco, nome) {
+  const ex = EXEMPLOS_SEGMENTO[seg]?.[bloco]; if (!Array.isArray(ex)) return null;
+  const alvo = normTxt(nome); if (!alvo) return null;
+  const r = ex.find((x) => normTxt(x[0]) === alvo);
+  if (!r) return null;
+  return bloco === "m1" ? { categoria: r[1], valor: Number(r[3]) || 0 } : { valor: Number(r[1]) || 0 };
+}
+function listaPadraoBase(seg, bloco) {
+  return sugestoesBase(seg, bloco, {}).map((x) => {
+    const ex = bloco === "m5" ? null : exemploBaseSegmento(seg, bloco, x.nome);
+    return bloco === "m1" ? { nome: x.nome, categoria: ex?.categoria || "Máquinas", min: "", max: "" } : bloco === "m3" ? { nome: x.nome, min: "", max: "" } : { nome: x.nome };
+  });
+}
+function ListaBaseSegmento({ base, setBase, seg, bloco, titulo, sub }) {
+  const custom = blocoBaseSegmento(seg, bloco, base);
+  const itens = custom || listaPadraoBase(seg, bloco);
+  const comValor = bloco !== "m5"; const comCat = bloco === "m1";
+  const gravar = (novos) => setBase({ ...base, [seg]: { ...(base[seg] || {}), [bloco]: novos } });
+  const mudar = (i, campo, v) => gravar(itens.map((it, k) => (k === i ? { ...it, [campo]: v } : it)));
+  const restaurar = () => { const b = { ...(base[seg] || {}) }; delete b[bloco]; const n = { ...base }; if (Object.keys(b).length) n[seg] = b; else delete n[seg]; setBase(n); };
+  const usarExemplos = () => gravar(itens.map((it) => {
+    const ex = exemploBaseSegmento(seg, bloco, it.nome); if (!ex || !(ex.valor > 0)) return it;
+    const r10 = (v) => Math.max(10, Math.round(v / 10) * 10);
+    return { ...it, min: numBase(it.min) === null ? r10(ex.valor * 0.7) : it.min, max: numBase(it.max) === null ? r10(ex.valor * 1.3) : it.max };
+  }));
+  const temExemplo = comValor && itens.some((it) => exemploBaseSegmento(seg, bloco, it.nome));
+  const inp = "w-full bg-slate-950 border border-slate-700 rounded-md px-2 py-1.5 text-sm text-slate-100";
+  return (
+    <Card className="p-4 space-y-3">
+      <div>
+        <h3 className="text-sm font-bold text-slate-100">{titulo}{custom && <span className="ml-2 text-[11px] font-normal text-amber-300">(editado)</span>}</h3>
+        <p className="text-[11px] text-slate-500">{sub}</p>
+      </div>
+      {itens.length === 0 && <div className="text-xs text-slate-500">Nenhum item para este segmento. Adicione se quiser.</div>}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm min-w-[560px]">
+          {itens.length > 0 && (
+            <thead><tr className="text-left text-[11px] uppercase text-slate-500"><th className="pb-1 pr-2">Item sugerido ao aluno</th>{comCat && <th className="pb-1 pr-2 w-44">Categoria</th>}{comValor && <th className="pb-1 pr-2 w-32">Valor típico mín. (R$)</th>}{comValor && <th className="pb-1 pr-2 w-32">Valor típico máx. (R$)</th>}<th className="w-8"></th></tr></thead>
+          )}
+          <tbody>
+            {itens.map((it, i) => {
+              const ex = comValor ? exemploBaseSegmento(seg, bloco, it.nome) : null;
+              return (
+                <tr key={i}>
+                  <td className="py-1 pr-2"><input value={it.nome} onChange={(e) => mudar(i, "nome", e.target.value)} placeholder="Nome do item" className={inp} /></td>
+                  {comCat && <td className="py-1 pr-2"><select value={it.categoria || "Máquinas"} onChange={(e) => mudar(i, "categoria", e.target.value)} className={inp}>{[...new Set([...CATEGORIAS_BEM_PADRAO, it.categoria || "Máquinas"])].map((c) => <option key={c} value={c}>{c}</option>)}</select></td>}
+                  {comValor && <td className="py-1 pr-2"><input type="number" min="0" step="10" value={it.min ?? ""} onChange={(e) => mudar(i, "min", e.target.value)} placeholder={ex ? `ex.: ${fmtNum(Math.round(ex.valor * 0.7 / 10) * 10, 0)}` : "a definir"} className={inp} /></td>}
+                  {comValor && <td className="py-1 pr-2"><input type="number" min="0" step="10" value={it.max ?? ""} onChange={(e) => mudar(i, "max", e.target.value)} placeholder={ex ? `ex.: ${fmtNum(Math.round(ex.valor * 1.3 / 10) * 10, 0)}` : "a definir"} className={inp} /></td>}
+                  <td className="py-1"><button onClick={() => gravar(itens.filter((_, k) => k !== i))} className="text-rose-400 hover:text-rose-300 px-1.5 py-1" title="Remover este item"><Trash2 size={15} /></button></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => gravar([...itens, bloco === "m1" ? { nome: "", categoria: "Máquinas", min: "", max: "" } : bloco === "m3" ? { nome: "", min: "", max: "" } : { nome: "" }])} className="text-xs font-semibold border border-amber-500/50 text-amber-300 rounded-md px-3 py-1.5 hover:bg-amber-500/10">+ Adicionar item</button>
+        {temExemplo && <button onClick={usarExemplos} className="text-xs border border-slate-600 text-slate-200 rounded-md px-2.5 py-1.5 hover:bg-slate-800" title="Preenche só os campos em branco, com ±30% do valor do exemplo da Empresa de teste">Usar exemplos nos valores em branco</button>}
+        {custom && <button onClick={restaurar} className="text-xs border border-slate-600 text-slate-200 rounded-md px-2.5 py-1.5 hover:bg-slate-800">Restaurar a lista do sistema</button>}
+      </div>
+      {comValor && <p className="text-[11px] text-slate-500">Faixa preenchida: valor lançado pela equipe fora dela vira ponto de atenção amarelo na Orientação, apenas informativo. Em branco, não há conferência. Os exemplos em cinza vêm da Empresa de teste e só valem se você usar o botão.</p>}
+    </Card>
+  );
+}
+function CamposRefsEtapa({ cfg, setCfg, seg, chaves, titulo, sub }) {
+  const salvos = cfg || {};
+  const rot = Object.fromEntries([...REFS_ROTULOS, ...MERC_ROTULOS].map((r) => [r[0], r]));
+  const padrao = { ...REFS_PADRAO, ...mercPadraoSeg(seg) };
+  const gravar = (k, v) => setCfg({ ...salvos, [seg]: { ...(salvos[seg] || {}), [k]: v } });
+  const inp = "w-24 bg-slate-950 border border-slate-700 rounded-md px-2 py-1.5 text-sm text-slate-100";
+  return (
+    <Card className="p-4 space-y-2">
+      <div><h3 className="text-sm font-bold text-slate-100">{titulo}</h3>{sub && <p className="text-[11px] text-slate-500">{sub}</p>}</div>
+      {chaves.map((k) => { const r = rot[k]; if (!r) return null; return (
+        <div key={k} className="grid sm:grid-cols-[1fr_auto] gap-2 items-center">
+          <div><div className="text-sm text-slate-200">{r[1]}</div><div className="text-[11px] text-slate-500">{r[2]} Padrão do segmento: {padrao[k]} {r[3] || "%"}</div></div>
+          <input type="number" min="0" step="0.5" className={inp} value={salvos[seg]?.[k] ?? ""} placeholder={String(padrao[k])} onChange={(e) => gravar(k, e.target.value)} />
+        </div>
+      ); })}
+    </Card>
+  );
+}
+function ParametrosEtapaView({ user, etapa }) {
+  const [base, setBase] = useSharedObject(chaveBaseSegmento(user.uid), {});
+  const [cfg, setCfg] = useSharedObject(`refs_segmento_${user.uid}`, null);
+  const [seg, setSeg] = useState(SEGMENTOS_NEGOCIO[1]);
+  if (base === undefined || cfg === undefined) return <LoadingScreen />;
+  const b = base || {}; const c = cfg || {};
+  const investimento = etapa === "investimento";
+  return (
+    <div className="space-y-4">
+      <SectionTitle icon={ClipboardList} sub={investimento ? "O que o aluno vê sugerido e é conferido no Bloco 1 (Módulos 1 a 4): bens, giro, pré-operacionais e financiamento." : "O que o aluno vê sugerido e é conferido no Bloco 2 (Módulos 5 a 9): produtos, margem, custos de venda e mão de obra."}>{investimento ? "Investimento inicial · Módulos 1 a 4" : "Receitas e custos · Módulos 5 a 9"}</SectionTitle>
+      <Card className="p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="text-xs text-slate-400">Segmento</label>
+          <select value={seg} onChange={(e) => setSeg(e.target.value)} className="bg-slate-950 border border-slate-700 rounded-md px-2 py-1.5 text-sm text-slate-100">
+            {SEGMENTOS_NEGOCIO.map((s) => <option key={s} value={s}>{s}{(b[s] || c[s]) ? " (editado)" : ""}</option>)}
+          </select>
+          <span className="text-[11px] text-slate-500">As alterações são salvas automaticamente e valem só para a base do segmento; nenhum dado de equipe é alterado.</span>
+        </div>
+      </Card>
+      {investimento ? (<>
+        <ListaBaseSegmento base={b} setBase={setBase} seg={seg} bloco="m1" titulo="Módulo 1 · Investimentos fixos" sub="Itens oferecidos no botão “Sugerir itens” do Módulo 1." />
+        <CamposRefsEtapa cfg={c} setCfg={setCfg} seg={seg} chaves={["pvMin", "pvMax", "peMin", "peMax", "pcMax"]} titulo="Módulo 2 · Capital de giro: prazos típicos do segmento" sub="Estes valores existiam em Referências e agora são editados aqui, na etapa onde o aluno os usa." />
+        <ListaBaseSegmento base={b} setBase={setBase} seg={seg} bloco="m3" titulo="Módulo 3 · Investimentos pré-operacionais" sub="Itens oferecidos no botão “Sugerir itens” do Módulo 3." />
+        <CamposRefsEtapa cfg={c} setCfg={setCfg} seg={seg} chaves={["propMin"]} titulo="Módulo 4 · Investimento total e financiamento" />
+      </>) : (<>
+        <ListaBaseSegmento base={b} setBase={setBase} seg={seg} bloco="m5" titulo="Módulo 5 · Faturamento: categorias sugeridas" sub="Categorias de produto/serviço oferecidas no botão “Sugerir itens” do Módulo 5." />
+        <CamposRefsEtapa cfg={c} setCfg={setCfg} seg={seg} chaves={["margemAlvo"]} titulo="Módulo 5 · Margem de contribuição" />
+        <CamposRefsEtapa cfg={c} setCfg={setCfg} seg={seg} chaves={["cmvMin"]} titulo="Módulos 6 e 8 · Custo unitário e CMV" />
+        <CamposRefsEtapa cfg={c} setCfg={setCfg} seg={seg} chaves={["cartaoPct"]} titulo="Módulo 7 · Custos de comercialização" />
+        <CamposRefsEtapa cfg={c} setCfg={setCfg} seg={seg} chaves={["moMin", "proLabore"]} titulo="Módulo 9 · Mão de obra" />
+      </>)}
     </div>
   );
 }
@@ -15056,8 +15229,9 @@ function GestaoReferenciasSegmentoView({ user, turmas }) {
         </div>
         <div className="pt-2 border-t border-slate-700">
           <div className="text-sm font-bold text-slate-100">Faixas de mercado do segmento <span className="text-[11px] font-normal text-slate-500">(usadas no "Realismo de mercado" do Ajuste geral)</span></div>
+          <p className="text-[11px] text-slate-500 mt-0.5">Prazos de giro, capital próprio mínimo, margem, CMV mínimo, taxa de cartão, mão de obra mínima e pró-labore agora ficam nas abas “Investimento inicial” e “Receitas e custos” (os valores já salvos continuam valendo).</p>
           <div className="space-y-2 mt-2">
-            {MERC_ROTULOS.map(([k, rot, dica, un]) => (
+            {MERC_ROTULOS.filter(([k]) => !REFS_MOVIDAS.includes(k)).map(([k, rot, dica, un]) => (
               <div key={k} className="grid sm:grid-cols-[1fr_auto] gap-2 items-center">
                 <div><div className="text-sm text-slate-200">{rot}</div><div className="text-[11px] text-slate-500">{dica} Padrão do segmento: {mercPadraoSeg(seg)[k]} {un}</div></div>
                 <input type="number" min="0" step="0.5" className={inp} value={salvos[seg]?.[k] ?? ""} placeholder={String(mercPadraoSeg(seg)[k])} onChange={(e) => gravar(k, e.target.value)} />
@@ -17220,6 +17394,7 @@ function diagnosticoViabilidade(l, calc, segmento, cfg) {
   if (mdoP > LIM.maoObraOk) plano.push({ mod: 9, titulo: `A mão de obra custa ${fmtBRL(calc.maoDeObra)} por mês, ${fmtNum(mdoP, 1)}% da receita (referência usual: até ${LIM.maoObraOk}%).`, orientacao: "Revisem o número de funcionários em tempo integral, usem escalas parciais nos dias de pico e adequem o pró-labore dos sócios à fase de abertura do negócio." });
   const textoM11 = [...l.m11.itens, ...l.m3.itens].map((x) => normTxt(x.desc || x.nome)).join(" | ");
   const faltam = itensEsperadosDoSegmento(segmento, cfg).filter((it) => !String(it.palavras || "").split(",").map((p) => normTxt(p)).filter(Boolean).some((p) => textoM11.includes(p))).map((it) => it.nome);
+  pontosFaixaBase(l, segmento).forEach((pt) => plano.push(pt));   // faixa típica (aba Investimento inicial): só informativo
   if (l.m11.itens.length > 0 && faltam.length) plano.push({ mod: 11, titulo: `Custos usuais do segmento (${segmento || "não informado"}) que não encontrei no Módulo 11 nem no 3: ${faltam.join("; ")}.`, orientacao: "Incluam os que se aplicam ao negócio (ou expliquem por que não se aplicam). Para compensar o aumento, avaliem cortar despesas fixas secundárias." });
   if (cobertura !== null && cobertura < 100) plano.push({ mod: 5, titulo: `O faturamento de ${fmtBRL(F)} cobre apenas ${fmtNum(cobertura, 1)}% do ponto de equilíbrio (${fmtBRL(peMensal)} por mês).`, orientacao: "Revisem as quantidades vendidas e os preços praticados no mercado local (Módulo 5) e confiram os custos unitários de insumos e embalagens (Módulos 6 e 8) para que o faturamento e os custos sejam coerentes." });
   if (pctTerc > LIM.terceirosAlto) plano.push({ mod: 4, titulo: `${fmtNum(pctTerc, 0)}% do investimento (${fmtBRL(valorTerc)}) vem de capital de terceiros.`, orientacao: "O fluxo de caixa precisa pagar o financiamento. Revisem a proporção entre capital próprio e de terceiros ou justifiquem a capacidade de pagamento." });
@@ -21562,6 +21737,7 @@ function TrajetoriaAlunoView({ dados }) {
 }
 
 function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades }) {
+  useBaseSegmento(user.uid);   // base por segmento do professor (sugestões e faixas)
   usePeriodosAjuste(user.uid);   // a regra de nota (Notas automáticas, devoluções) usa os períodos de ajuste geral deste professor
   const chaveMinhas = `turmas_prof_${user.uid}`;
   const [minhasTurmas, setMinhasTurmas] = useSharedList(chaveMinhas);
@@ -21695,7 +21871,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
         {aba === "hojeCorrecoes" && <TelaEmAbas cab={aba} abas={[{ id: "corrigir", label: `Para corrigir (${(pendentesCorrecao || []).filter((p) => !p.teste).length})`, render: () => <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} /> }, { id: "prazos", label: "Prazos e devoluções (Hoje do professor)", render: () => <HojeProfessorView turmas={turmas} onAbrirCorrecao={abrirCorrecao} /> }]} />}
         {aba === "periodoAjuste" && <PeriodoAjusteGeralView user={user} />}
         {aba === "cronograma" && <TelaEmAbas cab={aba} abas={[{ id: "cron", label: "Cronograma", render: () => <GestaoCronogramaView turmas={turmas} /> }, { id: "diretriz", label: "Diretriz da semana", render: () => <DiretrizSemanaView turmas={turmas} /> }]} />}
-        {aba === "parametros" && <TelaEmAbas cab={aba} abas={[{ id: "itens", label: "Itens esperados", render: () => <GestaoItensSegmentoView user={user} /> }, { id: "refs", label: "Referências", render: () => <GestaoReferenciasSegmentoView user={user} turmas={turmas} /> }]} />}
+        {aba === "parametros" && <TelaEmAbas cab={aba} abas={[{ id: "inv", label: "1 · Investimento inicial", render: () => <ParametrosEtapaView user={user} etapa="investimento" /> }, { id: "rec", label: "2 · Receitas e custos", render: () => <ParametrosEtapaView user={user} etapa="receitas" /> }, { id: "itens", label: "3 · Custos fixos (Itens esperados)", render: () => <GestaoItensSegmentoView user={user} /> }, { id: "refs", label: "4 · Resultado e viabilidade (Referências)", render: () => <GestaoReferenciasSegmentoView user={user} turmas={turmas} /> }]} />}
         {aba === "parecer" && <GestaoParecerView turmas={turmas} professorNome={user.nome} />}
         {aba === "ajusteGeral" && <TelaEmAbas cab={aba} abas={[{ id: "ajuste", label: "Ajuste geral", render: () => <GestaoAjusteGeralView turmas={turmas} professorNome={user.nome} /> }, { id: "realismo", label: "Realismo da turma (por onde começar)", render: () => <GestaoRealismoTurmaView user={user} turmas={turmas} /> }, { id: "relajustes", label: "Relatório de ajustes", render: () => <GestaoRelatorioAjustesView turmas={turmas} /> }]} />}
         {aba === "liberarAjustes" && <GestaoLiberarAjustesView turmas={turmas} professorNome={user.nome} />}

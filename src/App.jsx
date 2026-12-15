@@ -1,4 +1,4 @@
-// build: 20261215_15h20 Descrições p/ Escola movida para o Guia Pedagógico
+// build: 20261215_15h50 Ticket médio e clientes para empatar (Análise de Indicadores e Relatório do Professor)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1702,6 +1702,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Análise de Indicadores › novo cartão \"Ticket médio e clientes para empatar\": mostra o ticket médio (faturamento ÷ clientes por mês), quantos clientes por mês são necessários para empatar e a folga do plano (verde a partir de 25%, amarelo de 5% a 25%, vermelho abaixo de 5%). Só leitura: não altera nenhum dado nem cria ajuste. No Relatório do Professor entram duas linhas (ticket médio e clientes previstos × para empatar) e as definições. Em Gestão › Referências por segmento há dois campos novos, ticket médio mínimo e máximo típicos (0 = sem faixa; vêm zerados, o professor preenche).",
     "A aba \"Descrições p/ Escola\" saiu de Relatórios e passou para o Guia Pedagógico (textos prontos para a Nova Avaliação do sistema da escola, com as datas do cronograma). Só mudou de lugar: o conteúdo é o mesmo e é somente leitura.",
     "Tutorial 4 (Cronograma) regravado com a escolha dos trimestres do projeto, e Manuais do Professor e do Aluno atualizados. Também corrigida a ordem das opções de trimestres (1º, 2º e 3º primeiro).",
     "Cronograma EMIEP: novo campo \"Em quais trimestres o projeto acontece?\" (1º, 2º e 3º; 2º e 3º; ou somente o 3º). Os campos de início mostram só os trimestres escolhidos e as 7 etapas se distribuem por eles (2º e 3º: etapas 1 a 4 no 2º e 5 a 7 no 3º; só o 3º: todas no 3º). Nada muda sozinho: só o botão \"Recalcular tudo\" aplica; os cronogramas já salvos continuam como estão.",
@@ -4208,7 +4209,51 @@ function leituraMargemSeg(calc) {
   if (m.pct < 0) return `As vendas planejadas ficam ${fmtNum(Math.abs(m.pct), 1)}% abaixo do ponto de equilíbrio: com esse faturamento o plano dá prejuízo.`;
   return `As vendas planejadas ficam ${fmtNum(m.pct, 1)}% acima do ponto de equilíbrio (${fmtBRL(m.valorAno)} por ano, cerca de ${fmtBRL(m.valorMes)} por mês). A margem é ${m.faixa}${m.faixa === "estreita" ? `, coerente com um lucro pequeno${lucrat}: uma queda de vendas maior que isso gera prejuízo` : m.faixa === "confortável" ? ": o plano suporta uma queda moderada das vendas" : ": o plano suporta uma queda grande das vendas"}. Referência: abaixo de 10% estreita · 10 a 25% confortável · acima de 25% ampla.`;
 }
-function M13View({ calc }) {
+// Ticket médio e folga de clientes sobre o ponto de equilíbrio (só leitura: não altera nenhum dado).
+function ticketMedioInfo(equipe, dados, lanc, refs) {
+  try {
+    if (!lanc || !lanc.m5) return null;
+    const cap = (dados && dados.capacidade) || {};
+    const itens = (lanc.m5.itens || []).filter((it) => Number(it.qtd) > 0 && !capExcl(cap, it));
+    if (!itens.length) return null;
+    const { modelo, demanda } = capDemandaEquipe(modeloCapacidade(equipe && equipe.segmento), cap, itens);
+    const E = capEmpate(lanc, itens, demanda);
+    if (!E || !(E.ticket > 0) || !(E.empate > 0)) return null;
+    const folga = demanda / E.empate - 1;
+    const k = folga >= 0.25 ? "g" : folga >= 0.05 ? "a" : "r";
+    const tMin = Number(refs && refs.ticketMin) || 0, tMax = Number(refs && refs.ticketMax) || 0;
+    const faixa = tMax > 0 ? { min: tMin, max: tMax, pos: E.ticket < tMin ? "abaixo" : E.ticket > tMax ? "acima" : "dentro" } : null;
+    return { ticket: E.ticket, receita: E.receita, demanda, empate: E.empate, unidade: modelo.unidade || "clientes", folga, k, faixa };
+  } catch { return null; }
+}
+function TicketMedioCard({ info, segmento }) {
+  if (!info) return (
+    <Card className="p-4 md:col-span-2"><div className="text-xs font-bold uppercase text-slate-400 mb-1">Ticket médio e clientes para empatar</div>
+      <p className="text-xs text-slate-400">Preencha o Módulo 5 (preços e quantidades) e o ponto de equilíbrio para ver este indicador.</p></Card>);
+  const cor = info.k === "g" ? "border-emerald-500/60" : info.k === "a" ? "border-amber-500/60" : "border-rose-500/60";
+  const larg = Math.max(0, Math.min(100, (info.demanda / (info.empate * 1.5)) * 100));
+  const marca = (1 / 1.5) * 100;
+  const txt = info.k === "g" ? `Folga confortável: ${fmtNum(info.folga * 100, 0)}% acima do necessário para empatar.` : info.k === "a" ? `Folga estreita: só ${fmtNum(info.folga * 100, 0)}% acima do necessário para empatar.` : info.folga < 0 ? "O volume previsto é menor que o necessário para empatar: o plano não se sustenta com esse volume." : "Folga abaixo de 5%: qualquer queda de vendas gera prejuízo.";
+  return (
+    <Card className={`p-4 md:col-span-2 border-l-4 ${cor}`}>
+      <div className="text-xs font-bold uppercase text-slate-400 mb-2">Ticket médio e clientes para empatar</div>
+      <div className="grid sm:grid-cols-3 gap-3 mb-3">
+        <div><div className="text-2xl font-bold text-slate-100">{fmtBRL(info.ticket)}</div><div className="text-xs text-slate-400">Ticket médio (receita {fmtBRL(info.receita)} ÷ {fmtNum(info.demanda, 0)})</div></div>
+        <div><div className="text-2xl font-bold text-slate-100">{fmtNum(info.demanda, 0)}</div><div className="text-xs text-slate-400">{info.unidade} por mês previstos</div></div>
+        <div><div className="text-2xl font-bold text-slate-100">{fmtNum(info.empate, 0)}</div><div className="text-xs text-slate-400">{info.unidade} por mês para empatar</div></div>
+      </div>
+      <div className="relative h-3 rounded bg-slate-700 mb-1" aria-hidden="true">
+        <div className={`h-3 rounded ${info.k === "g" ? "bg-emerald-500" : info.k === "a" ? "bg-amber-500" : "bg-rose-500"}`} style={{ width: `${larg}%` }} />
+        <div className="absolute top-[-3px] h-[18px] w-[2px] bg-slate-100" style={{ left: `${marca}%` }} title="ponto de equilíbrio" />
+      </div>
+      <div className="text-[11px] text-slate-400 mb-2">A marca branca é o ponto de equilíbrio ({fmtNum(info.empate, 0)}); a barra é o volume previsto ({fmtNum(info.demanda, 0)}).</div>
+      <p className="text-sm text-slate-200"><b>{info.k === "g" ? "🟢" : info.k === "a" ? "🟡" : "🔴"} </b>{txt}</p>
+      {info.faixa && <p className="text-xs text-slate-300 mt-1">Faixa de referência{segmento ? ` (${segmento})` : ""}: {fmtBRL(info.faixa.min)} a {fmtBRL(info.faixa.max)}. O ticket está <b>{info.faixa.pos === "dentro" ? "dentro da faixa" : info.faixa.pos === "abaixo" ? "abaixo da faixa" : "acima da faixa"}</b>.</p>}
+      <p className="text-xs text-slate-400 mt-1">Cada cliente a menos custa, em média, {fmtBRL(info.ticket)} de faturamento. Indicador só para leitura: não altera os dados.</p>
+    </Card>
+  );
+}
+function M13View({ calc, ticket, segmento, mostrarTicket }) {
   const ms = margemSeguranca(calc);
   return (
     <div className="grid md:grid-cols-2 gap-4">
@@ -4245,6 +4290,7 @@ function M13View({ calc }) {
         <div className="text-2xl font-bold text-slate-100">{calc.prazoRetorno != null ? `${fmtNum(calc.prazoRetorno, 1)} anos` : "—"}</div>
         <p className="text-xs text-slate-400 mt-1">Tempo para recuperar o investimento total via lucro.</p>
       </Card>
+      {mostrarTicket && <TicketMedioCard info={ticket} segmento={segmento} />}
     </div>
   );
 }
@@ -6951,7 +6997,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
               {m.id === "m10" && <M10Form data={lanc.m10} update={(v) => updateModulo("m10", v)} m1itens={lanc.m1.itens} depreciacaoLinhas={calc.depreciacaoLinhas} depreciacaoMensal={calc.depreciacaoMensal} />}
               {m.id === "m11" && <M11Form data={lanc.m11} update={(v) => updateModulo("m11", v)} maoDeObra={calc.maoDeObra} depreciacaoMensal={calc.depreciacaoMensal} segmento={equipe?.segmento} />}
               {m.id === "m12" && <M12View calc={calc} />}
-              {m.id === "m13" && <M13View calc={calc} />}
+              {m.id === "m13" && <M13View calc={calc} mostrarTicket ticket={ticketMedioInfo(equipe, dados, lanc, refsDoSegmento(null, equipe?.segmento))} segmento={equipe?.segmento} />}
             </Card>
             {notaAutoAtiva(dados, m.id)
               ? <NotaAutoAluno nota={dados.notas?.[m.id]} estado={estado} travada={!!dados.notasAuto?.travadas?.[m.id]} />
@@ -10155,7 +10201,7 @@ const REFS_ROTULOS = [
 // Faixas de mercado (didáticas) por segmento, usadas no "Realismo de mercado" do Ajuste geral. O professor pode editar cada valor
 // em Gestão → Referências por segmento. lucMin/lucMax: lucratividade %, rentMin/rentMax: rentabilidade % ao ano (payback = 100 ÷ rentabilidade),
 // cmvMin: CMV mínimo % do faturamento, moMin: mão de obra mínima % do faturamento.
-const MERC_GERAL = { lucMin: 4, lucMax: 12, rentMin: 15, rentMax: 40, cmvMin: 25, moMin: 10, arr1: 40, arr2: 60, arr3: 80, fixContador: 350, fixSistema: 180, fixSeguro: 90, manutPct: 1, cartaoPct: 2.5, proLabore: 1621, propMin: 30, margemAlvo: 30 };
+const MERC_GERAL = { ticketMin: 0, ticketMax: 0, lucMin: 4, lucMax: 12, rentMin: 15, rentMax: 40, cmvMin: 25, moMin: 10, arr1: 40, arr2: 60, arr3: 80, fixContador: 350, fixSistema: 180, fixSeguro: 90, manutPct: 1, cartaoPct: 2.5, proLabore: 1621, propMin: 30, margemAlvo: 30 };
 const MERC_SEG = {
   "Restaurante / lanchonete": { lucMin: 4, lucMax: 12, rentMin: 15, rentMax: 45, cmvMin: 28, moMin: 15 },
   "Padaria / confeitaria": { lucMin: 5, lucMax: 12, rentMin: 15, rentMax: 45, cmvMin: 30, moMin: 15 },
@@ -10183,6 +10229,8 @@ const PRAZOS_SEG = {
 const PRAZOS_GERAL = [5, 30, 15, 45, 30];
 const TIPO_SIMPLES_SEG = { "Restaurante / lanchonete": "comercio", "Padaria / confeitaria": "industria", "Estética / beleza": "servicos", "Moda / brechó": "comercio", "Semijoias / acessórios": "comercio", "Sorveteria": "industria", "Papelaria / livraria": "comercio", "Pet shop": "comercio", "Academia / estúdio fitness": "servicos", "Loja de conveniência / mercadinho": "comercio", "Oficina mecânica / autopeças": "servicos", "Salão de festas / eventos": "servicos", "Lavanderia": "servicos", "Floricultura": "comercio" };
 const MERC_ROTULOS = [
+  ["ticketMin", "Ticket médio mínimo típico (R$ por cliente/atendimento)", "Referência só para leitura no cartão Ticket médio. Use 0 para não ter faixa.", "R$"],
+  ["ticketMax", "Ticket médio máximo típico (R$ por cliente/atendimento)", "Referência só para leitura no cartão Ticket médio. Use 0 para não ter faixa.", "R$"],
   ["lucMax", "Lucratividade máxima realista (%)", "Acima disso a empresa é tratada como otimista demais.", "%"],
   ["lucMin", "Lucratividade mínima do segmento (%)", "Usada para definir o cenário sugerido.", "%"],
   ["rentMax", "Rentabilidade máxima realista (% ao ano)", "Acima disso o retorno é otimista demais (payback = 100 ÷ rentabilidade).", "%"],
@@ -18918,7 +18966,8 @@ function dadosRelatorioProfessor(it, refsCfg, taxaRef) {
   const refs = refsDoSegmento(refsCfg, equipe.segmento);
   const cmvPct = fat0(calc.faturamento) > 0 ? (calc.cmv / calc.faturamento) * 100 : null; const moPct = fat0(calc.faturamento) > 0 ? (calc.maoDeObra / calc.faturamento) * 100 : null;
   const prazos = { pv: Number(calc.prazoVendasEfetivo) || 0, pe: Number(lanc.m2?.prazoEstoqueDias) || 0, pc: Number(lanc.m2?.prazoComprasDias) || 0 };
-  return { equipe, calc, fluxoL, mes, vpl, tirA, tmaAnual, ms, giroPct, neg, usoPico, capCalc, pend, parecer, sem, ajustes, notas, cenarios, saldo12, resumo, capPct, refs, cmvPct, moPct, prazos, vt };
+  const ticket = ticketMedioInfo(equipe, dados, lanc, refs);
+  return { equipe, calc, fluxoL, mes, vpl, tirA, tmaAnual, ms, giroPct, neg, usoPico, capCalc, pend, parecer, sem, ajustes, notas, cenarios, saldo12, resumo, capPct, refs, cmvPct, moPct, prazos, vt, ticket };
 }
 const RP_STATUS = { pendente: "Bloqueado", liberado: "Em preenchimento", enviado: "Aguardando correção", ajustes: "Devolvido", corrigido: "Aprovado" };
 const RP_COR = { g: "#2f855a", a: "#b7791f", r: "#c0392b", n: "#667085" };
@@ -18994,6 +19043,8 @@ function linhasValoresExatosRP(R) {
     ["Rentabilidade (ao ano)", fmtPct(c.rentabilidade), `${n0(f.rentMin)}% – ${n0(f.rentMax)}%`, faixa(c.rentabilidade, f.rentMin, f.rentMax)],
     ["#", "Risco e retorno"],
     ["Ponto de equilíbrio (anual)", c.pontoEquilibrio != null ? fmtBRL(c.pontoEquilibrio) : "—", null, null],
+    ["Ticket médio", R.ticket ? fmtBRL(R.ticket.ticket) : "—", R.ticket && R.ticket.faixa ? `${fmtBRL(R.ticket.faixa.min)} – ${fmtBRL(R.ticket.faixa.max)}` : null, R.ticket && R.ticket.faixa ? [R.ticket.faixa.pos === "dentro" ? "g" : "a", `${R.ticket.faixa.pos === "dentro" ? "dentro da faixa" : R.ticket.faixa.pos === "abaixo" ? "abaixo da faixa" : "acima da faixa"}`] : null],
+    ["Clientes/mês: previstos × para empatar", R.ticket ? `${nC(R.ticket.demanda, 0)} × ${nC(R.ticket.empate, 0)} (${R.ticket.folga >= 0 ? "folga" : "falta"} de ${nC(Math.abs(R.ticket.folga) * 100, 0)}%)` : "—", "folga de 25% ou mais", R.ticket ? [R.ticket.k, R.ticket.k === "g" ? "folga confortável" : R.ticket.k === "a" ? "folga estreita" : "folga insuficiente"] : null],
     ["Margem de segurança", ms ? `${n1(ms.pct)}% (${ms.faixa})` : "—", "10% – 25% (confortável)", msLeit],
     ["Payback pelo fluxo de caixa", R.mes != null ? `mês ${R.mes} (${n1(R.mes / 12)} anos)` : "não recupera em 10 anos", "5 – 10 anos (curso)", [R.sem.payback[0], R.mes == null ? "sem retorno no horizonte" : R.mes < 60 ? "abaixo da faixa (conferir preços e custos)" : R.mes > 120 ? "acima de 10 anos" : "dentro da faixa"]],
     [`VPL (TMA ${n1(Number(R.tmaAnual) || 0)}% a.a.)`, R.vpl != null ? fmtBRL(R.vpl) : "—", null, null],
@@ -19108,6 +19159,8 @@ const RP_DEFS = [
   ["Rentabilidade (ao ano)", "Lucro anual (resultado mensal × 12) ÷ investimento total. Mostra quanto o dinheiro investido rende por ano."],
   ["Ponto de equilíbrio (anual)", "Faturamento anual mínimo para não ter prejuízo: custos fixos anuais ÷ índice da margem de contribuição."],
   ["Margem de segurança", "(Receita anual − ponto de equilíbrio) ÷ receita anual. Quanto as vendas podem cair antes de dar prejuízo. Referência: abaixo de 10% é estreita; de 10% a 25%, confortável; acima de 25%, ampla."],
+  ["Ticket médio", "Faturamento mensal (Módulo 5) ÷ número de clientes/atendimentos por mês (mesma base da Capacidade). Quanto cada cliente deixa, em média."],
+  ["Clientes para empatar / folga", "Ponto de equilíbrio mensal ÷ ticket médio. Folga = clientes previstos ÷ clientes para empatar − 1. Referência: 25% ou mais é confortável; de 5% a 25%, estreita; abaixo de 5%, insuficiente."],
   ["Investimento total", "Investimentos fixos (Módulo 1) + capital de giro (Módulo 2) + investimentos pré-operacionais (Módulo 3)."],
   ["Capital de giro", "Dinheiro necessário para manter a operação rodando: estoque inicial + caixa mínimo (custo diário × necessidade líquida de capital de giro em dias). Referência do curso: acima de 20% do investimento."],
   ["Payback pelo fluxo de caixa", "Mês em que o saldo acumulado do caixa deixa de ser negativo, ou seja, o investimento é recuperado. Faixa de referência do curso: 5 a 10 anos."],

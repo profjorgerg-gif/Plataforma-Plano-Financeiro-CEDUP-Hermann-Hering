@@ -1,4 +1,4 @@
-// build: 20261215_16h20 Saúde dos dados: Arquivar ajustes antigos (divisão do dados_equipe, fase 1)
+// build: 20261215_17h10 Regra de nota por prazo e Período de ajuste geral (global)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -13,7 +13,7 @@ import {
   Clock, UserCheck, UserX, Eye, EyeOff, Crown, ScrollText, UserPlus, Upload,
   ListChecks, FileSpreadsheet, ClipboardCheck, X, Pencil, Menu,
   LifeBuoy, Send, Megaphone, RotateCcw, Printer, Play, Video, GitCompareArrows, Monitor, FileDown, Info, Library,
-  FileText, Calendar, RefreshCw, Undo2, CircleDot, Inbox, LogIn, Users2, ImageDown, Sparkles, Link2, Tag, FlaskConical, Database,
+  FileText, Calendar, CalendarCheck, RefreshCw, Undo2, CircleDot, Inbox, LogIn, Users2, ImageDown, Sparkles, Link2, Tag, FlaskConical, Database,
 } from "lucide-react";
 import {
   observarSessao, entrarComGoogle, sair, traduzErroAuth, CODIGO_MESTRE,
@@ -761,6 +761,92 @@ function fluxoModulosPadrao() {
 // na hora, toda vez que a tela renderiza, comparando o prazo com agora.
 // Faixa de prazo mostrada no topo de cada módulo do aluno. Só lê o estado do
 // módulo (prazo vem do Cronograma da turma): não altera nenhum dado.
+// Período de ajuste geral (professor): janela única, válida para todas as turmas, equipes e módulos.
+function PeriodoAjusteGeralView({ user }) {
+  const uid = user && user.uid;
+  const [lista, setLista] = useState(null);
+  const [msg, setMsg] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      try { const r = uid ? await window.storage.get(chavePeriodosAjuste(uid), true) : null; const o = r ? JSON.parse(r.value) : null; if (vivo) setLista(Array.isArray(o && o.lista) ? o.lista.map((p, i) => ({ id: String(p.id || `pa${i}`), nome: p.nome || "", inicio: p.inicio || "", fim: p.fim || "" })) : []); }
+      catch { if (vivo) setLista([]); }
+    })();
+    return () => { vivo = false; };
+  }, [uid]);
+  if (lista === null) return <LoadingScreen />;
+  const muda = (id, campo, v) => { setMsg(null); setLista(lista.map((p) => (p.id === id ? { ...p, [campo]: v } : p))); };
+  const novo = () => { setMsg(null); setLista([...lista, { id: `pa${Date.now().toString(36)}`, nome: `Período de ajuste geral ${lista.length + 1}`, inicio: "", fim: "" }]); };
+  const remover = (id) => { setMsg(null); setLista(lista.filter((p) => p.id !== id)); };
+  const erros = lista.map((p) => (!ISO_DIA.test(p.inicio) || !ISO_DIA.test(p.fim) ? "Informe início e fim." : p.fim < p.inicio ? "O fim não pode ser antes do início." : ""));
+  const sobrepoe = lista.some((a, i) => lista.some((b, j) => j > i && !erros[i] && !erros[j] && a.inicio <= b.fim && b.inicio <= a.fim));
+  const salvar = async () => {
+    if (erros.some(Boolean)) { setMsg({ k: "erro", t: "Corrija as datas antes de salvar." }); return; }
+    try {
+      const ordenada = [...lista].sort((a, b) => a.inicio.localeCompare(b.inicio)).map((p) => ({ id: p.id, nome: p.nome.trim() || "Período de ajuste geral", inicio: p.inicio, fim: p.fim }));
+      await window.storage.set(chavePeriodosAjuste(uid), JSON.stringify({ versao: 1, lista: ordenada, atualizadoEm: Date.now(), por: user.nome || "" }), true);
+      definirPeriodosAjuste(ordenada); setLista(ordenada); setMsg({ k: "ok", t: "Períodos salvos. Valem para todas as turmas, equipes e módulos. Nenhum dado de equipe foi alterado." });
+    } catch (e) { setMsg({ k: "erro", t: `Não foi possível salvar: ${e.message}` }); }
+  };
+  const rot = { aberto: ["bg-emerald-900/40 text-emerald-300", "aberto agora"], agendado: ["bg-sky-900/40 text-sky-300", "agendado"], encerrado: ["bg-slate-700 text-slate-300", "encerrado"] };
+  const inp = "bg-slate-950 border border-slate-700 rounded-md px-2 py-1.5 text-sm text-slate-100";
+  return (
+    <div className="space-y-4" data-testid="periodo-ajuste-geral">
+      <SectionTitle icon={CalendarCheck} sub="Janela única, válida para todas as turmas, equipes e módulos, em que as equipes corrigem sem perder pontos.">Período de ajuste geral</SectionTitle>
+      <Card className="p-4 text-sm text-slate-300 space-y-1">
+        <div><b className="text-slate-100">Como a nota é calculada:</b> o módulo vale 10.</div>
+        <ul className="list-disc pl-5 text-xs text-slate-400 space-y-1">
+          <li>Primeira entrega depois do prazo: <b>−2,0</b> (uma vez). O período de ajuste <b>não</b> perdoa isso.</li>
+          <li>Devolução para correção feita <b>antes do prazo</b> do módulo: sem desconto.</li>
+          <li>Devolução feita <b>depois do prazo</b>: <b>−0,25</b> por devolução.</li>
+          <li>Devolução feita <b>dentro de um período de ajuste geral</b>: sem desconto, em qualquer módulo e em qualquer turma.</li>
+          <li>Módulo sem prazo no cronograma: devolução sem desconto. O prazo nunca fecha o módulo; o sistema fica aberto até o encerramento do projeto.</li>
+        </ul>
+      </Card>
+      <Card className="p-4">
+        {lista.length === 0 && <p className="text-sm text-slate-400 mb-3">Nenhum período cadastrado. Sem período, vale só a regra do prazo.</p>}
+        <div className="space-y-3">
+          {lista.map((p, i) => {
+            const sit = !erros[i] ? situacaoPeriodoAjuste({ inicio: p.inicio, fim: p.fim }) : null;
+            return (
+              <div key={p.id} className="rounded-lg border border-slate-700 p-3">
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="text-xs text-slate-400 flex flex-col gap-1 flex-1 min-w-[180px]">Nome<input className={inp} value={p.nome} onChange={(e) => muda(p.id, "nome", e.target.value)} /></label>
+                  <label className="text-xs text-slate-400 flex flex-col gap-1">De<input type="date" className={inp} value={p.inicio} onChange={(e) => muda(p.id, "inicio", e.target.value)} /></label>
+                  <label className="text-xs text-slate-400 flex flex-col gap-1">Até<input type="date" className={inp} value={p.fim} onChange={(e) => muda(p.id, "fim", e.target.value)} /></label>
+                  {sit && <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${rot[sit][0]}`}>{rot[sit][1]}</span>}
+                  <button onClick={() => remover(p.id)} className="text-xs border border-slate-600 text-slate-300 rounded-md px-2 py-1.5 hover:border-red-500 hover:text-red-300">Remover</button>
+                </div>
+                {erros[i] && <div className="text-xs text-red-300 mt-2">{erros[i]}</div>}
+              </div>
+            );
+          })}
+        </div>
+        {sobrepoe && <div className="text-xs text-amber-300 mt-3">Há períodos que se sobrepõem. Não é erro: vale a união deles.</div>}
+        <div className="flex flex-wrap items-center gap-3 mt-4">
+          <button onClick={novo} className="border border-slate-600 text-slate-100 text-sm px-3 py-2 rounded-md hover:border-amber-500">+ Novo período</button>
+          <button onClick={salvar} className="bg-amber-500 hover:bg-amber-400 text-slate-900 text-sm font-bold px-4 py-2 rounded-md">Salvar períodos</button>
+        </div>
+        {msg && <div className={`text-sm mt-3 ${msg.k === "ok" ? "text-emerald-300" : "text-red-300"}`}>{msg.t}</div>}
+      </Card>
+      <p className="text-[11px] text-slate-500">As notas já calculadas só mudam se você recalcular em Notas automáticas (com prévia). Alterar os períodos não mexe em nenhum dado das equipes.</p>
+    </div>
+  );
+}
+// Aviso ao aluno: período de ajuste geral aberto (ou o próximo, se começa em até 30 dias).
+function FaixaPeriodoAjuste({ periodos }) {
+  const agora = Date.now();
+  const lista = (periodos || []).map((p) => ({ p, sit: situacaoPeriodoAjuste(p, agora) }));
+  const aberto = lista.find((x) => x.sit === "aberto");
+  const prox = !aberto ? lista.filter((x) => x.sit === "agendado" && inicioDoDiaMs(x.p.inicio) - agora <= 30 * 86400000).sort((a, b) => a.p.inicio.localeCompare(b.p.inicio))[0] : null;
+  const fmt = (iso) => iso.split("-").reverse().join("/");
+  if (aberto) {
+    const dias = Math.ceil((fimDoDiaMs(aberto.p.fim) - agora) / 86400000);
+    return <div data-testid="faixa-periodo-ajuste" className="mb-4 rounded-lg border border-emerald-700/60 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200"><b>Período de ajuste geral aberto até {fmt(aberto.p.fim)}</b>{dias >= 0 ? ` (${dias === 0 ? "último dia" : `faltam ${dias} dia(s)`})` : ""}. Até lá, vocês podem corrigir e reenviar qualquer módulo e as revisões <b>não descontam nota</b>.</div>;
+  }
+  if (prox) return <div data-testid="faixa-periodo-ajuste" className="mb-4 rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-xs text-slate-300"><b>Próximo período de ajuste geral: {fmt(prox.p.inicio)} a {fmt(prox.p.fim)}.</b> Nele, vocês poderão corrigir qualquer módulo sem perder pontos.</div>;
+  return null;
+}
 function FaixaPrazoModulo({ estado }) {
   if (!estado || estado.status === "pendente" || !estado.prazo) return null;
   const fim = new Date(`${estado.prazo}T23:59:59`).getTime();
@@ -818,6 +904,7 @@ const GESTAO_ITENS = [
   { id: "encerrar", label: "Encerrar projeto", icon: Lock },
   { id: "parametros", label: "Parâmetros por segmento", icon: ClipboardList },
   { id: "cronograma", label: "Cronograma", icon: Calendar },
+  { id: "periodoAjuste", label: "Período de ajuste geral", icon: CalendarCheck },
   { id: "alunosEmpresas", label: "Alunos e empresas", icon: Users2 },
   { id: "acessos", label: "Acessos de usuários", icon: LogIn },
   { id: "relatorios", label: "Relatórios", icon: FileBarChart },
@@ -837,7 +924,7 @@ const ITEM_APROVACOES = { id: "aprovacoes", label: "Aprovações", icon: Crown }
 // Ids antigos continuam funcionando (atalhos): apontam para a tela nova.
 const ALIAS_ABA_PROF = { itensSegmento: "parametros", refsSegmento: "parametros", integrantes: "alunosEmpresas", usuarios: "alunosEmpresas", empresaTeste: "verComoAluno", caminho: "verComoAluno", realismoTurma: "ajusteGeral", relatorioAjustes: "ajusteGeral", diretriz: "cronograma", capacidadeTurma: "capacidade", correcoes: "hojeCorrecoes", hoje: "hojeCorrecoes", registro: "historicoProjeto", auditoria: "historicoProjeto" };
 const GRUPOS_MENU_PROF = [
-  { id: "config", label: "1 · Configuração inicial", ids: ["turmas", "alunosEmpresas", "cronograma", "parametros"] },
+  { id: "config", label: "1 · Configuração inicial", ids: ["turmas", "alunosEmpresas", "cronograma", "periodoAjuste", "parametros"] },
   { id: "acomp", label: "2 · Acompanhamento e avaliação", ids: ["hojeCorrecoes", "liberarAjustes", "parecer", "notasAuto", "encerrar", "historicoProjeto", "mensagens"] },
   { id: "ajustes", label: "3 · Ajustes e capacidade", ids: ["ajusteGeral", "capacidade", "verComoAluno"] },
   { id: "relat", label: "4 · Relatórios", ids: ["relatorios", "historico"] },
@@ -1702,6 +1789,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Notas e prazos (regra de 2027) › o prazo nunca fecha o módulo: serve só para calcular a nota. Primeira entrega depois do prazo: −2,0 (uma vez). Devolução para correção feita ANTES do prazo: sem desconto; feita DEPOIS do prazo: −0,25. Novo menu Configuração inicial › \"Período de ajuste geral\": você define uma janela (ou mais de uma, como fim do semestre e último trimestre) que vale para TODAS as turmas, equipes e módulos; devoluções dentro dela não descontam nada (o −2,0 de uma primeira entrega ainda não feita continua). O aluno vê um aviso no Início e nos módulos. Módulo sem prazo no cronograma: devolução sem desconto. A nota continua calculada do histórico do módulo e só muda ao recalcular em Notas automáticas (com prévia).",
     "Gestão › Saúde dos dados › novo botão \"Arquivar ajustes antigos\" (aparece em empresas a partir de 30% do limite do banco). Move só o histórico antigo de ajustes do professor para um arquivo próprio, mantendo os 10 mais recentes na empresa; grava e confere o arquivo antes de retirar qualquer coisa. Lançamentos, notas, comentários, cenários e Capacidade não são tocados. Os ajustes arquivados continuam aparecendo no relatório de ajustes (aluno e professor), no Relatório do Professor e no Backup geral (que sai completo). Só age quando você clica; faça o Backup geral antes.",
     "Análise de Indicadores › novo cartão \"Ticket médio e clientes para empatar\": mostra o ticket médio (faturamento ÷ clientes por mês), quantos clientes por mês são necessários para empatar e a folga do plano (verde a partir de 25%, amarelo de 5% a 25%, vermelho abaixo de 5%). Só leitura: não altera nenhum dado nem cria ajuste. No Relatório do Professor entram duas linhas (ticket médio e clientes previstos × para empatar) e as definições. Em Gestão › Referências por segmento há dois campos novos, ticket médio mínimo e máximo típicos (0 = sem faixa; vêm zerados, o professor preenche).",
     "A aba \"Descrições p/ Escola\" saiu de Relatórios e passou para o Guia Pedagógico (textos prontos para a Nova Avaliação do sistema da escola, com as datas do cronograma). Só mudou de lugar: o conteúdo é o mesmo e é somente leitura.",
@@ -2041,7 +2129,7 @@ const TUTORIAIS = [
   { id: "prof-config-5-itens-referencias", categoria: "professor", titulo: "5. Revisar itens e referências por segmento", descricao: "Etapa opcional: itens esperados e limites de referência de cada segmento.", youtubeId: null, arquivo: "tutoriais/prof-config-5-itens-referencias.mp4" },
   { id: "prof-config-6-codigo-turma", categoria: "professor", titulo: "6. Passar o código da turma aos alunos", descricao: "Como copiar o código da turma (ou de várias turmas, no painel Minhas turmas) e orientar o primeiro acesso.", youtubeId: null, arquivo: "tutoriais/prof-config-6-codigo-turma.mp4" },
   { id: "prof-hoje-correcoes", categoria: "professor", titulo: "Hoje e correções", descricao: "Como ver o que as equipes enviaram, abrir o módulo, devolver para ajustes ou aprovar.", youtubeId: null, arquivo: "tutoriais/prof-hoje-correcoes.mp4" },
-  { id: "prof-notas-automaticas", categoria: "professor", titulo: "Notas automáticas", descricao: "A regra das notas (10 por módulo, −0,25 por devolução, −2,0 por atraso), a prévia e como aplicar.", youtubeId: null, arquivo: "tutoriais/prof-notas-automaticas.mp4" },
+  { id: "prof-notas-automaticas", categoria: "professor", titulo: "Notas automáticas", descricao: "A regra das notas (10 por módulo, −0,25 por devolução após o prazo e fora do ajuste geral, −2,0 por atraso), a prévia e como aplicar.", youtubeId: null, arquivo: "tutoriais/prof-notas-automaticas.mp4" },
   { id: "prof-ajuste-geral", categoria: "professor", titulo: "Ajuste geral", descricao: "Como bloquear equipes, gerar a proposta de ajuste, aplicar com registro e liberar de novo.", youtubeId: null, arquivo: "tutoriais/prof-ajuste-geral.mp4" },
   { id: "prof-capacidade", categoria: "professor", titulo: "Capacidade", descricao: "Como usar o simulador de capacidade e a visão da turma, e avisar as equipes que ainda não preencheram.", youtubeId: null, arquivo: "tutoriais/prof-capacidade.mp4" },
   { id: "prof-encerrar-projeto", categoria: "professor", titulo: "Encerrar projeto", descricao: "Como conferir os documentos e encerrar ou reabrir o projeto das empresas.", youtubeId: null, arquivo: "tutoriais/prof-encerrar-projeto.mp4" },
@@ -2166,12 +2254,13 @@ const BKP = "Antes de aplicar, faça o Backup geral.";
 const CABECALHOS_PROF = {
   turmas: { serve: "Criar turmas, importar a lista oficial de alunos (PDF do Professor Online) e abrir a turma para acompanhar as equipes.", quando: "No início do ano/semestre e sempre que entrar ou sair aluno.", como: "Crie a turma → abra o card → \"Lista oficial de alunos\" → \"Importar lista (PDF)\" → confira a prévia e confirme a importação.", cuidado: "Excluir turma envia para a Lixeira; mesmo assim faça o Backup geral antes de mexer em turmas.", videos: ["prof-config-1-criar-turma", "prof-config-2-importar-lista"] },
   alunosEmpresas: { serve: "Conferir quem está em cada empresa (equipe) e gerenciar os usuários da turma.", quando: "Depois de importar a lista e sempre que houver troca de integrantes.", como: "Em \"Integrantes por empresa\" confira alunos e gestor; em \"Usuários\" escolha a turma e veja os acessos.", cuidado: "Alterações de integrantes mudam quem acessa a empresa. " + BKP, videos: ["prof-config-3-conferir-integrantes"] },
+  periodoAjuste: { serve: "Definir o período de ajuste geral: janela única, válida para todas as turmas, equipes e módulos, em que as equipes corrigem à vontade sem perder pontos.", quando: "No começo do ano (ou quando mudar o calendário). Geralmente no fim do semestre e/ou no último trimestre.", como: "Informe início e fim e salve. Pode cadastrar mais de um período. Dentro dele, devoluções para correção não descontam nota; fora dele, a devolução só desconta (−0,25) se for feita depois do prazo do módulo.", cuidado: "O período não perdoa o −2,0 da primeira entrega fora do prazo. O prazo nunca fecha o módulo: serve só para calcular a nota." },
   cronograma: { serve: "Definir as datas e os prazos das 7 etapas e a diretriz de cada semana, conforme a modalidade da turma (Pós-médio semestral ou EMIEP anual).", quando: "Antes de liberar a turma e quando houver mudança de calendário.", como: "Escolha a modalidade. No semestral, informe data e horário de início da Semana 1; no anual, informe o início de cada trimestre (o 2º e o 3º vêm sugeridos). Depois use \"Calcular cronograma\" ou \"Recalcular tudo\". Em \"Diretriz da semana\" registre o foco semanal.", cuidado: "Mudar a modalidade ou as datas só altera os prazos quando você recalcula. " + BKP, videos: ["prof-config-4-cronograma"] },
   parametros: { serve: "Revisar itens esperados e referências de mercado de cada segmento (ex.: Padaria / confeitaria), inclusive o prazo de referência da viabilidade (anos).", quando: "Antes de iniciar a turma e quando surgir novo segmento ou valores desatualizados.", como: "Escolha o segmento; em \"Itens esperados\" ajuste a lista; em \"Referências\" revise os valores e o prazo de viabilidade (faixa de 5 a 10 anos).", cuidado: "Mudanças valem para as análises das equipes daquele segmento. " + BKP, videos: ["prof-config-5-itens-referencias"] },
   hojeCorrecoes: { serve: "Mostrar o que precisa de ação hoje: entregas para corrigir e pendências das equipes.", quando: "No começo de cada aula ou dia de correção.", como: "Abra a pendência para ir direto à correção do módulo da equipe, dê o retorno e devolva ou aprove.", videos: ["prof-hoje-correcoes"] },
   liberarAjustes: { serve: "Liberar a fase de análise e ajustes: a equipe que concluiu o Módulo 11 recebe a Análise da DRE e a Análise de Indicadores, e os módulos já corrigidos voltam para ajustes.", quando: "Quando as equipes concluírem os lançamentos (M1 a M11), ou na reta final do período, para liberar todos os módulos de uma vez.", como: "Escolha a turma, informe o prazo (obrigatório, não pode ser no passado), marque as equipes aptas, confira o relatório e confirme. O sistema registra o lote e dá para Desfazer os módulos que a equipe ainda não reenviou.", cuidado: "A liberação altera o que o aluno pode editar. Os módulos M1, M2, M3, M4 e M11 só devem ser alterados com sua autorização expressa." },
   parecer: { serve: "Gerar a análise geral do negócio de cada empresa, com o parecer: projeto finalizado ou inconsistências (onde estão e o que fazer).", quando: "Depois que a equipe concluiu os módulos, antes de liberar os ajustes ou de encerrar o projeto.", como: "Escolha a turma, confira a lista de empresas e abra o parecer de cada uma. Os limites de referência (margem, crescimento, payback, segmento) podem ser consultados na própria tela.", cuidado: "O parecer é calculado a partir dos dados que a equipe lançou: não altera nenhum lançamento." },
-  notasAuto: { serve: "Calcular notas automaticamente: o módulo vale 10; −0,25 por devolução; −2,0 na primeira entrega fora do prazo.", quando: "Durante e ao fim da correção.", como: "Confira as notas sugeridas. Digitar uma nota à mão a fixa até você voltar ao automático.", cuidado: "Notas lançadas à mão não acompanham mais o cálculo automático.", videos: ["prof-notas-automaticas"] },
+  notasAuto: { serve: "Calcular notas automaticamente: o módulo vale 10; −0,25 por devolução feita depois do prazo e fora do período de ajuste geral; −2,0 na primeira entrega fora do prazo.", quando: "Durante e ao fim da correção.", como: "Confira as notas sugeridas. Digitar uma nota à mão a fixa até você voltar ao automático.", cuidado: "Notas lançadas à mão não acompanham mais o cálculo automático.", videos: ["prof-notas-automaticas"] },
   encerrar: { serve: "Conferir e encerrar o projeto da turma.", quando: "Ao final do período, com todas as equipes avaliadas.", como: "Revise a conferência, resolva as pendências e confirme o encerramento.", cuidado: "Encerrar é uma etapa final. " + BKP, videos: ["prof-encerrar-projeto"] },
   historicoProjeto: { serve: "Consultar o histórico: registro do processo por empresa e auditoria por turma.", quando: "Para ver quem fez o quê e quando, ou esclarecer dúvidas de autoria.", como: "Escolha a aba, a turma e a empresa; a consulta é somente leitura." },
   mensagens: { serve: "Preparar mensagens para publicar no Classroom.", quando: "Para avisar a turma de prazos, liberações e correções.", como: "Escolha a turma e o tipo de mensagem, copie o texto e cole no Classroom." },
@@ -6583,6 +6672,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
   }, [mesaAtiva]);
   const irPara = (id) => { if (mesaAtiva) { mesa.abrir(id); return; } setAba(id); setMenuAberto(false); };
 
+  const periodosAj = usePeriodosAjuste(professorUid);   // períodos de ajuste geral do professor da turma (avisos e regra de nota)
   const lanc = mergeLancamentos(dados?.lancamentos);
   const calc = useMemo(() => calcular(lanc), [JSON.stringify(lanc)]);
   // Empresa de teste (menu "Empresa Teste"): o professor usa para demonstrar
@@ -6861,6 +6951,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
 
         {aba === "inicio" && (
           <div>
+            <FaixaPeriodoAjuste periodos={periodosAj} />
             <div className="mb-8">
               <div className="text-xs font-bold tracking-widest text-amber-500 mb-2">CURSO TÉCNICO EM ADMINISTRAÇÃO E CONTABILIDADE</div>
               <h1 className="text-3xl font-bold text-slate-50 mb-3">Plano Financeiro de Negócio</h1>
@@ -6925,6 +7016,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
           <div key={m.id}>
             <button onClick={() => setAba("inicio")} className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
             <SectionTitle icon={m.icon} sub={ehModuloAnalise(m) ? "Análise calculada automaticamente com o que vocês lançaram nos Módulos 1 a 11 — aqui não há digitação" : `Módulo ${m.n} de 11 · lançamentos`}>{m.nome}</SectionTitle>
+            {!ehModuloAnalise(m) && <FaixaPeriodoAjuste periodos={periodosAj} />}
             {!ehModuloAnalise(m) && <FaixaPrazoModulo estado={estado} />}
             <ComoFazerPainel tutorialId={`modulo-${m.id}`} />
             {estado.status === "liberado" && (TEORIA[m.id] || GUIA_MODULOS_EXTRA[m.id]) && (
@@ -7116,7 +7208,7 @@ function AlunoWorkspace({ user, equipe, equipeKey, turmaId, onSair, onTrocarEmpr
               <SectionTitle icon={ClipboardList} sub={dados.notasAuto?.ativo ? "Cada módulo vale 10 pontos, contados desde a primeira entrega. A nota muda sozinha a cada devolução — e vocês são avisados no Feedback. Clique para revisitar o módulo." : "Cada módulo avaliável recebe uma nota de 0 a 10, assim que o(a) professor(a) aprova. Clique para revisitar o módulo."}>Notas por módulo</SectionTitle>
               {dados.notasAuto?.ativo && (
                 <div className="text-xs text-slate-300 bg-violet-950/20 border border-violet-700/40 rounded-lg p-3 mb-3 leading-relaxed">
-                  <b className="text-violet-200">Como a nota do módulo é calculada:</b> entregou no prazo e sem nenhuma devolução = <b>10</b>. Cada vez que o professor devolve para correção = <b>−0,25</b>, até não haver mais correção a fazer. Primeira entrega depois do prazo = <b>−2,0</b> (somado aos −0,25 de cada devolução). Os módulos 12 e 13 são análises e não têm nota própria; a nota final do plano é digitada pelo professor.
+                  <b className="text-violet-200">Como a nota do módulo é calculada:</b> entregou no prazo e sem nenhuma devolução = <b>10</b>. Cada devolução para correção feita <b>depois do prazo</b> do módulo = <b>−0,25</b>; devolução antes do prazo, ou dentro do <b>período de ajuste geral</b> definido pelo professor, <b>não desconta</b>. Primeira entrega depois do prazo = <b>−2,0</b> (uma vez só). O prazo não fecha o módulo: serve só para calcular a nota. Os módulos 12 e 13 são análises e não têm nota própria; a nota final do plano é digitada pelo professor.
                 </div>
               )}
               <div className="space-y-2">
@@ -7497,12 +7589,14 @@ function PainelAvaliacao({ media, notasDadasLength, totalModulos, notaFinal, not
 
 // Nota automática vista pelo aluno: mostra a nota gravada e explica de onde ela veio (a explicação é deduzida da própria nota gravada, para nunca divergir dela).
 function explicarNotaAluno(nota, estado) {
-  const dev = ((estado && estado.historico) || []).filter((e) => e.tipo === "devolucao").length;
+  const rr = notaAutoModulo(estado, null);
+  const dev = rr ? rr.devolucoes : ((estado && estado.historico) || []).filter((e) => e.tipo === "devolucao").length;
+  const lv = rr ? rr.livres : null; const livres = lv ? lv.antesPrazo + lv.ajusteGeral + lv.semPrazo : 0;
   const base = NOTA_AUTO_REGRA.base - dev * NOTA_AUTO_REGRA.devolucao;
   const n = Number(nota);
   const atrasou = Math.abs(base - NOTA_AUTO_REGRA.atraso - n) < 0.001 || (n === 0 && base - NOTA_AUTO_REGRA.atraso <= 0 && base > 0);
   const ok = atrasou || Math.abs(base - n) < 0.001;
-  return { dev, atrasou, ok };
+  return { dev, atrasou, ok, livres };
 }
 function PedidoReabertura({ estado, podePedir, onPedir }) {
   const [aberto, setAberto] = useState(false);
@@ -7543,7 +7637,7 @@ function NotaAutoAluno({ nota, estado, travada }) {
       <div className="flex items-center gap-2 text-sm"><Target size={14} className="text-violet-300" /><span className="text-slate-300">Nota do módulo{estado?.status === "corrigido" ? "" : " (provisória — muda se houver devolução)"}:</span><b className="text-lg text-violet-200">{fmtNota(nota)}/10</b></div>
       {travada
         ? <div className="text-[11px] text-amber-300 mt-1">Nota definida pelo professor.</div>
-        : x.ok && <div className="text-[11px] text-slate-400 mt-1">10 pontos · {x.atrasou ? "1ª entrega depois do prazo (−2,0)" : "1ª entrega no prazo (sem desconto)"} · {x.dev} devolução(ões) × 0,25 = −{fmtNota(x.dev * NOTA_AUTO_REGRA.devolucao)}</div>}
+        : x.ok && <div className="text-[11px] text-slate-400 mt-1">10 pontos · {x.atrasou ? "1ª entrega depois do prazo (−2,0)" : "1ª entrega no prazo (sem desconto)"} · {x.dev} devolução(ões) após o prazo × 0,25 = −{fmtNota(x.dev * NOTA_AUTO_REGRA.devolucao)}{x.livres ? ` · ${x.livres} devolução(ões) sem desconto (antes do prazo ou no ajuste geral)` : ""}</div>}
     </div>
   );
 }
@@ -8271,7 +8365,7 @@ function EquipeReview({ turma, equipe, onVoltar, professorNome, moduloAlvo }) {
         },
       },
     };
-    setDados(aplicarNotaAutoDados(novo, modId, prazoCronogramaDoModulo(modId), "módulo devolvido para correção (−0,25)."));
+    setDados(aplicarNotaAutoDados(novo, modId, prazoCronogramaDoModulo(modId), "módulo devolvido para correção."));
   };
   // Reabre um módulo JÁ CONCLUÍDO (status "corrigido") para a equipe fazer
   // ajustes — necessário porque o plano financeiro é interligado (mudar um
@@ -12907,8 +13001,8 @@ Atendendo ao pedido de vocês, todos os módulos estão liberados para acesso. P
 
 • Módulos 1 a 11 (os que têm lançamentos): cada módulo vale 10 pontos, contados desde a primeira entrega.
 • Entregou no prazo do módulo e sem nenhuma devolução: nota 10.
-• Cada vez que o professor devolver o módulo para correção: −0,25 ponto, até que não haja mais nenhuma correção a fazer.
-• Primeira entrega depois do prazo: −2,0 pontos, somados aos −0,25 de cada devolução.
+• Cada devolução para correção feita depois do prazo do módulo: −0,25 ponto. Devolução antes do prazo ou dentro do período de ajuste geral não desconta.
+• Primeira entrega depois do prazo: −2,0 pontos (uma vez só). O prazo não fecha o módulo.
 • Módulos 12 e 13 (Análise da DRE e Análise de Indicadores): são análises calculadas pelo sistema com o que vocês lançaram — não têm nota própria.
 • A nota final do plano financeiro, digitada pelo professor ao concluir o plano, entra na avaliação final junto com Cenários/Fluxo de Caixa e a Apresentação.
 
@@ -13020,7 +13114,7 @@ function NotasAutomaticasTurma({ turma, equipes, professorNome }) {
           });
           const novoAtivo = ativarEqs.includes(eqId) || !!d.notasAuto?.ativo;
           const comentarios = [...(d.comentarios || [])];
-          if (linhas.length) comentarios.push({ modulo: "Geral", texto: `NOTAS DOS MÓDULOS ATUALIZADAS PELO NOVO CRITÉRIO\n${linhas.join("\n")}\n\nRegra: 10 pontos por módulo; −2,0 se a primeira entrega passou do prazo; −0,25 a cada devolução. Acompanhe em "Minhas Notas".`, autor: professorNome, timestamp: Date.now(), tipo: "nota", lote: id });
+          if (linhas.length) comentarios.push({ modulo: "Geral", texto: `NOTAS DOS MÓDULOS ATUALIZADAS PELO NOVO CRITÉRIO\n${linhas.join("\n")}\n\nRegra: 10 pontos por módulo; −2,0 se a primeira entrega passou do prazo; −0,25 a cada devolução feita depois do prazo e fora do período de ajuste geral. Acompanhe em "Minhas Notas".`, autor: professorNome, timestamp: Date.now(), tipo: "nota", lote: id });
           if (comunicar || soComunicado) { if (idsComunicado.includes(eqId)) comentarios.push({ modulo: "Geral", texto, autor: professorNome, timestamp: Date.now() + 1, tipo: "comunicado", lote: id }); }
           const notasAuto = novoAtivo ? { ...(d.notasAuto || {}), ativo: true, desde: d.notasAuto?.desde || Date.now(), por: d.notasAuto?.por || professorNome, travadas: d.notasAuto?.travadas || {} } : d.notasAuto;
           plano.push({ eqId, d, novo: { ...d, notas, notasAuto, comentarios }, mud, ativouAgora: !d.notasAuto?.ativo && novoAtivo });
@@ -13092,7 +13186,7 @@ function NotasAutomaticasTurma({ turma, equipes, professorNome }) {
         <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2 mb-1"><Target size={15} className="text-violet-300" /> Regra das notas dos módulos de lançamento</h3>
         <ul className="text-xs text-slate-300 space-y-0.5 list-disc pl-5">
           <li>Cada módulo vale <b>10</b>, contado desde a <b>primeira entrega</b>; a nota é atualizada a cada devolução.</li>
-          <li>Cada devolução para correção: <b>−0,25</b> (reabrir um módulo já aprovado, sem erro da equipe, <b>não</b> desconta).</li>
+          <li>Cada devolução para correção feita <b>depois do prazo</b> do módulo: <b>−0,25</b>. Devolução antes do prazo, dentro do <b>período de ajuste geral</b> ou sem prazo no cronograma <b>não</b> desconta; reabrir um módulo já aprovado, sem erro da equipe, também não.</li>
           <li>Primeira entrega depois do prazo: <b>−2,0</b> (uma vez só).</li>
           <li>Módulos com nota: {NOTA_AUTO_MODULOS.map((id) => MODULOS.find((m) => m.id === id).n).join(", ")}. Módulos 12 e 13 (análises) não têm nota; a nota final do plano é digitada por você (campo no Módulo 13).</li>
           <li>Para envios antigos, o prazo vem do <b>cronograma da turma</b>{cron ? "" : " (cronograma não encontrado — ⚠ o prazo atual do módulo será usado)"}; envios novos guardam o prazo no próprio registro.</li>
@@ -16989,7 +17083,7 @@ function RelatorioNotas({ turma, dadosEquipes }) {
   return (
     <div>
       <div className="flex flex-wrap justify-between items-start gap-3 mb-4">
-        <p className="text-xs text-slate-500 max-w-md">A nota é da empresa e se repete para cada aluno vinculado a ela. Módulos 1 a 11 (lançamentos): cada um parte de 10, com −0,25 por devolução para correção e −2,0 se a primeira entrega passou do prazo (calculado automaticamente nas equipes com o modo automático ativo). Os módulos 12 e 13 são análises e não têm nota. A coluna Final só aparece quando todos os componentes foram lançados: 40% média dos módulos + 20% nota final do plano financeiro + 20% Cenários/Fluxo + 20% Apresentação.</p>
+        <p className="text-xs text-slate-500 max-w-md">A nota é da empresa e se repete para cada aluno vinculado a ela. Módulos 1 a 11 (lançamentos): cada um parte de 10, com −0,25 por devolução feita depois do prazo (fora do período de ajuste geral) e −2,0 se a primeira entrega passou do prazo (calculado automaticamente nas equipes com o modo automático ativo). Os módulos 12 e 13 são análises e não têm nota. A coluna Final só aparece quando todos os componentes foram lançados: 40% média dos módulos + 20% nota final do plano financeiro + 20% Cenários/Fluxo + 20% Apresentação.</p>
         <div className="no-print flex items-center gap-2 shrink-0">
           <button onClick={() => imprimirComTitulo(`Relatorio de Notas${turma ? ` - ${turma.nome}` : ""} - ${sufixoDataHoraArquivo()}`, true)} className="flex items-center gap-2 text-xs font-semibold border border-slate-600 text-slate-100 px-3 py-2 rounded-md hover:bg-slate-800">
             <Printer size={14} /> Baixar PDF
@@ -20862,6 +20956,35 @@ function hojeISO() { return new Date(Date.now() - new Date().getTimezoneOffset()
 // "Reaberto pelo professor" (reaberto_pos_correcao) NÃO desconta: não é erro da equipe.
 const NOTA_AUTO_MODULOS = NOTA_MODULOS_AVALIAVEIS;
 const NOTA_AUTO_REGRA = { base: 10, atraso: 2, devolucao: 0.25 };
+// ===== Período de ajuste geral (v4.47) =====
+// Definido pelo professor UMA vez e válido para TODAS as turmas, equipes e módulos (geralmente no fim do semestre e/ou no último trimestre).
+// Dentro dele, devoluções para correção NÃO descontam. Fora dele, a devolução só desconta (−0,25) se acontecer DEPOIS do prazo do módulo.
+// O prazo nunca fecha o módulo: serve só para o cálculo da nota. O −2,0 da primeira entrega fora do prazo não é perdoado pelo período.
+const chavePeriodosAjuste = (uid) => `periodos_ajuste_${uid}`;
+let PERIODOS_AJUSTE_ATIVOS = [];
+const ISO_DIA = /^\d{4}-\d{2}-\d{2}$/;
+function normalizarPeriodosAjuste(raw) {
+  const l = Array.isArray(raw && raw.lista) ? raw.lista : Array.isArray(raw) ? raw : [];
+  return l.filter((p) => p && ISO_DIA.test(String(p.inicio || "")) && ISO_DIA.test(String(p.fim || "")) && p.fim >= p.inicio)
+    .map((p, i) => ({ id: String(p.id || `pa${i}`), nome: String(p.nome || "Período de ajuste geral"), inicio: p.inicio, fim: p.fim }));
+}
+function definirPeriodosAjuste(l) { PERIODOS_AJUSTE_ATIVOS = normalizarPeriodosAjuste(l); }
+function inicioDoDiaMs(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || "")); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0).getTime() : null; }
+function periodoAjusteEm(ms, periodos) {
+  const lista = periodos || PERIODOS_AJUSTE_ATIVOS; const t = Number(ms);
+  if (!Number.isFinite(t)) return null;
+  return lista.find((p) => t >= inicioDoDiaMs(p.inicio) && t <= fimDoDiaMs(p.fim)) || null;
+}
+function situacaoPeriodoAjuste(p, agora) {
+  const t = agora == null ? Date.now() : agora;
+  return t < inicioDoDiaMs(p.inicio) ? "agendado" : t > fimDoDiaMs(p.fim) ? "encerrado" : "aberto";
+}
+function usePeriodosAjuste(uid) {
+  const [obj] = useSharedObject(uid ? chavePeriodosAjuste(uid) : null, { lista: [] });
+  const lista = useMemo(() => normalizarPeriodosAjuste(obj), [obj]);
+  definirPeriodosAjuste(lista);   // mantém a regra de nota (usada fora de componentes) em sincronia com o que o professor definiu
+  return lista;
+}
 const fmtNota = (n) => (n === null || n === undefined || n === "" || Number.isNaN(Number(n))) ? "—" : Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 function fimDoDiaMs(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
@@ -20885,12 +21008,22 @@ function notaAutoModulo(estado, prazoRef) {
     const fim = fimDoDiaMs(prazo);
     atrasou = reabertoAntes || (fim !== null && ev.data > fim);
   }
-  const devolucoes = h.filter((e) => e.tipo === "devolucao").length;
+  // Devolução desconta só se for DEPOIS do prazo e FORA de um período de ajuste geral; sem prazo, não desconta.
+  const fimPrazo = fimDoDiaMs(prazo);
+  const livres = { antesPrazo: 0, ajusteGeral: 0, semPrazo: 0 }; let devolucoes = 0;
+  h.filter((e) => e.tipo === "devolucao").forEach((e) => {
+    if (periodoAjusteEm(e.data)) livres.ajusteGeral++;
+    else if (fimPrazo === null) livres.semPrazo++;
+    else if (e.data <= fimPrazo) livres.antesPrazo++;
+    else devolucoes++;
+  });
   const nota = Math.max(0, NOTA_AUTO_REGRA.base - (atrasou ? NOTA_AUTO_REGRA.atraso : 0) - devolucoes * NOTA_AUTO_REGRA.devolucao);
-  return { nota, atrasou, devolucoes, enviadoEm: ev.data, prazo, origem, incerto: origem === "prazo atual do módulo (pode ter sido alterado)" || origem === "sem prazo" };
+  return { nota, atrasou, devolucoes, livres, enviadoEm: ev.data, prazo, origem, incerto: origem === "prazo atual do módulo (pode ter sido alterado)" || origem === "sem prazo" };
 }
 function textoCalculoNota(r) {
-  const partes = [`${r.atrasou ? "1ª entrega com atraso (−2)" : "1ª entrega no prazo"}`, `${r.devolucoes} devolução(ões) × 0,25 = −${fmtNota(r.devolucoes * NOTA_AUTO_REGRA.devolucao)}`];
+  const lv = r.livres || {}; const nLivres = (lv.antesPrazo || 0) + (lv.ajusteGeral || 0) + (lv.semPrazo || 0);
+  const partes = [`${r.atrasou ? "1ª entrega com atraso (−2)" : "1ª entrega no prazo"}`, `${r.devolucoes} devolução(ões) após o prazo × 0,25 = −${fmtNota(r.devolucoes * NOTA_AUTO_REGRA.devolucao)}`];
+  if (nLivres) partes.push(`${nLivres} sem desconto (${[lv.antesPrazo ? `${lv.antesPrazo} antes do prazo` : "", lv.ajusteGeral ? `${lv.ajusteGeral} no ajuste geral` : "", lv.semPrazo ? `${lv.semPrazo} sem prazo` : ""].filter(Boolean).join(", ")})`);
   return `10 · ${partes.join(" · ")} = ${fmtNota(r.nota)}`;
 }
 const notaAutoAtiva = (dados, modId) => !!dados?.notasAuto?.ativo && NOTA_AUTO_MODULOS.includes(modId);
@@ -21429,6 +21562,7 @@ function TrajetoriaAlunoView({ dados }) {
 }
 
 function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades }) {
+  usePeriodosAjuste(user.uid);   // a regra de nota (Notas automáticas, devoluções) usa os períodos de ajuste geral deste professor
   const chaveMinhas = `turmas_prof_${user.uid}`;
   const [minhasTurmas, setMinhasTurmas] = useSharedList(chaveMinhas);
   const [refreshTurmasGlobais, setRefreshTurmasGlobais] = useState(0);
@@ -21559,6 +21693,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
             : <GestaoTurmasView turmas={turmas} onCriar={criarTurma} onAbrir={setTurmaAtivaId} onExcluir={removerTurmaDaLista} mestre={user.mestre} />
         )}
         {aba === "hojeCorrecoes" && <TelaEmAbas cab={aba} abas={[{ id: "corrigir", label: `Para corrigir (${(pendentesCorrecao || []).filter((p) => !p.teste).length})`, render: () => <CorrecoesPendentesView pendentes={pendentesCorrecao} onAbrir={abrirCorrecao} turmas={turmas} /> }, { id: "prazos", label: "Prazos e devoluções (Hoje do professor)", render: () => <HojeProfessorView turmas={turmas} onAbrirCorrecao={abrirCorrecao} /> }]} />}
+        {aba === "periodoAjuste" && <PeriodoAjusteGeralView user={user} />}
         {aba === "cronograma" && <TelaEmAbas cab={aba} abas={[{ id: "cron", label: "Cronograma", render: () => <GestaoCronogramaView turmas={turmas} /> }, { id: "diretriz", label: "Diretriz da semana", render: () => <DiretrizSemanaView turmas={turmas} /> }]} />}
         {aba === "parametros" && <TelaEmAbas cab={aba} abas={[{ id: "itens", label: "Itens esperados", render: () => <GestaoItensSegmentoView user={user} /> }, { id: "refs", label: "Referências", render: () => <GestaoReferenciasSegmentoView user={user} turmas={turmas} /> }]} />}
         {aba === "parecer" && <GestaoParecerView turmas={turmas} professorNome={user.nome} />}

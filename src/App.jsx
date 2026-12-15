@@ -1,4 +1,4 @@
-// build: 20261215_15h50 Ticket médio e clientes para empatar (Análise de Indicadores e Relatório do Professor)
+// build: 20261215_16h20 Saúde dos dados: Arquivar ajustes antigos (divisão do dados_equipe, fase 1)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1702,6 +1702,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Gestão › Saúde dos dados › novo botão \"Arquivar ajustes antigos\" (aparece em empresas a partir de 30% do limite do banco). Move só o histórico antigo de ajustes do professor para um arquivo próprio, mantendo os 10 mais recentes na empresa; grava e confere o arquivo antes de retirar qualquer coisa. Lançamentos, notas, comentários, cenários e Capacidade não são tocados. Os ajustes arquivados continuam aparecendo no relatório de ajustes (aluno e professor), no Relatório do Professor e no Backup geral (que sai completo). Só age quando você clica; faça o Backup geral antes.",
     "Análise de Indicadores › novo cartão \"Ticket médio e clientes para empatar\": mostra o ticket médio (faturamento ÷ clientes por mês), quantos clientes por mês são necessários para empatar e a folga do plano (verde a partir de 25%, amarelo de 5% a 25%, vermelho abaixo de 5%). Só leitura: não altera nenhum dado nem cria ajuste. No Relatório do Professor entram duas linhas (ticket médio e clientes previstos × para empatar) e as definições. Em Gestão › Referências por segmento há dois campos novos, ticket médio mínimo e máximo típicos (0 = sem faixa; vêm zerados, o professor preenche).",
     "A aba \"Descrições p/ Escola\" saiu de Relatórios e passou para o Guia Pedagógico (textos prontos para a Nova Avaliação do sistema da escola, com as datas do cronograma). Só mudou de lugar: o conteúdo é o mesmo e é somente leitura.",
     "Tutorial 4 (Cronograma) regravado com a escolha dos trimestres do projeto, e Manuais do Professor e do Aluno atualizados. Também corrigida a ordem das opções de trimestres (1º, 2º e 3º primeiro).",
@@ -11527,6 +11528,42 @@ async function lerDadosEstrito(equipeId) {
 }
 const jsonModulo = (lanc, modId) => JSON.stringify(mergeLancamentos(lanc)[modId]);
 
+// ===== Arquivo dos ajustes antigos da empresa (só o relatório permanente de ajustes; lançamentos, notas e comentários ficam no documento principal) =====
+// O professor aciona por botão em Saúde dos dados. Leitura compatível: sem arquivo, tudo se comporta como antes.
+const chaveArquivoEquipe = (id) => `dados_equipe_${id}__arq`;
+async function lerArquivoEquipe(id) {
+  try { const r = await window.storage.get(chaveArquivoEquipe(id), true); const o = r ? JSON.parse(r.value) : null; return Array.isArray(o?.relatorioAjustes) ? o.relatorioAjustes : []; } catch { return []; }
+}
+function mesclarAjustesArquivados(d, arq) {
+  if (!d || !Array.isArray(arq) || !arq.length) return d;
+  const main = Array.isArray(d.relatorioAjustes) ? d.relatorioAjustes : [];
+  const ids = new Set(main.map((x) => x && x.id));
+  const antigos = arq.filter((x) => x && x.id && !ids.has(x.id));
+  return antigos.length ? { ...d, relatorioAjustes: [...antigos, ...main] } : d;
+}
+async function lerDadosEquipeCompleto(equipeId) {
+  try { const r = await window.storage.get(`dados_equipe_${equipeId}`, true); if (!r) return null; return mesclarAjustesArquivados(JSON.parse(r.value), await lerArquivoEquipe(equipeId)); } catch { return null; }
+}
+// Move os ajustes mais antigos para o arquivo (grava e confere o arquivo ANTES de tirar qualquer coisa da empresa).
+async function arquivarAjustesAntigos(equipeId, manter = 10) {
+  const d = await lerDadosEstrito(equipeId);
+  const rel = Array.isArray(d.relatorioAjustes) ? d.relatorioAjustes : [];
+  const idx = rel.length - manter;
+  if (idx <= 0) return { movidos: 0 };
+  const antigos = rel.slice(0, idx).filter((x) => x && x.id); const ficam = [...rel.slice(0, idx).filter((x) => !(x && x.id)), ...rel.slice(idx)];
+  if (!antigos.length) return { movidos: 0 };
+  const arqAtual = await lerArquivoEquipe(equipeId); const jaTem = new Set(arqAtual.map((x) => x && x.id));
+  const novoArq = [...arqAtual, ...antigos.filter((x) => !jaTem.has(x.id))];
+  await window.storage.set(chaveArquivoEquipe(equipeId), JSON.stringify({ versao: 1, em: Date.now(), relatorioAjustes: novoArq }), true);
+  const conf = await lerArquivoEquipe(equipeId); const confIds = new Set(conf.map((x) => x && x.id));
+  if (!antigos.every((x) => confIds.has(x.id))) throw new Error("a conferência do arquivo falhou; nada foi retirado da empresa");
+  const d2 = await lerDadosEstrito(equipeId); const rel2 = Array.isArray(d2.relatorioAjustes) ? d2.relatorioAjustes : [];
+  if (rel2.length !== rel.length || (rel2[rel2.length - 1] && rel2[rel2.length - 1].id) !== (rel[rel.length - 1] && rel[rel.length - 1].id)) throw new Error("a empresa foi alterada durante a operação; tente de novo (nada foi retirado)");
+  const antes = bytesTxt(JSON.stringify(d2));
+  await window.storage.set(`dados_equipe_${equipeId}`, JSON.stringify({ ...d2, relatorioAjustes: ficam }), true);
+  return { movidos: antigos.length, antes, depois: bytesTxt(JSON.stringify({ ...d2, relatorioAjustes: ficam })) };
+}
+
 // Resumo "antes → depois" dos lançamentos (para o aviso à equipe e o registro).
 function rotuloItemAj(it) { return String(it?.desc || it?.nome || it?.produto || it?.funcao || it?.material || "item").replace(/\s+/g, " ").trim(); }
 const REGRAS_REAIS = ["milhar", "piso", "custo_fator", "m8_derivado"];
@@ -11715,6 +11752,7 @@ function SaudeDadosCard({ turma, equipes }) {
   const [res, setRes] = useState(null);       // { linhas, em }
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState("");
+  const [avisoArq, setAvisoArq] = useState("");
   const medir = async (chave) => { try { const r = await window.storage.get(chave, true); return r ? bytesTxt(r.value) : null; } catch { return -1; } };
   const verificar = async () => {
     setBusy(true); setErro("");
@@ -11735,10 +11773,10 @@ function SaudeDadosCard({ turma, equipes }) {
       await unico("Lista de equipes da turma", "Equipes e integrantes", `equipes_${tid}`, "Cresce devagar; sem ação necessária.");
       await unico("Bloqueios de avaliação", "Equipes em avaliação", chaveAvaliacao(tid), "Sem ação necessária.");
       await unico("Alertas da turma", "Alertas por equipe", chaveAlertas(tid), "Sem ação necessária.");
-      const dicaEq = "Ainda não é dividido em páginas. Se passar de 60%: faça o Backup geral e avise o desenvolvedor antes de ajustar mais esta equipe.";
+      const dicaEq = "Ainda não é dividido em páginas. A partir de 30% aparece o botão Arquivar ajustes antigos (move só o histórico antigo de ajustes para um arquivo próprio). Faça o Backup geral antes.";
       const lotes = await Promise.all((equipes || []).map(async (e) => [e, await medir(`dados_equipe_${e.id}`), await medir(chaveLixeira(e.id))]));
       lotes.forEach(([e, d, l]) => {
-        if (d !== null) linhas.push({ rotulo: `Dados de ${e.nomeNegocio || e.id}`, guarda: "Lançamentos, comentários e relatório de ajustes", bytes: Math.max(d, 0), ilegivel: d < 0, pags: 1, total: Math.max(d, 0), dica: dicaEq });
+        if (d !== null) linhas.push({ eqId: e.id, rotulo: `Dados de ${e.nomeNegocio || e.id}`, guarda: "Lançamentos, comentários e relatório de ajustes", bytes: Math.max(d, 0), ilegivel: d < 0, pags: 1, total: Math.max(d, 0), dica: dicaEq });
         if (l !== null && l > 0) linhas.push({ rotulo: `Lixeira de ${e.nomeNegocio || e.id}`, guarda: "Itens excluídos (restauráveis)", bytes: l, pags: 1, total: l, dica: "Tem limite de itens; sem ação necessária." });
       });
       linhas.forEach((l) => { l.pct = Math.round((l.bytes / LIMITE_DOC_BYTES) * 100); l.sit = l.ilegivel ? "ilegivel" : l.pct >= 85 ? "risco" : l.pct >= 60 ? "atencao" : "ok"; });
@@ -11746,6 +11784,13 @@ function SaudeDadosCard({ turma, equipes }) {
       setRes({ linhas, em: Date.now() });
     } catch (e) { setErro(`Não foi possível verificar: ${e.message}`); }
     setBusy(false);
+  };
+  const arquivar = async (l) => {
+    if (!window.confirm(`Arquivar os ajustes antigos de "${l.rotulo.replace("Dados de ", "")}"?\n\nOs 10 ajustes mais recentes continuam na empresa; os mais antigos vão para um arquivo próprio e continuam aparecendo no relatório de ajustes, no Relatório do Professor e no Backup geral. Lançamentos, notas e comentários não são tocados.\n\nFez o Backup geral antes?`)) return;
+    setBusy(true); setErro("");
+    try { const r = await arquivarAjustesAntigos(l.eqId, 10); setAvisoArq(r.movidos ? `${l.rotulo}: ${r.movidos} ajuste(s) antigo(s) arquivado(s); o documento passou de ${fmtTam(r.antes)} para ${fmtTam(r.depois)}.` : `${l.rotulo}: nada a arquivar (10 ajustes ou menos).`); }
+    catch (e) { setErro(`Não foi possível arquivar: ${e.message}`); }
+    setBusy(false); verificar();
   };
   const fmtTam = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
   const cor = { ok: ["bg-emerald-500", "bg-emerald-500/15 text-emerald-300", "ok"], atencao: ["bg-amber-500", "bg-amber-500/15 text-amber-300", "atenção"], risco: ["bg-red-500", "bg-red-500/15 text-red-300", "em risco"], ilegivel: ["bg-slate-500", "bg-slate-500/15 text-slate-300", "não lido"] };
@@ -11758,6 +11803,7 @@ function SaudeDadosCard({ turma, equipes }) {
           <p className="text-xs text-slate-400">Mostra quanto cada documento do banco já usou do limite de ~1 MB. Não grava nada. A partir de 60% fica em atenção; a partir de 85%, em risco.</p>
           <div className="flex items-center gap-3 mt-3"><button onClick={verificar} disabled={busy} className="bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-900 text-sm font-bold px-4 py-2 rounded-md">{busy ? "Verificando…" : "Verificar agora"}</button>{res && <span className="text-xs text-slate-500">Última verificação: {new Date(res.em).toLocaleString("pt-BR")}</span>}</div>
           {erro && <p className="text-sm text-red-300 mt-2">{erro}</p>}
+          {avisoArq && <p className="text-sm text-emerald-300 mt-2">{avisoArq}</p>}
           {res && (
             <div className="mt-3">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
@@ -11768,7 +11814,7 @@ function SaudeDadosCard({ turma, equipes }) {
                   <thead><tr className="text-left text-slate-400 border-b border-slate-700"><th className="py-1.5 pr-2">Documento</th><th className="pr-2">O que guarda</th><th className="pr-2">Tamanho</th><th className="pr-2">Uso do limite</th><th>Situação</th></tr></thead>
                   <tbody>{L.map((l, i) => (
                     <tr key={i} className="border-b border-slate-800 align-top">
-                      <td className="py-1.5 pr-2 text-slate-200">{l.rotulo}</td>
+                      <td className="py-1.5 pr-2 text-slate-200">{l.rotulo}{l.eqId && l.pct >= 30 ? <div><button onClick={() => arquivar(l)} disabled={busy} className="mt-1 text-[11px] border border-amber-500/60 text-amber-300 hover:bg-amber-500/10 rounded px-2 py-0.5 disabled:opacity-50">Arquivar ajustes antigos</button></div> : null}</td>
                       <td className="pr-2 text-slate-400">{l.guarda}{l.sit !== "ok" && l.dica ? <div className="text-[11px] text-amber-200/80 mt-0.5">{l.dica}</div> : null}</td>
                       <td className="pr-2 whitespace-nowrap text-slate-300">{fmtTam(l.total)}{l.pags > 1 ? ` em ${l.pags} páginas` : ""}</td>
                       <td className="pr-2 whitespace-nowrap"><span className="inline-block w-28 h-2 bg-slate-800 rounded-full overflow-hidden align-middle"><span className={`block h-full ${cor[l.sit][0]}`} style={{ width: `${Math.min(100, l.pct)}%` }} /></span> <span className="text-slate-300">{l.pct}%</span>{l.pags > 1 ? <span className="text-slate-500"> (página atual)</span> : null}</td>
@@ -11776,7 +11822,7 @@ function SaudeDadosCard({ turma, equipes }) {
                     </tr>))}</tbody>
                 </table>
               </div>
-              <p className="text-[11px] text-slate-500 mt-2">Nada é apagado por este painel. Para documentos em atenção, siga a orientação indicada na linha.</p>
+              <p className="text-[11px] text-slate-500 mt-2">Este painel só grava quando você clica em "Arquivar ajustes antigos" (empresas a partir de 30% do limite), e nunca apaga: os ajustes antigos vão para um arquivo próprio e continuam nos relatórios e no Backup geral.</p>
             </div>
           )}
         </div>
@@ -12241,7 +12287,8 @@ function AjusteGeralTurma({ turma, equipes, professorNome }) {
     try {
       for (const m of reg.mudancas) {
         try {
-          const d = await lerDadosEstrito(m.equipeId);
+          let d = await lerDadosEstrito(m.equipeId);
+          d = mesclarAjustesArquivados(d, await lerArquivoEquipe(m.equipeId));   // se o registro foi arquivado, volta para o principal ao ser marcado
           if (CAMPO_EXTRA_AJ[m.modId]) {
             const campo = CAMPO_EXTRA_AJ[m.modId];
             if (JSON.stringify(d[campo] ?? null) !== JSON.stringify(m.depois ?? null)) { nao.push(`${m.equipeNome} (${rotModAj(m.modId)}: a equipe alterou depois)`); continue; }
@@ -14755,7 +14802,9 @@ function RelatorioAjustesLista({ relatos, vazio }) {
 }
 
 function RelatorioAjustesAluno({ equipe, dados, onVoltar }) {
-  const relatos = dados?.relatorioAjustes || [];
+  const [arq, setArq] = useState([]);
+  useEffect(() => { let vivo = true; if (equipe?.id) lerArquivoEquipe(equipe.id).then((a) => { if (vivo) setArq(a); }); return () => { vivo = false; }; }, [equipe?.id]);
+  const relatos = (mesclarAjustesArquivados(dados || {}, arq).relatorioAjustes) || [];
   return (
     <div>
       <button onClick={onVoltar} className="no-print flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 mb-4"><ArrowLeft size={15} /> Voltar ao início</button>
@@ -14778,7 +14827,7 @@ function GestaoRelatorioAjustesView({ turmas }) {
       const r = await window.storage.get(`equipes_${turmaId}`, true);
       const eqs = (r ? JSON.parse(r.value) : []).filter((e) => e.teste !== true);
       const out = [];
-      for (const eq of eqs) { let d = null; try { const x = await window.storage.get(`dados_equipe_${eq.id}`, true); d = x ? JSON.parse(x.value) : null; } catch { d = null; } out.push({ eq, relatos: d?.relatorioAjustes || [] }); }
+      for (const eq of eqs) { let d = null; try { const x = await window.storage.get(`dados_equipe_${eq.id}`, true); d = x ? mesclarAjustesArquivados(JSON.parse(x.value), await lerArquivoEquipe(eq.id)) : null; } catch { d = null; } out.push({ eq, relatos: d?.relatorioAjustes || [] }); }
       setItens(out);
     } catch { setErro("Não foi possível ler as empresas desta turma agora."); setItens([]); }
   };
@@ -15583,6 +15632,7 @@ function TurmaDetail({ turma, onVoltar, professorNome, alvoCorrecao }) {
     if (!ok) return;
     await setEquipes(equipes.filter((e) => e.id !== equipe.id));
     try { await window.storage.delete(`dados_equipe_${equipe.id}`, true); } catch {}
+    try { await window.storage.delete(chaveArquivoEquipe(equipe.id), true); } catch {}
     await desvincularAlunosDaEquipe(turma.id, equipe.id);
   };
 
@@ -15759,6 +15809,7 @@ async function excluirTurmaCompleta(turma) {
     const equipes = r ? JSON.parse(r.value) : [];
     for (const equipe of equipes) {
       try { await window.storage.delete(`dados_equipe_${equipe.id}`, true); } catch {}
+      try { await window.storage.delete(chaveArquivoEquipe(equipe.id), true); } catch {}
     }
   } catch {}
   try { await window.storage.delete(`equipes_${turma.id}`, true); } catch {}
@@ -19663,7 +19714,7 @@ async function buscarEquipesComDados(turmaId) {
       let dados = { lancamentos: defaultLancamentos(), historico: [], comentarios: [] };
       try {
         const rd = await window.storage.get(`dados_equipe_${eq.id}`, true);
-        if (rd) dados = JSON.parse(rd.value);
+        if (rd) dados = mesclarAjustesArquivados(JSON.parse(rd.value), await lerArquivoEquipe(eq.id));
       } catch {}
       return { equipe: eq, dados };
     }));

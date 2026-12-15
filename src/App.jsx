@@ -1,4 +1,4 @@
-// build: 20261215_14h30 Cronograma EMIEP: escolha dos trimestres do projeto
+// build: 20261215_15h00 Tutorial 4 e manuais com trimestres; ordem das opções
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1701,6 +1701,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Tutorial 4 (Cronograma) regravado com a escolha dos trimestres do projeto, e Manuais do Professor e do Aluno atualizados. Também corrigida a ordem das opções de trimestres (1º, 2º e 3º primeiro).",
     "Cronograma EMIEP: novo campo \"Em quais trimestres o projeto acontece?\" (1º, 2º e 3º; 2º e 3º; ou somente o 3º). Os campos de início mostram só os trimestres escolhidos e as 7 etapas se distribuem por eles (2º e 3º: etapas 1 a 4 no 2º e 5 a 7 no 3º; só o 3º: todas no 3º). Nada muda sozinho: só o botão \"Recalcular tudo\" aplica; os cronogramas já salvos continuam como estão.",
     "Permissões por professor: Ajuste geral, Encerrar projeto, Backup e ano letivo e Acessos de usuários passam a exigir \"administração\". Professores já cadastrados mantêm o acesso; os novos entram sem, até o Usuário Mestre clicar em \"Liberar administração\" (Aprovações). Sem permissão, o item aparece com cadeado e a tela explica a restrição. Nenhum dado é alterado.",
     "Início do professor com várias turmas (EMIEP): os passos 2, 3 e 4 da Configuração inicial agora resumem todas as turmas (\"N de M turmas com lista / empresas / cronograma\") e cada um abre o painel Minhas turmas. Com uma turma só, nada muda. É só leitura: nada é criado ou alterado.",
@@ -9236,7 +9237,7 @@ function CronogramaTurmaCard({ turmaId, turmaNome, professor }) {
           <div className="mb-3">
             <p className="text-[11px] text-slate-500 mb-1">Em quais trimestres o projeto acontece?</p>
             <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Trimestres do projeto">
-              {Object.entries(PERIODOS_PROJETO).map(([k, rot]) => (
+              {["123", "23", "3"].map((k) => [k, PERIODOS_PROJETO[k]]).map(([k, rot]) => (
                 <button key={k} role="radio" aria-checked={periodo === k} onClick={() => handlePeriodo(k)} className={`text-xs font-semibold rounded-md px-3 py-1.5 border transition ${periodo === k ? "bg-amber-500 text-slate-900 border-amber-500" : "bg-slate-900 text-slate-300 border-slate-600 hover:border-amber-500"}`}>{rot}</button>
               ))}
             </div>

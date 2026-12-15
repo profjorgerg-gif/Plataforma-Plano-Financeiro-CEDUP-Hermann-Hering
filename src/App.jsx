@@ -1,4 +1,4 @@
-// build: 20261215_09h40 Início: passos 2 a 4 resumem várias turmas
+// build: 20261215_14h10 Permissões por professor (administração)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1687,6 +1687,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Permissões por professor: Ajuste geral, Encerrar projeto, Backup e ano letivo e Acessos de usuários passam a exigir \"administração\". Professores já cadastrados mantêm o acesso; os novos entram sem, até o Usuário Mestre clicar em \"Liberar administração\" (Aprovações). Sem permissão, o item aparece com cadeado e a tela explica a restrição. Nenhum dado é alterado.",
     "Início do professor com várias turmas (EMIEP): os passos 2, 3 e 4 da Configuração inicial agora resumem todas as turmas (\"N de M turmas com lista / empresas / cronograma\") e cada um abre o painel Minhas turmas. Com uma turma só, nada muda. É só leitura: nada é criado ou alterado.",
     "Textos de ajuda revisados em Parecer do projeto, Acessos de usuários e Liberar análise e ajustes: agora descrevem o que cada tela realmente faz (o Acessos é só consulta de entradas e saídas; o Parecer é gerado a partir dos dados; a liberação exige prazo e pode ser desfeita). Nenhum dado foi alterado.",
     "Tutorial do passo 6 (código da turma) regravado com a interface nova do Início (Próximo passo e \"ver todos os passos\"). Os tutoriais 1 a 5 não usam essa lista e continuam valendo.",
@@ -20681,6 +20682,19 @@ function useTurmaSelecionada(turmas) {
   const id = (turmas || []).some((t) => t.id === salvo) ? salvo : ((turmas || [])[0]?.id || "");
   return [id, (v) => definirTurmaMantida(v || "")];
 }
+// Áreas administrativas (alteram ou apagam dados em lote). O Usuário Mestre sempre vê; os demais professores veem
+// enquanto `admin` não for false no cadastro (quem já existia mantém o acesso; novos entram sem, até o Mestre liberar).
+const ABAS_ADMIN_PROF = ["ajusteGeral", "encerrar", "backup", "acessos"];
+const profPodeAdmin = (u) => !!(u && (u.mestre || u.admin !== false));
+function BloqueioAdminProf({ nome }) {
+  return (
+    <Card className="p-6 max-w-xl">
+      <div className="flex items-center gap-2 text-amber-300 font-bold mb-2"><Lock size={16} /> Área restrita</div>
+      <p className="text-sm text-slate-300">A tela <b>{nome}</b> altera ou apaga dados em lote e fica liberada só para professores com administração. Peça ao Usuário Mestre para liberar o seu acesso (Aprovações → Usuários aprovados → "Liberar administração").</p>
+      <p className="text-xs text-slate-500 mt-3">Nenhum dado foi alterado. As demais telas continuam disponíveis.</p>
+    </Card>
+  );
+}
 const TELAS_EM_ABAS_PROF = ["ajusteGeral", "alunosEmpresas", "capacidade", "cronograma", "historicoProjeto", "hojeCorrecoes", "parametros", "verComoAluno"];
 const TELAS_COM_TURMA = ["cronograma", "parecer", "ajusteGeral", "liberarAjustes", "relatorioAjustes", "realismoTurma", "encerrar", "notasAuto", "historicoProjeto", "caminho", "diretriz", "mensagens", "lixeira", "verComoAluno"];
 function BarraTurmaMantida({ turmas }) {
@@ -21392,7 +21406,10 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
   const itensMenu = user.mestre ? [...GESTAO_ITENS, ITEM_APROVACOES] : GESTAO_ITENS;
   const itensManuais = user.mestre ? [...MANUAIS_ITENS_BASE, ...MANUAIS_ITENS_MESTRE] : MANUAIS_ITENS_BASE;
 
-  const renderAbaProf = (aba) => (
+  const podeAdmin = profPodeAdmin(user);
+  const renderAbaProf = (aba) => ABAS_ADMIN_PROF.includes(aba) && !podeAdmin ? (
+    <BloqueioAdminProf nome={(itensMenu.find((i) => i.id === aba) || {}).label || aba} />
+  ) : (
     <>
         {TELAS_COM_TURMA.includes(aba) && <BarraTurmaMantida turmas={turmas} />}
         {!TELAS_EM_ABAS_PROF.includes(aba) && !(aba === "turmas" && turmaAtiva) && <CabecalhoItemProf id={aba} />}
@@ -21565,6 +21582,7 @@ function ProfessorDashboard({ user, onSair, ultimaVersaoVista, onVerNovidades })
                     <button key={id} onClick={() => irPara(id)} className={clsBtn(aba === id)}>
                       <Icon size={16} className="shrink-0" /> <span className="flex-1">{rot}</span>
                       {ex && ex.novo && <span className="text-[9px] font-bold text-amber-400">NOVO</span>}
+                      {ABAS_ADMIN_PROF.includes(id) && !podeAdmin && <Lock size={12} className="shrink-0 text-amber-400" title="Área restrita: peça ao Usuário Mestre" />}
                       {contagem > 0 && <span className="bg-amber-500 text-slate-900 text-[10px] font-bold rounded-full px-1.5 py-0.5 min-w-[18px] text-center shrink-0">{contagem}</span>}
                     </button>
                   );
@@ -21902,7 +21920,8 @@ function GestaoAprovacoesView({ usuarioAtualUid }) {
     await atualizarUsuario(uidAlvo, mudancas);
     setRefreshKey((k) => k + 1);
   };
-  const aprovar = (u, tornarMestre) => atualizar(u.uid, { status: "aprovado", mestre: u.papel === "professor" ? !!tornarMestre : false });
+  const aprovar = (u, tornarMestre) => atualizar(u.uid, { status: "aprovado", mestre: u.papel === "professor" ? !!tornarMestre : false, ...(u.papel === "professor" ? { admin: !!tornarMestre } : {}) });
+  const alternarAdmin = (u) => atualizar(u.uid, { admin: !(u.mestre || u.admin !== false) });
   const rejeitar = (u) => atualizar(u.uid, { status: "rejeitado" });
   const alternarMestre = (u) => atualizar(u.uid, { mestre: !u.mestre });
   const mudarPapel = (u) => {
@@ -21938,7 +21957,7 @@ function GestaoAprovacoesView({ usuarioAtualUid }) {
         <table className="w-full text-sm min-w-[640px]">
           <thead>
             <tr className="text-left text-xs uppercase text-slate-500 border-b border-slate-700 bg-slate-900/40">
-              <th className="py-2 px-4">Nome</th><th className="py-2 px-4">Papel</th><th className="py-2 px-4">E-mail</th><th className="py-2 px-4">Mestre</th><th className="py-2 px-4"></th>
+              <th className="py-2 px-4">Nome</th><th className="py-2 px-4">Papel</th><th className="py-2 px-4">E-mail</th><th className="py-2 px-4">Mestre</th><th className="py-2 px-4">Administração</th><th className="py-2 px-4"></th>
             </tr>
           </thead>
           <tbody>
@@ -21948,10 +21967,16 @@ function GestaoAprovacoesView({ usuarioAtualUid }) {
                 <td className="py-2 px-4 text-slate-400">{u.papel === "professor" ? "Professor(a)" : "Aluno(a)"}</td>
                 <td className="py-2 px-4 text-slate-400">{u.email}</td>
                 <td className="py-2 px-4">{u.mestre ? <Crown size={14} className="text-amber-400" /> : "—"}</td>
+                <td className="py-2 px-4 text-xs">{u.papel !== "professor" ? "—" : u.mestre ? "sempre" : u.admin !== false ? "liberada" : "restrita"}</td>
                 <td className="py-2 px-4 text-right whitespace-nowrap">
                   {u.uid !== usuarioAtualUid && (
                     <button onClick={() => mudarPapel(u)} className="text-xs font-semibold text-slate-500 hover:text-amber-400 mr-3">
                       Corrigir para {u.papel === "professor" ? "Aluno(a)" : "Professor(a)"}
+                    </button>
+                  )}
+                  {u.papel === "professor" && !u.mestre && u.uid !== usuarioAtualUid && (
+                    <button onClick={() => alternarAdmin(u)} className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 mr-3">
+                      {u.admin !== false ? "Restringir administração" : "Liberar administração"}
                     </button>
                   )}
                   {u.papel === "professor" && u.uid !== usuarioAtualUid && (
@@ -22894,7 +22919,7 @@ export default function App() {
     return <TelaAguardandoAprovacao perfil={perfil} onSair={efetuarSaidaComLog} rejeitado />;
   }
 
-  const userSessao = { uid: perfil.uid, nome: perfil.nome, email: perfil.email, papel: perfil.papel, mestre: !!perfil.mestre };
+  const userSessao = { uid: perfil.uid, nome: perfil.nome, email: perfil.email, papel: perfil.papel, mestre: !!perfil.mestre, admin: perfil.admin };
   return (
     <ProfessorDashboard
       user={userSessao} onSair={efetuarSaidaComLog}

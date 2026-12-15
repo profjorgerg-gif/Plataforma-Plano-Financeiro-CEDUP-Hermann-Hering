@@ -1,4 +1,4 @@
-// build: 20261215_21h30 Slides 1, 5 e 8 ajustados ao menu atual
+// build: 20261215_08h30 Início: Configuração inicial mostra o próximo passo
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1687,6 +1687,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Início do professor: a Configuração inicial agora mostra em uma linha o \"Próximo passo\" (com o botão para ir direto à tela) e o link \"ver todos os passos\" abre a lista completa com os vídeos. Com várias turmas, o painel Minhas turmas continua disponível. Nada é criado ou alterado sozinho.",
     "Slides do Guia do Professor (1, 5 e 8) ajustados ao menu atual: onde havia \"Módulos 12 e 13\" agora aparece Análise da DRE e Análise de Indicadores. Os demais slides já estavam coerentes.",
     "Manual do Aluno atualizado (PDF e Word): inclui a nova faixa de prazo de entrega que aparece no topo de cada módulo.",
     "Tutoriais do professor em vídeo (dados fictícios): Capacidade, Encerrar projeto e Backup e ano letivo, com o botão \"Assistir tutorial\" em cada tela, e o vídeo do passo 6 refeito para o painel Minhas turmas. O Manual do Professor foi atualizado. Nenhum dado de aluno foi alterado.",
@@ -20154,15 +20155,26 @@ function AssistenteConfiguracao({ user, turmas, onIrPara }) {
   // Automático: lista completa só enquanto faltar turma/lista/cronograma (essencial); depois vira um resumo de uma linha.
   const essencialFalta = itens.some((i) => !i.ok && ["turma", "lista", "cronograma"].includes(i.id));
   const mostrar = aberto === null ? essencialFalta : aberto;
+  const proximo = itens.find((i) => !i.ok && !i.opcional) || null;
   return (
     <Card className="p-4 mb-6" data-testid="assistente-config">
       <div className="flex flex-wrap items-center gap-3">
         <div className="font-bold text-amber-400 text-sm">Configuração inicial</div>
         {turmas.length > 1 && <select value={turmaId} onChange={(e) => setTurmaId(e.target.value)} className="bg-slate-900 border border-slate-600 rounded-md px-2 py-1 text-xs text-slate-100 max-w-[16rem]">{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>}
-        <span className={`text-xs font-semibold ${pend ? "text-amber-300" : "text-emerald-400"}`}>{pend ? `${pend} etapa(s) pendente(s) — clique em "mostrar lista" para ver` : "✔ Tudo configurado"}</span>
+        {mostrar || !proximo
+          ? <span className={`text-xs font-semibold ${pend ? "text-amber-300" : "text-emerald-400"}`}>{pend ? `${pend} etapa(s) pendente(s)` : "✔ Tudo configurado"}</span>
+          : <span className="text-xs text-slate-200"><span className="font-semibold text-amber-300">Próximo passo:</span> {proximo.rot}</span>}
+        {!mostrar && proximo && (
+          <span className="flex items-center gap-2">
+            {proximo.ir && <button onClick={() => onIrPara(proximo.ir)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{proximo.btn}</button>}
+            {proximo.painel && <button onClick={() => setPainelTurmas((v) => !v)} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{painelTurmas ? "ocultar turmas" : "ver turmas"}</button>}
+            {proximo.copiar && <button onClick={() => { try { navigator.clipboard.writeText(proximo.copiar); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {} }} className="text-xs font-semibold border border-slate-600 rounded-md px-2.5 py-1 text-slate-200 hover:border-amber-500">{copiado ? "copiado" : "copiar código"}</button>}
+          </span>
+        )}
         <button onClick={() => setRev((x) => x + 1)} className="text-xs text-slate-400 hover:text-slate-100">atualizar</button>
-        <button onClick={() => setAberto(!mostrar)} title="Fica lembrado neste navegador" className="ml-auto text-xs font-semibold text-sky-400 hover:text-sky-300">{mostrar ? "ocultar" : "mostrar lista"}</button>
+        <button onClick={() => setAberto(!mostrar)} title="Fica lembrado neste navegador" className="ml-auto text-xs font-semibold text-sky-400 hover:text-sky-300">{mostrar ? "ocultar" : "ver todos os passos"}</button>
       </div>
+      {!mostrar && proximo && proximo.painel && painelTurmas && <div className="mt-3"><PainelMinhasTurmas turmas={turmas} res={resumo} setTurmaId={setTurmaId} onIrPara={onIrPara} /></div>}
       {mostrar && (
         <div className="mt-3">
           {itens.map((i, n) => {

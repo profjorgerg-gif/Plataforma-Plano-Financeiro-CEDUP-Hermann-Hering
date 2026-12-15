@@ -1,4 +1,4 @@
-// build: 20261215_15h00 Tutorial 4 e manuais com trimestres; ordem das opções
+// build: 20261215_15h20 Descrições p/ Escola movida para o Guia Pedagógico
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -947,7 +947,7 @@ const GUIA_SITUACOES = [
   { t: "A equipe pediu para reabrir um módulo já aprovado", v: "Hoje e correções → Para corrigir (situação Pedido / alteração): veja a alteração e decida.", destino: "hojeCorrecoes" },
   { t: "Fiz um ajuste e quero voltar atrás", v: "Ajuste geral → aba Relatório de ajustes: cada ajuste tem o antes → depois e o botão Desfazer.", destino: "ajusteGeral" },
   { t: "Preciso postar o aviso no Classroom", v: "Mensagens Classroom: escolha empresa, módulo e tipo; o texto sai pronto, com o prazo.", destino: "mensagens" },
-  { t: "Preciso preencher a Nova Avaliação do sistema da escola", v: "Relatórios → Descrições p/ Escola: textos prontos para colar, com as datas do cronograma.", destino: "relatorios" },
+  { t: "Preciso preencher a Nova Avaliação do sistema da escola", v: "Guia Pedagógico → Descrições p/ Escola: textos prontos para colar, com as datas do cronograma.", destino: "guiaPedagogico" },
   { t: "Quero ver como o aluno vê", v: "Ver como aluno / testar: visualização só leitura, empresa de teste ou demonstração sem turma.", destino: "verComoAluno" },
   { t: "Vou virar o ano letivo", v: "Backup e ano letivo: baixe o Backup geral, guarde o histórico e só então zere a turma.", destino: "backup", aviso: true },
   { t: "Algo na plataforma não funciona", v: "Abra um chamado no Suporte com um print da tela.", destino: "suporte" },
@@ -1107,12 +1107,13 @@ function GuiaPedagogicoView({ turmas = [], onIrPara }) {
         <h1 className="text-3xl font-bold text-slate-50 mb-2">Guia Pedagógico</h1>
         <p className="text-slate-400 max-w-3xl text-sm">O mapa do PPF para o dia a dia e o material de apoio às aulas: o roteiro de trabalho, os slides das sessões e os planos exigidos pela SED/SC, preenchidos a partir da ementa e do cronograma da turma. Os Tutoriais e os Manuais ficam nos seus próprios menus.</p>
       </div>
-      <BarraAbas atual={aba} onChange={setAba} abas={[{ id: "guia", label: "🧭 Guia do professor" }, { id: "slides", label: "Slides" }, { id: "semestral", label: "Plano Semestral" }, { id: "anual", label: "Plano Anual" }, { id: "sequencia", label: "Sequência Didática (Plano de Aula)" }]} />
+      <BarraAbas atual={aba} onChange={setAba} abas={[{ id: "guia", label: "🧭 Guia do professor" }, { id: "slides", label: "Slides" }, { id: "semestral", label: "Plano Semestral" }, { id: "anual", label: "Plano Anual" }, { id: "sequencia", label: "Sequência Didática (Plano de Aula)" }, { id: "descricoes", label: "Descrições p/ Escola" }]} />
       {aba === "guia" && <GuiaRoteiroProfessor turmas={turmas} onAbrir={abrir} />}
       {aba === "slides" && <GuiaSlidesPPF />}
       {aba === "semestral" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano Semestral" indicada="semestral" onIrAba={setAba}>{(t) => <RelatorioPlanoSemestral turma={t} />}</GuiaPlanoPorTurma>}
       {aba === "anual" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano Anual" indicada="anual" onIrAba={setAba}>{(t) => <PlanoAnualPPF turma={t} />}</GuiaPlanoPorTurma>}
       {aba === "sequencia" && <GuiaPlanoPorTurma turmas={turmas} nome="Plano de Aula">{(t) => <SequenciaDidaticaPPF turma={t} />}</GuiaPlanoPorTurma>}
+      {aba === "descricoes" && <GuiaPlanoPorTurma turmas={turmas} nome="Descrições p/ Escola">{(t) => <RelatorioDescricoesEscola turma={t} />}</GuiaPlanoPorTurma>}
     </div>
   );
 }
@@ -1701,6 +1702,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "A aba \"Descrições p/ Escola\" saiu de Relatórios e passou para o Guia Pedagógico (textos prontos para a Nova Avaliação do sistema da escola, com as datas do cronograma). Só mudou de lugar: o conteúdo é o mesmo e é somente leitura.",
     "Tutorial 4 (Cronograma) regravado com a escolha dos trimestres do projeto, e Manuais do Professor e do Aluno atualizados. Também corrigida a ordem das opções de trimestres (1º, 2º e 3º primeiro).",
     "Cronograma EMIEP: novo campo \"Em quais trimestres o projeto acontece?\" (1º, 2º e 3º; 2º e 3º; ou somente o 3º). Os campos de início mostram só os trimestres escolhidos e as 7 etapas se distribuem por eles (2º e 3º: etapas 1 a 4 no 2º e 5 a 7 no 3º; só o 3º: todas no 3º). Nada muda sozinho: só o botão \"Recalcular tudo\" aplica; os cronogramas já salvos continuam como estão.",
     "Permissões por professor: Ajuste geral, Encerrar projeto, Backup e ano letivo e Acessos de usuários passam a exigir \"administração\". Professores já cadastrados mantêm o acesso; os novos entram sem, até o Usuário Mestre clicar em \"Liberar administração\" (Aprovações). Sem permissão, o item aparece com cadeado e a tela explica a restrição. Nenhum dado é alterado.",
@@ -2180,7 +2182,7 @@ const CABECALHOS_PROF = {
   acessos: { serve: "Ver quem entrou e saiu da plataforma: cada linha é uma sessão (entrada pareada com a saída). Você vê os alunos das suas turmas e os seus próprios acessos.", quando: "Para conferir se a equipe está acessando, ou esclarecer uma dúvida sobre quem estava conectado e quando.", como: "Use a busca por nome e os filtros de papel e de empresa; \"Atualizar\" recarrega e \"Imprimir\" gera a lista.", cuidado: "A tela é só de consulta: não libera nem bloqueia ninguém. A saída só é confirmada quando a pessoa clica em Sair; se ela apenas fecha a aba, a sessão aparece como \"sem confirmação de saída\"." },
   aprovacoes: { serve: "Aprovar cadastros de professores pendentes.", quando: "Quando houver novo professor solicitando acesso.", como: "Analise a solicitação e aprove ou recuse." },
   lixeira: { serve: "Recuperar itens excluídos.", quando: "Se algo foi excluído por engano.", como: "Localize o item e restaure." },
-  guiaPedagogico: { serve: "Apoio pedagógico: guia, slides e planos (semestral, anual e sequência didática).", quando: "No planejamento do período e das aulas.", como: "Escolha a aba e a turma, edite o plano e imprima com o cabeçalho oficial." },
+  guiaPedagogico: { serve: "Apoio pedagógico: guia, slides, planos (semestral, anual e sequência didática) e as Descrições p/ Escola (textos prontos para o formulário Nova Avaliação do sistema da escola).", quando: "No planejamento do período e das aulas, e ao lançar avaliações no sistema da escola.", como: "Escolha a aba e a turma, edite o plano e imprima com o cabeçalho oficial; nas Descrições p/ Escola, copie o texto de cada atividade." },
   tutoriais: { serve: "Vídeos curtos de como operar cada parte da plataforma.", quando: "Sempre que esquecer como se faz algo.", como: "Escolha o vídeo e assista." },
   novidades: { serve: "Lista das mudanças feitas na plataforma.", quando: "Para saber o que mudou desde o último acesso.", como: "Leia as entradas, da mais recente para a mais antiga." },
   suporte: { serve: "Pedir ajuda e reportar problemas.", quando: "Se algo não funcionar ou restar dúvida.", como: "Descreva o problema e envie; acompanhe a resposta aqui." },
@@ -17632,7 +17634,7 @@ function RelatorioDescricoesEscola({ turma }) {
 // Texto-base = plano de Administração Financeira (Pós-Médio 2026) do professor.
 // Edita, salva por turma (chave própria `planos_{turmaId}`, não toca em dados
 // de equipes) e imprime em A4 paisagem. As datas previstas do Projeto vêm do
-// cronograma da turma. Ver abas "Descrições p/ Escola" e "Orientação".
+// cronograma da turma. Ver a aba "Descrições p/ Escola" (Guia Pedagógico) e "Orientação".
 // ============================================================================
 const PLANO_ADM_BASE = {
  "hdr": {
@@ -19530,7 +19532,6 @@ const ABAS_RELATORIO = [
   { id: "mercado", label: "Adequação ao mercado", icon: ClipboardCheck },
   { id: "capcalc", label: "Cálculo da capacidade", icon: Factory },
   { id: "relprof", label: "Relatório do Professor", icon: FileBarChart },
-  { id: "descricoes", label: "Descrições p/ Escola", icon: Copy },
 ];
 
 function GestaoRelatoriosView({ turmas, abaInicial, semAbas, abasPermitidas }) {
@@ -19595,7 +19596,6 @@ function GestaoRelatoriosView({ turmas, abaInicial, semAbas, abasPermitidas }) {
           {aba === "mercado" && <RelatorioMercado turma={turma} dadosEquipes={dadosEquipes} />}
           {aba === "capcalc" && <RelatorioCapacidadeCalc turma={turma} dadosEquipes={dadosEquipes} />}
           {aba === "relprof" && <RelatorioProfessor turma={turma} dadosEquipes={dadosEquipes} />}
-          {aba === "descricoes" && <RelatorioDescricoesEscola turma={turma} />}
         </div>
       )}
     </div>

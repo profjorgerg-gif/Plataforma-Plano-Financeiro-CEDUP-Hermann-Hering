@@ -1399,10 +1399,10 @@ const CHECKLIST_SECOES = [
     "Manual do Aluno e Manual do Professor em PDF formal, imprimíveis/baixáveis no perfil do professor; visão do aluno em modo leitura",
     "Painel GESTÃO completo: Turmas, Usuários, Relatórios, Backup, Auditoria, Aprovações",
     "Regras de segurança do Firestore exigindo login",
+    "Menu Tutoriais com os 35 vídeos publicados no YouTube (não listados), em 3 playlists: geral, Para o aluno e Para o professor",
   ]},
   { titulo: "Pendente de confirmação", tom: "warn", itens: [
     "Testar o Gestor único e o login por matrícula + código de turma com alunos reais usando ao mesmo tempo",
-    "Gravar os vídeos do canal do YouTube para o menu Tutoriais",
   ]},
 ];
 
@@ -2160,6 +2160,7 @@ async function salvarUsuario(perfil) {
 //     .jpg com o mesmo nome, ela aparece como capa do vídeo.
 //  2) YouTube: troque youtubeId de null para o código do vídeo (a parte
 //     depois de "watch?v=" no link do YouTube).
+// Se os dois estiverem preenchidos, vale o YouTube (o .mp4 fica de reserva).
 // Enquanto os dois forem null, o cartão mostra "Vídeo em breve".
 // ============================================================================
 // Sequência dos tutoriais do aluno, na ordem do menu: módulos 1 a 11,
@@ -2167,6 +2168,8 @@ async function salvarUsuario(perfil) {
 // arquivo em public/tutoriais/<id>.mp4 (ex.: modulo-m3.mp4), a capa opcional
 // em public/tutoriais/<id>.jpg, e inclua o id em TUTORIAIS_COM_VIDEO.
 const TUTORIAIS_COM_VIDEO = ["modulo-m1", "modulo-m2", "modulo-m3", "modulo-m4", "modulo-m5", "modulo-m6", "modulo-m7", "modulo-m8", "modulo-m9", "modulo-m10", "modulo-m11", "modulo-capacidade", "modulo-m12", "modulo-m13", "modulo-analise-negocio", "modulo-cenarios", "modulo-fluxo-caixa", "modulo-apresentacao"];
+// Códigos dos vídeos da sequência do aluno no YouTube (canal Prof Jorge Cardoso, não listados).
+const TUTORIAIS_YOUTUBE_ALUNO = {"modulo-m1": "wWnfNty-jUU", "modulo-m2": "G57Vtq0RDLc", "modulo-m3": "4zuplCwOCsQ", "modulo-m4": "L7D-Slww79A", "modulo-m5": "sNWlDOamBrk", "modulo-m6": "lxIgWzpLu3s", "modulo-m7": "WV3is7NeJns", "modulo-m8": "OEJLYbp71fM", "modulo-m9": "JWGRUaBVgmA", "modulo-m10": "iwNvPCeHUCQ", "modulo-m11": "7tfFAhO5bgk", "modulo-capacidade": "sYzRH13kboc", "modulo-m12": "tUatASHPFcc", "modulo-m13": "7KOrGyxp-eY", "modulo-analise-negocio": "Th5saQXJglQ", "modulo-cenarios": "1sn1wOlWEmU", "modulo-fluxo-caixa": "FN2_QZv26ZQ", "modulo-apresentacao": "OYC5b4M1eX4"};
 const SEQUENCIA_ALUNO = [
   ...MODULOS.filter((m) => m.n <= 11).map((m) => ({
     id: `modulo-${m.id}`,
@@ -2183,28 +2186,28 @@ const SEQUENCIA_ALUNO = [
 ];
 
 const TUTORIAIS = [
-  { id: "prof-config-1-criar-turma", categoria: "professor", titulo: "1. Criar a turma", descricao: "Configuração inicial: como cadastrar a turma e obter o código de acesso.", youtubeId: null, arquivo: "tutoriais/prof-config-1-criar-turma.mp4" },
-  { id: "prof-config-2-importar-lista", categoria: "professor", titulo: "2. Importar a lista oficial de alunos", descricao: "Como gerar o PDF no Professor Online (Escola → Estudantes da Turma → Ctrl + P) e importar a lista.", youtubeId: null, arquivo: "tutoriais/prof-config-2-importar-lista.mp4" },
-  { id: "prof-config-3-conferir-integrantes", categoria: "professor", titulo: "3. Conferir os integrantes por empresa", descricao: "Como conferir quem está em cada empresa e corrigir alunos fora do lugar.", youtubeId: null, arquivo: "tutoriais/prof-config-3-conferir-integrantes.mp4" },
-  { id: "prof-config-4-cronograma", categoria: "professor", titulo: "4. Definir o cronograma e os prazos", descricao: "Como escolher a modalidade (Pós-médio semestral ou EMIEP anual), informar as datas de início e calcular as etapas e os prazos de entrega", youtubeId: null, arquivo: "tutoriais/prof-config-4-cronograma.mp4" },
-  { id: "prof-config-5-itens-referencias", categoria: "professor", titulo: "5. Revisar itens e referências por segmento", descricao: "Etapa opcional: itens esperados e limites de referência de cada segmento.", youtubeId: null, arquivo: "tutoriais/prof-config-5-itens-referencias.mp4" },
-  { id: "prof-config-6-codigo-turma", categoria: "professor", titulo: "6. Passar o código da turma aos alunos", descricao: "Como copiar o código da turma (ou de várias turmas, no painel Minhas turmas) e orientar o primeiro acesso.", youtubeId: null, arquivo: "tutoriais/prof-config-6-codigo-turma.mp4" },
-  { id: "prof-hoje-correcoes", categoria: "professor", titulo: "Hoje e correções", descricao: "Como ver o que as equipes enviaram, abrir o módulo, devolver para ajustes ou aprovar.", youtubeId: null, arquivo: "tutoriais/prof-hoje-correcoes.mp4" },
-  { id: "prof-notas-automaticas", categoria: "professor", titulo: "Notas automáticas", descricao: "A regra das notas (10 por módulo, −0,25 por devolução após o prazo e fora do ajuste geral, −2,0 por atraso), a prévia e como aplicar.", youtubeId: null, arquivo: "tutoriais/prof-notas-automaticas.mp4" },
-  { id: "prof-ajuste-geral", categoria: "professor", titulo: "Ajuste geral", descricao: "Como bloquear equipes, gerar a proposta de ajuste, aplicar com registro e liberar de novo.", youtubeId: null, arquivo: "tutoriais/prof-ajuste-geral.mp4" },
-  { id: "prof-capacidade", categoria: "professor", titulo: "Capacidade", descricao: "Como usar o simulador de capacidade e a visão da turma, e avisar as equipes que ainda não preencheram.", youtubeId: null, arquivo: "tutoriais/prof-capacidade.mp4" },
-  { id: "prof-encerrar-projeto", categoria: "professor", titulo: "Encerrar projeto", descricao: "Como conferir os documentos e encerrar ou reabrir o projeto das empresas.", youtubeId: null, arquivo: "tutoriais/prof-encerrar-projeto.mp4" },
-  { id: "prof-backup-ano-letivo", categoria: "professor", titulo: "Backup e ano letivo", descricao: "Como gerar o Backup geral, baixar o backup da turma, encerrar o ano letivo e restaurar.", youtubeId: null, arquivo: "tutoriais/prof-backup-ano-letivo.mp4" },
-  { id: "prof-aprovacoes", categoria: "professor", titulo: "Painel de Aprovações", descricao: "Como revisar cadastros, corrigir papel ou excluir por engano.", youtubeId: null, arquivo: "tutoriais/prof-aprovacoes.mp4" },
-  { id: "prof-relatorios", categoria: "professor", titulo: "Relatórios da turma", descricao: "Como acompanhar pendências e o progresso de cada equipe.", youtubeId: null, arquivo: "tutoriais/prof-relatorios.mp4" },
-  { id: "prof-suporte", categoria: "professor", titulo: "Central de Suporte", descricao: "Como abrir e responder chamados do sistema e pedagógicos.", youtubeId: null, arquivo: "tutoriais/prof-suporte.mp4" },
-  { id: "aluno-entrar", categoria: "aluno", titulo: "Como entrar na plataforma", descricao: "Login com conta Google e acesso pela própria matrícula.", youtubeId: null, arquivo: "tutoriais/aluno-entrar.mp4" },
-  { id: "aluno-suporte", categoria: "aluno", titulo: "Como usar o Suporte", descricao: "Como falar com o(a) professor(a) ou reportar um problema do sistema.", youtubeId: null, arquivo: "tutoriais/aluno-suporte.mp4" },
+  { id: "prof-config-1-criar-turma", categoria: "professor", titulo: "1. Criar a turma", descricao: "Configuração inicial: como cadastrar a turma e obter o código de acesso.", youtubeId: "vnjidw5TPjA", arquivo: "tutoriais/prof-config-1-criar-turma.mp4" },
+  { id: "prof-config-2-importar-lista", categoria: "professor", titulo: "2. Importar a lista oficial de alunos", descricao: "Como gerar o PDF no Professor Online (Escola → Estudantes da Turma → Ctrl + P) e importar a lista.", youtubeId: "9qcr0-XcOCc", arquivo: "tutoriais/prof-config-2-importar-lista.mp4" },
+  { id: "prof-config-3-conferir-integrantes", categoria: "professor", titulo: "3. Conferir os integrantes por empresa", descricao: "Como conferir quem está em cada empresa e corrigir alunos fora do lugar.", youtubeId: "3lLqzkylA9s", arquivo: "tutoriais/prof-config-3-conferir-integrantes.mp4" },
+  { id: "prof-config-4-cronograma", categoria: "professor", titulo: "4. Definir o cronograma e os prazos", descricao: "Como escolher a modalidade (Pós-médio semestral ou EMIEP anual), informar as datas de início e calcular as etapas e os prazos de entrega", youtubeId: "CUkyss_8Mp0", arquivo: "tutoriais/prof-config-4-cronograma.mp4" },
+  { id: "prof-config-5-itens-referencias", categoria: "professor", titulo: "5. Revisar itens e referências por segmento", descricao: "Etapa opcional: itens esperados e limites de referência de cada segmento.", youtubeId: "czC2UvVhrCY", arquivo: "tutoriais/prof-config-5-itens-referencias.mp4" },
+  { id: "prof-config-6-codigo-turma", categoria: "professor", titulo: "6. Passar o código da turma aos alunos", descricao: "Como copiar o código da turma (ou de várias turmas, no painel Minhas turmas) e orientar o primeiro acesso.", youtubeId: "Io0g--ISO7I", arquivo: "tutoriais/prof-config-6-codigo-turma.mp4" },
+  { id: "prof-hoje-correcoes", categoria: "professor", titulo: "Hoje e correções", descricao: "Como ver o que as equipes enviaram, abrir o módulo, devolver para ajustes ou aprovar.", youtubeId: "PUXGkXqpfp0", arquivo: "tutoriais/prof-hoje-correcoes.mp4" },
+  { id: "prof-notas-automaticas", categoria: "professor", titulo: "Notas automáticas", descricao: "A regra das notas (10 por módulo, −0,25 por devolução após o prazo e fora do ajuste geral, −2,0 por atraso), a prévia e como aplicar.", youtubeId: "cPYG2Y-oyPs", arquivo: "tutoriais/prof-notas-automaticas.mp4" },
+  { id: "prof-ajuste-geral", categoria: "professor", titulo: "Ajuste geral", descricao: "Como bloquear equipes, gerar a proposta de ajuste, aplicar com registro e liberar de novo.", youtubeId: "mGE_YhCCMKg", arquivo: "tutoriais/prof-ajuste-geral.mp4" },
+  { id: "prof-capacidade", categoria: "professor", titulo: "Capacidade", descricao: "Como usar o simulador de capacidade e a visão da turma, e avisar as equipes que ainda não preencheram.", youtubeId: "tWE1kIJ2xRY", arquivo: "tutoriais/prof-capacidade.mp4" },
+  { id: "prof-encerrar-projeto", categoria: "professor", titulo: "Encerrar projeto", descricao: "Como conferir os documentos e encerrar ou reabrir o projeto das empresas.", youtubeId: "3tW-u462CL0", arquivo: "tutoriais/prof-encerrar-projeto.mp4" },
+  { id: "prof-backup-ano-letivo", categoria: "professor", titulo: "Backup e ano letivo", descricao: "Como gerar o Backup geral, baixar o backup da turma, encerrar o ano letivo e restaurar.", youtubeId: "xvqhacydlmA", arquivo: "tutoriais/prof-backup-ano-letivo.mp4" },
+  { id: "prof-aprovacoes", categoria: "professor", titulo: "Painel de Aprovações", descricao: "Como revisar cadastros, corrigir papel ou excluir por engano.", youtubeId: "3hgRYEtaL0w", arquivo: "tutoriais/prof-aprovacoes.mp4" },
+  { id: "prof-relatorios", categoria: "professor", titulo: "Relatórios da turma", descricao: "Como acompanhar pendências e o progresso de cada equipe.", youtubeId: "EXOLeqI_bzY", arquivo: "tutoriais/prof-relatorios.mp4" },
+  { id: "prof-suporte", categoria: "professor", titulo: "Central de Suporte", descricao: "Como abrir e responder chamados do sistema e pedagógicos.", youtubeId: "_4NpHoWA6X0", arquivo: "tutoriais/prof-suporte.mp4" },
+  { id: "aluno-entrar", categoria: "aluno", titulo: "Como entrar na plataforma", descricao: "Login com conta Google e acesso pela própria matrícula.", youtubeId: "2V4jq18Xay4", arquivo: "tutoriais/aluno-entrar.mp4" },
+  { id: "aluno-suporte", categoria: "aluno", titulo: "Como usar o Suporte", descricao: "Como falar com o(a) professor(a) ou reportar um problema do sistema.", youtubeId: "pYKKG6HwghQ", arquivo: "tutoriais/aluno-suporte.mp4" },
   // Sequência na ordem do menu do aluno (aparece em "Passo a passo").
   ...SEQUENCIA_ALUNO.map((t) => ({
     ...t,
     categoria: "aluno",
-    youtubeId: null,
+    youtubeId: TUTORIAIS_YOUTUBE_ALUNO[t.id] || null,
     arquivo: TUTORIAIS_COM_VIDEO.includes(t.id) ? `tutoriais/${t.id}.mp4` : null,
   })),
 ];
@@ -2212,7 +2215,9 @@ const TUTORIAIS = [
 function TutorialCard({ t }) {
   const [aberto, setAberto] = useState(false);
   const temVideo = !!t.youtubeId;
-  if (t.arquivo) {
+  // Com youtubeId preenchido, o vídeo vem do YouTube; o .mp4 da pasta
+  // public/tutoriais fica só como reserva.
+  if (t.arquivo && !temVideo) {
     const src = `${import.meta.env.BASE_URL}${t.arquivo}`;
     return (
       <Card className="p-0 overflow-hidden">

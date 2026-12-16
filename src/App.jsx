@@ -1372,7 +1372,7 @@ const OPERACIONAL_SECOES = [
     "Repositório: github.com/profjorgerg-gif/Plataforma-Plano-Financeiro-CEDUP-Hermann-Hering",
     "Site publicado: ppfn.com.br (domínio próprio, desde 31/08/2026; o link antigo profjorgerg-gif.github.io/Plataforma-Plano-Financeiro-CEDUP-Hermann-Hering/ continua funcionando, redirecionando automaticamente para o novo)",
     "Projeto Firebase: plataforma-plano-financeiro (Firestore + Authentication, southamerica-east1)",
-    "Canal de tutoriais no YouTube: youtube.com/@PPFPlataformaPlanoFinanceiro",
+    "Canal de tutoriais no YouTube: Prof Jorge Cardoso — youtube.com/channel/UCCT00wSaUQvevwUbsRK0H9g (vídeos não listados, nas playlists Plataforma do Plano Financeiro, PPF – Para o aluno e PPF – Para o professor)",
     "Metodologia de referência: elaboração de plano de negócios, por módulos financeiros sequenciais.",
   ]},
 ];

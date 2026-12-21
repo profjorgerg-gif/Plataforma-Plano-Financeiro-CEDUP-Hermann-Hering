@@ -1,4 +1,4 @@
-// build: 20261215_20h10 Fila de correcao em lote (triagem, aprovar sem pontos, devolver selecionados, proxima)
+// build: 20261221_06h30 Cadastro de professores pela Coordenacao (nome e matricula, primeiro acesso por matricula, desvincular)
 import React, { useState, useEffect, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1847,6 +1847,7 @@ const VERSOES = [
     "Gestão › Backup agora é \"Backup e ano letivo\", em 3 cartões: (1) Baixar o backup completo da turma; (2) Encerrar o ano letivo e zerar: só libera com o backup baixado nesta sessão e todas as empresas encerradas; antes de apagar, grava o resumo do ano (nota ponderada, payback, resultado e parecer por empresa) em Gestão → Histórico de anos letivos, e se a gravação falhar nada é apagado; (3) Restaurar um backup, que agora mostra o conteúdo do arquivo antes de substituir. O antigo \"Excluir turma\" do Backup foi substituído pelo cartão 2; em Turmas, excluir também exige o backup baixado nesta sessão. Os dados das equipes não mudam.",
     "Menu do aluno simplificado (fase 1): a Capacidade de produção/atendimento passa a ser o Módulo 12, junto dos módulos de lançamento (os módulos 1 a 11 não mudaram de número nem de dados). Saem do menu do aluno: Guia da semana, Novidades, Minha trajetória, Ajustes do professor, Adequação ao mercado e a seção \"Apoio ao planejamento\". Os avisos de ajuste continuam na aba Feedback da equipe e nada foi apagado do banco de dados nem do ambiente do professor. A Capacidade continua sem envio, nota ou prazo por enquanto.",
     "Menu do aluno (fase 2): cada módulo (1 a 12), a Análise do Negócio, a Análise de Cenários e o Fluxo de Caixa ganharam o painel recolhível \"Como fazer\" com o vídeo da própria etapa, sem sair da tela; os vídeos \"Como entrar\" e \"Como apresentar os resultados\" estão no Início e o do Suporte dentro do Suporte. Com isso o item \"Tutoriais\" saiu do menu do aluno (o professor continua vendo todos em Tutoriais). Os botões Anterior/Próximo passam do Módulo 11 ao Módulo 12 (Capacidade) e dele à Análise da DRE. Dados e notas não mudaram.",
+    "Acesso do professor › a Coordenação agora cadastra os professores pelo nome e pela matrícula (nova aba \"Professores\" no painel da Coordenação, um a um ou colando uma lista; o e-mail Google esperado é opcional). No primeiro acesso, o professor entra com o Google, escolhe Professor(a) e informa a matrícula: se estiver na lista e livre, a conta fica vinculada, com o nome oficial do cadastro. Quem não está na lista aguarda a aprovação de um Usuário Mestre (antes, qualquer conta Google entrava como professor direto); o código de Mestre continua entrando direto. Professores que já usavam o sistema não precisam fazer nada. A Coordenação pode desvincular uma conta (a conta antiga volta a aguardar aprovação) e o Usuário Mestre vê a lista em Aprovações. Notas, turmas, alunos e dados das equipes não mudam.",
     "Hoje e correções › Para corrigir virou fila de correção em lote: cada envio ganha a triagem do sistema (sem pontos, com pontos, crítico ou análise manual), com os mesmos pontos da Orientação. Botão \"Aprovar os N sem pontos…\" (com prévia; o sistema confere de novo na hora de gravar e libera o módulo seguinte, como na correção individual) e \"Devolver selecionados…\" com a orientação do sistema pronta e editável por empresa, aplicando a regra de nota por prazo. Novos filtros por triagem e ordenação (mais antigo, mais recente, críticos primeiro), botão \"Próxima\" ao corrigir para seguir a fila sem voltar à lista, e registro dos lotes. O sistema nunca aprova sozinho; Capacidade e pedidos de reabertura continuam manuais; nenhum lançamento da equipe é alterado. Faça o Backup geral antes de aplicar lotes.",
     "Parâmetros por segmento › fase 2 das abas por etapa: nova aba \"5 · Cenários e fluxo de caixa\" (arranque dos 3 primeiros meses, TMA sugerida e cenários sugeridos do segmento) e, na aba 3, os custos fixos de referência (contador, sistema, seguro, manutenção) e a vida útil de referência por categoria de bem; na aba 2, funções típicas com faixa de salário (Módulo 9). Para a equipe: botão \"Sugerir cenários do segmento\" na Análise de Cenários, dica da TMA sugerida no Fluxo de caixa e dica da vida útil de referência no Módulo 10 — sempre só como referência, sem alterar os valores da equipe. Salário fora da faixa vira ponto de atenção informativo. As referências do segmento (como o ticket médio típico) passam a chegar também às telas da equipe. Os valores já salvos continuam valendo.",
     "Configuração inicial › Parâmetros por segmento agora tem abas por etapa do projeto: 1 Investimento inicial (Módulos 1 a 4) e 2 Receitas e custos (Módulos 5 a 9) são novas; \"Itens esperados\" virou a aba 3 (Custos fixos) e \"Referências\" a aba 4 (Resultado e viabilidade), com os mesmos dados. Em cada segmento você edita os itens que o botão \"Sugerir itens\" oferece nos Módulos 1, 3 e 5 e define faixas de valor típico (mín. e máx., em branco por padrão, com exemplos em cinza). Valor lançado fora da faixa preenchida vira um ponto de atenção amarelo apenas informativo na Orientação. Os prazos de giro, capital próprio mínimo, margem, CMV mínimo, taxa de cartão, mão de obra mínima e pró-labore passaram das Referências para as abas 1 e 2 (valores já salvos continuam valendo). Nenhum dado de equipe é alterado.",
@@ -2866,6 +2867,129 @@ async function listarUsuarios() {
     lista.forEach((u) => { if (!porUid.has(u.uid)) porUid.set(u.uid, u); });
   } catch {}
   return [...porUid.values()];
+}
+
+// ============================================================================
+// CADASTRO DE PROFESSORES PELA COORDENAÇÃO (v4.51)
+// A Coordenação cadastra nome + matrícula (e, se quiser, o e-mail Google esperado).
+// No primeiro acesso, o professor entra com o Google, escolhe "Professor(a)" e informa a matrícula:
+// se estiver na lista e livre, a conta Google fica VINCULADA a ela (nome oficial do cadastro, acesso liberado).
+// Quem não está na lista fica "aguardando aprovação" de um Usuário Mestre (fluxo que já existia).
+// Chaves: prof_cadastro_{MATRICULA} (um documento por professor) + professores_cadastro_indice (lista de matrículas).
+// Nada aqui toca dados de alunos, turmas ou módulos.
+// ============================================================================
+const CHAVE_PROF_INDICE = "professores_cadastro_indice";
+const chaveProfCadastro = (m) => `prof_cadastro_${m}`;
+const normalizarMatriculaProf = (m) => String(m ?? "").trim().replace(/\s+/g, "").toUpperCase();
+const emailNormProf = (e) => String(e || "").trim().toLowerCase();
+const matriculaProfValida = (m) => /^[A-Z0-9-]{3,20}$/.test(m) && /\d/.test(m); // precisa ter ao menos um dígito (evita ler uma palavra do nome como matrícula)
+const emailProfValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+async function lerCadastroProf(matricula, estrito = false) {
+  try {
+    const r = await window.storage.get(chaveProfCadastro(matricula), true);
+    return r ? JSON.parse(r.value) : null;
+  } catch (e) { if (estrito) throw e; return null; }
+}
+async function lerIndiceProf() {
+  const r = await window.storage.get(CHAVE_PROF_INDICE, true);
+  const lista = r ? JSON.parse(r.value) : [];
+  return Array.isArray(lista) ? lista : [];
+}
+// null = não conseguiu ler (a tela avisa e não mostra lista vazia como se fosse verdade)
+async function listarCadastroProf() {
+  let indice;
+  try { indice = await lerIndiceProf(); } catch { return null; }
+  const regs = await Promise.all(indice.map((m) => lerCadastroProf(m)));
+  return regs.filter(Boolean).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+}
+
+// Lê um texto colado: uma pessoa por linha, "nome;matrícula" ou "nome;matrícula;e-mail" (também aceita tabulação
+// ou "NOME 12345" com a matrícula no fim). Linhas em branco são ignoradas.
+function lerListaProfessores(texto) {
+  return String(texto || "").split(/\r?\n/).map((l, i) => ({ l: l.trim(), linha: i + 1 })).filter((x) => x.l).map(({ l, linha }) => {
+    let partes = l.split(/[;\t]/).map((p) => p.trim()).filter((p) => p !== "");
+    if (partes.length === 1) {
+      const m = l.match(/^(.+?)\s+([A-Za-z0-9-]{3,20})$/);
+      if (m && /\d/.test(m[2])) partes = [m[1].trim(), m[2]];   // "NOME 12345": só vale se o último termo tiver dígito
+    }
+    const email = partes.find((p, i) => i >= 2 && p.includes("@")) || "";
+    return { linha, nome: partes[0] || "", matricula: partes[1] || "", email };
+  });
+}
+
+async function cadastrarProfessores(itens, autor) {
+  const novos = [], repetidos = [], invalidos = [];
+  for (const it of itens) {
+    const matricula = normalizarMatriculaProf(it.matricula);
+    const nome = String(it.nome || "").trim().replace(/\s+/g, " ");
+    const email = emailNormProf(it.email);
+    if (nome.length < 3) { invalidos.push({ nome, matricula, motivo: "nome muito curto ou ausente" }); continue; }
+    if (!matriculaProfValida(matricula)) { invalidos.push({ nome, matricula, motivo: "matrícula inválida (3 a 20 letras, números ou hífen)" }); continue; }
+    if (email && !emailProfValido(email)) { invalidos.push({ nome, matricula, motivo: "e-mail inválido" }); continue; }
+    if (novos.some((n) => n.matricula === matricula) || await lerCadastroProf(matricula, true)) { repetidos.push({ nome, matricula }); continue; }
+    const agora = Date.now();
+    const reg = {
+      matricula, nome, emailEsperado: email || null, uid: null, email: null, vinculadoEm: null,
+      cadastradoPor: { uid: autor?.uid || null, nome: autor?.nome || "" }, cadastradoEm: agora,
+      historico: [{ ev: "cadastrado", por: autor?.nome || "", em: agora }],
+    };
+    await window.storage.set(chaveProfCadastro(matricula), JSON.stringify(reg), true);
+    novos.push(reg);
+  }
+  if (novos.length) {
+    const indice = await lerIndiceProf();
+    const uniao = [...new Set([...indice, ...novos.map((n) => n.matricula)])];
+    await window.storage.set(CHAVE_PROF_INDICE, JSON.stringify(uniao), true);
+  }
+  return { novos, repetidos, invalidos };
+}
+
+// Primeiro acesso do professor: vincula a conta Google (perfil.uid) à matrícula cadastrada pela Coordenação.
+// Devolve { ok:true, perfil } (já aprovado, com o nome oficial) ou { ok:false, erro }.
+async function vincularProfessorPorMatricula(perfil, digitada) {
+  const m = normalizarMatriculaProf(digitada);
+  if (!m) return { ok: false, erro: "Digite a sua matrícula." };
+  const reg = await lerCadastroProf(m, true);
+  if (!reg) return { ok: false, erro: "Matrícula não encontrada na lista de professores. Confira o número ou fale com a Coordenação." };
+  if (reg.uid && reg.uid !== perfil.uid) return { ok: false, erro: "Esta matrícula já está vinculada a outra conta Google. Peça à Coordenação para desvincular." };
+  if (reg.emailEsperado && emailNormProf(perfil.email) !== reg.emailEsperado) return { ok: false, erro: "Esta matrícula está reservada para outra conta Google. Entre com a conta informada à Coordenação." };
+  if (reg.uid !== perfil.uid) {
+    const agora = Date.now();
+    const novo = { ...reg, uid: perfil.uid, email: perfil.email || null, vinculadoEm: agora, historico: [...(reg.historico || []), { ev: "vinculado", por: perfil.email || perfil.nome || "", em: agora }] };
+    await window.storage.set(chaveProfCadastro(m), JSON.stringify(novo), true);
+    const conferido = await lerCadastroProf(m, true);
+    if (!conferido || conferido.uid !== perfil.uid) return { ok: false, erro: "Não foi possível concluir agora (outra conta vinculou ao mesmo tempo). Tente de novo." };
+  }
+  const atualizado = { ...perfil, papel: "professor", status: "aprovado", nome: reg.nome, matriculaProf: m };
+  await salvarUsuario(atualizado);
+  return { ok: true, perfil: atualizado };
+}
+
+// Desvincula: libera a matrícula para outra conta Google e SUSPENDE a conta antiga (volta a "aguardando aprovação"),
+// para que só a conta nova tenha acesso. Nenhum dado de turma ou aluno é alterado.
+async function desvincularProfessor(matricula, autor) {
+  const reg = await lerCadastroProf(matricula, true);
+  if (!reg) return null;
+  const uidAntigo = reg.uid;
+  const agora = Date.now();
+  const novo = { ...reg, uid: null, email: null, vinculadoEm: null, historico: [...(reg.historico || []), { ev: "desvinculado", por: autor?.nome || "", em: agora, contaAnterior: reg.email || null }] };
+  await window.storage.set(chaveProfCadastro(matricula), JSON.stringify(novo), true);
+  if (uidAntigo) {
+    const u = await buscarUsuario(uidAntigo);
+    if (u && u.matriculaProf === matricula) await salvarUsuario({ ...u, status: "pendente", matriculaProf: null });
+  }
+  return novo;
+}
+
+// Remove da lista (só de quem ainda NÃO vinculou).
+async function removerCadastroProf(matricula) {
+  const reg = await lerCadastroProf(matricula, true);
+  if (!reg || reg.uid) return false;
+  await window.storage.delete(chaveProfCadastro(matricula), true);
+  const indice = await lerIndiceProf();
+  await window.storage.set(CHAVE_PROF_INDICE, JSON.stringify(indice.filter((m) => m !== matricula)), true);
+  return true;
 }
 
 // ============================================================================
@@ -22462,6 +22586,7 @@ const ABAS_COORD = [
   { id: "registro", label: "Registro do processo" },
   { id: "diretriz", label: "Diretriz da semana" },
   { id: "relatorios", label: "Relatórios" },
+  { id: "professores", label: "Professores" },
 ];
 
 // Lista as empresas das turmas liberadas e abre a área da empresa SOMENTE LEITURA.
@@ -22563,6 +22688,115 @@ function CoordEmpresasView({ turmas, onAbrir }) {
   );
 }
 
+// Cadastro de professores (Coordenação). Com somenteVer, o Usuário Mestre só enxerga a lista.
+function ProfessoresCadastroView({ user, somenteVer }) {
+  const [lista, setLista] = useState(null);
+  const [erroLista, setErroLista] = useState(false);
+  const [nome, setNome] = useState(""); const [matricula, setMatricula] = useState(""); const [email, setEmail] = useState("");
+  const [colar, setColar] = useState(""); const [previa, setPrevia] = useState(null);
+  const [msg, setMsg] = useState(""); const [erro, setErro] = useState(""); const [ocupado, setOcupado] = useState(false);
+
+  const recarregar = async () => { const r = await listarCadastroProf(); if (r === null) setErroLista(true); else { setErroLista(false); setLista(r); } };
+  useEffect(() => { recarregar(); }, []);
+
+  const executar = async (fn) => {
+    setErro(""); setMsg(""); setOcupado(true);
+    try { await fn(); } catch { setErro("Não foi possível concluir agora (conexão ou limite do banco). Nada foi perdido; tente de novo."); }
+    setOcupado(false);
+  };
+  const resumo = (r) => {
+    const partes = [];
+    if (r.novos.length) partes.push(`${r.novos.length} cadastrado(s)`);
+    if (r.repetidos.length) partes.push(`${r.repetidos.length} já estava(m) na lista`);
+    if (r.invalidos.length) partes.push(`${r.invalidos.length} com problema: ${r.invalidos.map((i) => `${i.nome || "(sem nome)"} — ${i.motivo}`).join("; ")}`);
+    return partes.join(" · ") || "Nada para cadastrar.";
+  };
+  const adicionar = () => executar(async () => {
+    const r = await cadastrarProfessores([{ nome, matricula, email }], user);
+    setMsg(resumo(r));
+    if (r.novos.length) { setNome(""); setMatricula(""); setEmail(""); }
+    await recarregar();
+  });
+  const revisar = () => { const itens = lerListaProfessores(colar); setPrevia(itens); setMsg(""); setErro(""); };
+  const confirmarLista = () => executar(async () => {
+    const r = await cadastrarProfessores(previa, user);
+    setMsg(resumo(r)); setPrevia(null); setColar("");
+    await recarregar();
+  });
+  const desvincular = (r) => {
+    if (!window.confirm(`Desvincular a conta Google de "${r.nome}" (${r.email || "—"})?\n\nA matrícula fica livre para uma nova conta e a conta atual perde o acesso (volta a "aguardando aprovação"). Nenhum dado de turma ou aluno é alterado.`)) return;
+    executar(async () => { await desvincularProfessor(r.matricula, user); setMsg(`Matrícula ${r.matricula} desvinculada.`); await recarregar(); });
+  };
+  const remover = (r) => {
+    if (!window.confirm(`Remover "${r.nome}" (${r.matricula}) da lista de professores?`)) return;
+    executar(async () => { await removerCadastroProf(r.matricula); setMsg(`${r.nome} removido(a) da lista.`); await recarregar(); });
+  };
+
+  const total = lista?.length || 0, vinculados = (lista || []).filter((r) => r.uid).length;
+  return (
+    <div>
+      <SectionTitle icon={UserCog} sub={somenteVer ? "Lista cadastrada pela Coordenação (somente consulta; alterações são feitas pela Coordenação)." : "Cadastre nome e matrícula de cada professor. No primeiro acesso, o professor entra com o Google, escolhe Professor(a) e informa a matrícula para vincular a conta."}>Professores</SectionTitle>
+      {!somenteVer && <p className="text-[11px] text-sky-300 mb-4">Esta é a única área em que a Coordenação grava dados. As demais continuam somente leitura.</p>}
+
+      {!somenteVer && (
+        <Card className="p-4 mb-5">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <Field label="Nome completo"><TxtInput value={nome} onChange={setNome} placeholder="Nome do professor(a)" /></Field>
+            <Field label="Matrícula"><TxtInput value={matricula} onChange={setMatricula} placeholder="Matrícula" /></Field>
+            <Field label="E-mail Google (opcional)" hint="Se informar, só essa conta Google poderá vincular a matrícula."><TxtInput value={email} onChange={setEmail} placeholder="nome@gmail.com" /></Field>
+          </div>
+          <button onClick={adicionar} disabled={ocupado || !nome.trim() || !matricula.trim()} className="bg-amber-500 text-slate-900 font-bold text-sm px-4 py-2 rounded-md hover:bg-amber-400 disabled:opacity-40 flex items-center gap-2"><UserPlus size={15} /> Cadastrar professor(a)</button>
+
+          <details className="mt-4">
+            <summary className="text-sm text-sky-400 cursor-pointer font-semibold">Colar uma lista de professores</summary>
+            <p className="text-[11px] text-slate-500 mt-2 mb-2">Uma pessoa por linha: <span className="font-mono">nome;matrícula</span> ou <span className="font-mono">nome;matrícula;e-mail</span> (também vale copiar de uma planilha). Você confere antes de cadastrar.</p>
+            <textarea value={colar} onChange={(e) => { setColar(e.target.value); setPrevia(null); }} rows={5} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm font-mono text-slate-100" placeholder={"PROFESSOR EXEMPLO UM;99000001\nPROFESSORA EXEMPLO DOIS;99000002;exemplo@gmail.com"} />
+            <button onClick={revisar} disabled={!colar.trim()} className="mt-2 border border-slate-600 text-slate-100 text-sm px-4 py-2 rounded-md hover:bg-slate-800 disabled:opacity-40">Revisar lista</button>
+            {previa && (
+              <div className="mt-3 border border-slate-700 rounded-md p-3 bg-slate-900">
+                <div className="text-sm text-slate-200 mb-2">{previa.length} linha(s) lida(s). Confira:</div>
+                <ul className="text-xs space-y-1 max-h-48 overflow-y-auto mb-3">
+                  {previa.map((p, i) => <li key={i} className="text-slate-300"><span className="text-slate-500">{p.linha}.</span> {p.nome || "(sem nome)"} — <span className="font-mono">{p.matricula || "(sem matrícula)"}</span>{p.email ? <span className="text-slate-500"> · {p.email}</span> : null}</li>)}
+                </ul>
+                <button onClick={confirmarLista} disabled={ocupado || previa.length === 0} className="bg-amber-500 text-slate-900 font-bold text-sm px-4 py-2 rounded-md hover:bg-amber-400 disabled:opacity-40">Cadastrar {previa.length} professor(es)</button>
+                <span className="text-[11px] text-slate-500 ml-3">Linhas com problema e matrículas repetidas são apontadas no resultado, sem apagar nada.</span>
+              </div>
+            )}
+          </details>
+          {msg && <p className="text-sm text-emerald-400 mt-3">{msg}</p>}
+          {erro && <p className="text-sm text-rose-400 mt-3">{erro}</p>}
+        </Card>
+      )}
+
+      {erroLista ? (
+        <Card className="p-6 text-center text-slate-400 text-sm">Não foi possível ler a lista agora. <button onClick={recarregar} className="text-amber-400 underline">Tentar de novo</button></Card>
+      ) : lista === null ? <Card className="p-6 text-center text-slate-500 text-sm">Carregando…</Card> : (
+        <>
+          <div className="text-xs text-slate-400 mb-2">{total} cadastrado(s) · {vinculados} com conta vinculada · {total - vinculados} aguardando o primeiro acesso</div>
+          {total === 0 ? <Card className="p-6 text-center text-slate-500 text-sm">Nenhum professor cadastrado ainda.</Card> : (
+            <Card className="p-0 overflow-hidden"><div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[620px]">
+                <thead><tr className="text-left text-xs text-slate-500 border-b border-slate-700"><th className="p-3">Nome</th><th className="p-3">Matrícula</th><th className="p-3">Situação</th>{!somenteVer && <th className="p-3 w-40"></th>}</tr></thead>
+                <tbody>{lista.map((r) => (
+                  <tr key={r.matricula} className="border-b border-slate-800 align-top">
+                    <td className="p-3 text-slate-100">{r.nome}{r.emailEsperado && !r.uid ? <div className="text-[11px] text-slate-500">reservada para {r.emailEsperado}</div> : null}</td>
+                    <td className="p-3 font-mono text-slate-300">{r.matricula}</td>
+                    <td className="p-3">{r.uid
+                      ? <div><span className="text-[11px] font-bold text-emerald-300 border border-emerald-700 rounded-full px-2 py-0.5">Vinculado</span><div className="text-[11px] text-slate-500 mt-1">{r.email} · {fmtData(r.vinculadoEm)}</div></div>
+                      : <span className="text-[11px] font-bold text-amber-300 border border-amber-700 rounded-full px-2 py-0.5">Aguardando 1º acesso</span>}</td>
+                    {!somenteVer && <td className="p-3 text-right">{r.uid
+                      ? <button onClick={() => desvincular(r)} disabled={ocupado} className="text-xs text-amber-400 hover:text-amber-300 underline disabled:opacity-40">Desvincular conta</button>
+                      : <button onClick={() => remover(r)} disabled={ocupado} className="text-slate-500 hover:text-rose-400 disabled:opacity-40" title="Remover da lista"><Trash2 size={14} /></button>}</td>}
+                  </tr>))}</tbody>
+              </table>
+            </div></Card>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function CoordenacaoDashboard({ user, onSair }) {
   const [perfilAtual, setPerfilAtual] = useState(null); // relê (só leitura) o cadastro: turmas liberadas podem ter mudado
   useEffect(() => {
@@ -22609,7 +22843,7 @@ function CoordenacaoDashboard({ user, onSair }) {
           </nav>
           <div className="flex items-center gap-3 text-xs text-slate-400">
             <span className="hidden sm:inline">{user.nome}</span>
-            <span className="text-[10px] font-bold text-sky-300 border border-sky-700 rounded-full px-2 py-0.5">SOMENTE LEITURA</span>
+            <span title="A Coordenação só consulta. A única área em que grava dados é a aba Professores (cadastro de nome e matrícula)." className="text-[10px] font-bold text-sky-300 border border-sky-700 rounded-full px-2 py-0.5">LEITURA (exceto Professores)</span>
             <button onClick={onSair} className="border border-slate-600 rounded px-2.5 py-1 text-slate-100 hover:bg-slate-800">Sair</button>
           </div>
         </div>
@@ -22617,6 +22851,8 @@ function CoordenacaoDashboard({ user, onSair }) {
       <main className="max-w-6xl mx-auto px-4 py-6">
         {perfilAtual === false || perfilAtual.status !== "aprovado" ? (
           <Card className="p-8 text-center text-slate-400">Seu acesso de Coordenação não está ativo no momento. Procure o Usuário Mestre.</Card>
+        ) : aba === "professores" ? (
+          <ProfessoresCadastroView user={user} />
         ) : turmas.length === 0 ? (
           <Card className="p-8 text-center text-slate-400">Nenhuma turma foi liberada para você ainda. Peça ao Usuário Mestre para liberar as turmas que deseja acompanhar.</Card>
         ) : (
@@ -22693,6 +22929,8 @@ function GestaoAprovacoesView({ usuarioAtualUid }) {
           <LinhaUsuarioPendente key={u.uid} usuario={u} onAprovar={aprovar} onRejeitar={rejeitar} onMudarPapel={mudarPapel} onExcluir={excluir} />
         ))}
       </div>
+
+      <div className="mb-8"><ProfessoresCadastroView somenteVer /></div>
 
       <h3 className="text-sm font-bold text-slate-200 mb-2">Usuários aprovados ({aprovados.length})</h3>
       <Card className="p-0 overflow-hidden">
@@ -23240,6 +23478,36 @@ function AlunoRoteador({ perfil, onSair, onVirarProfessor }) {
   return <AlunoWorkspaceCarregado userSessao={userSessao} turmaId={efetivo.turmaId} equipeId={efetivo.equipeId} onSair={onSair} onTrocarEmpresa={trocarDeEmpresa} professorUid={efetivo.professorUid} professorNome={efetivo.professorNome} turmaNome={efetivo.turmaNome} ultimaVersaoVista={efetivo.ultimaVersaoVista} onVerNovidades={() => atualizarPerfil({ ultimaVersaoVista: APP_VERSION })} />;
 }
 
+// Primeiro acesso do professor: confirma a matrícula cadastrada pela Coordenação (v4.51).
+function TelaPrimeiroAcessoProfessor({ perfil, onVinculado, onSemMatricula, onSair }) {
+  const [valor, setValor] = useState(""); const [erro, setErro] = useState(""); const [verificando, setVerificando] = useState(false);
+  const confirmar = async () => {
+    setErro(""); setVerificando(true);
+    try {
+      const r = await vincularProfessorPorMatricula(perfil, valor);
+      if (r.ok) { await onVinculado(r.perfil); return; }
+      setErro(r.erro);
+    } catch { setErro("Não foi possível concluir agora. Tente novamente."); }
+    setVerificando(false);
+  };
+  return (
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+      <Card className="p-8 max-w-md w-full">
+        <SectionTitle icon={UserCog} sub={`Olá, ${perfil.nome}! A Coordenação cadastra os professores pelo nome e pela matrícula. Informe a sua para vincular esta conta Google ao sistema.`}>Confirme sua matrícula</SectionTitle>
+        <Field label="Matrícula de professor(a)">
+          <div className="flex gap-2">
+            <TxtInput value={valor} onChange={setValor} placeholder="Digite sua matrícula" />
+            <button onClick={confirmar} disabled={verificando || !valor.trim()} className="bg-amber-500 text-slate-900 px-4 rounded-md text-sm font-bold hover:bg-amber-400 disabled:opacity-40">{verificando ? "…" : "Confirmar"}</button>
+          </div>
+        </Field>
+        {erro && <p className="text-sm text-rose-400 mb-2">{erro}</p>}
+        <button onClick={onSemMatricula} className="text-xs text-amber-500 hover:text-amber-400 block mb-4">Não tenho matrícula cadastrada — aguardar aprovação de um Usuário Mestre</button>
+        <button onClick={onSair} className="text-sm text-slate-400 hover:text-slate-100 flex items-center gap-2"><LogOut size={14} /> Sair</button>
+      </Card>
+    </div>
+  );
+}
+
 function TelaAguardandoAprovacao({ perfil, onSair, rejeitado, onTrocarTurma, onVirarMestre }) {
   const [codigoMestre, setCodigoMestre] = useState("");
   const [erroMestre, setErroMestre] = useState("");
@@ -23364,6 +23632,7 @@ function TelaLogin({ onEscolherPerfil }) {
         {papel === "coordenacao" && <p className="text-[11px] text-sky-300 mt-2">Acesso somente de leitura para acompanhar o processo das empresas. Depende de aprovação do Usuário Mestre, que libera as turmas.</p>}
       </Field>
 
+      {papel === "professor" && <p className="text-[11px] text-sky-300 -mt-2 mb-3">No primeiro acesso você informará a matrícula cadastrada pela Coordenação. Quem não estiver na lista aguarda a aprovação de um Usuário Mestre.</p>}
       {papel === "professor" && (
         <Field label="Código de Mestre (opcional)" hint="Só preencha se você recebeu um código de Usuário Mestre. Deixe em branco para entrar direto como professor(a) comum, sem privilégios de Usuário Mestre.">
           <CampoSenha value={codigoMestre} onChange={setCodigoMestre} placeholder="Deixe em branco se não tiver" />
@@ -23495,6 +23764,7 @@ export default function App() {
   const escolhaRef = useRef({ papel: "aluno", codigoMestre: "", explicita: false });
   const criacaoTentadaRef = useRef(null);
   const [erroCriacao, setErroCriacao] = useState(false);
+  const [professorSemMatricula, setProfessorSemMatricula] = useState(false);
   const ultimoUidComEntradaRegistradaRef = useRef(null);
 
   useEffect(() => {
@@ -23510,6 +23780,7 @@ export default function App() {
     escolhaRef.current = { papel: "aluno", codigoMestre: "", explicita: false };
     criacaoTentadaRef.current = null;
     setErroCriacao(false);
+    setProfessorSemMatricula(false);
   };
 
   const perfilCarregado = useUsuario(firebaseUser?.uid);
@@ -23556,17 +23827,15 @@ export default function App() {
     setCriandoPerfil(true);
     const { papel, codigoMestre } = escolhaRef.current;
     const souMestre = papel === "professor" && codigoMestre !== "" && codigoMestre === CODIGO_MESTRE;
-    // Professor(a) sempre entra aprovado direto — o código de Mestre só dá o
-    // nível extra de Usuário Mestre (quem pode aprovar alunos e gerenciar
-    // usuários), não é mais um portão de aprovação. Só o fluxo do aluno
-    // continua com status "pendente" até aprovação (por PDF importado ou
-    // por um Usuário Mestre).
+    // v4.51: o professor(a) só entra direto com o código de Mestre. Os demais ficam "pendente" e passam pela tela
+    // "Confirme sua matrícula" (cadastrada pela Coordenação) ou aguardam aprovação de um Usuário Mestre.
+    // Aluno(a) e Coordenação continuam "pendente" até aprovação.
     const perfil = {
       uid: firebaseUser.uid,
       nome: firebaseUser.displayName || firebaseUser.email,
       email: firebaseUser.email,
       papel,
-      status: papel === "professor" ? "aprovado" : "pendente",
+      status: papel === "professor" && souMestre ? "aprovado" : "pendente",
       mestre: souMestre,
       ...(papel === "coordenacao" ? { turmasLiberadas: [] } : {}),
       turmaId: null, turmaNome: null, equipeId: null,
@@ -23651,6 +23920,9 @@ export default function App() {
   }
 
   // professor
+  if (perfil.status === "pendente" && !perfil.matriculaProf && !professorSemMatricula) {
+    return <TelaPrimeiroAcessoProfessor perfil={perfil} onSair={efetuarSaidaComLog} onSemMatricula={() => setProfessorSemMatricula(true)} onVinculado={async (atualizado) => { setPerfilRecemCriado(atualizado); }} />;
+  }
   if (perfil.status === "pendente") {
     const virarMestre = async () => {
       const atualizado = await atualizarUsuario(perfil.uid, { status: "aprovado", mestre: true });
